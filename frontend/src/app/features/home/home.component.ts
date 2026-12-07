@@ -52,6 +52,6 @@ export class HomeComponent implements OnInit {
 
   signedAmount(txnType: string, amount: string | number): number {
     const n = this.amountNumber(amount);
-    return txnType === 'expense' ? -Math.abs(n) : Math.abs(n);
+    return txnType === 'income' ? Math.abs(n) : -Math.abs(n);
   }
 }

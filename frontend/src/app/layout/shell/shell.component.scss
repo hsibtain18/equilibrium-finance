@@ -119,6 +119,8 @@ nav a:hover {
 
 .content {
   min-height: 100dvh;
+  /* Clear fixed hamburger so titles/back buttons never sit under it */
+  padding-left: calc(0.85rem + 44px + 0.35rem);
   padding-bottom: 5.5rem;
 }
 
@@ -153,11 +155,16 @@ nav a:hover {
   font-size: 22px;
 }
 
-.bottom-nav a.active,
-.bottom-nav a.primary {
+.bottom-nav a.active {
   color: var(--eq-primary);
 }
 
 .bottom-nav a.primary {
-  background: color-mix(in srgb, var(--eq-primary-container) 16%, transparent);
+  /* Center CTA is elevated, but only .active means selected */
+  background: color-mix(in srgb, var(--eq-surface-high) 80%, transparent);
+}
+
+.bottom-nav a.primary.active {
+  color: var(--eq-primary);
+  background: color-mix(in srgb, var(--eq-primary-container) 22%, transparent);
 }

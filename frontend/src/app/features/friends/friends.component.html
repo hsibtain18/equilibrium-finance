@@ -1,8 +1,5 @@
 <section class="page">
   <header>
-    <a routerLink="/home" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
-    </a>
     <h1>Friends & IOUs</h1>
   </header>
 
@@ -38,7 +35,7 @@
     @for (p of people(); track p.id) {
       <li>
         <strong>{{ p.display_name }}</strong>
-        <span class="badge">{{ p.status }}</span>
+        <span class="badge"> {{ p.status }}</span>
         <div class="meta">{{ p.email || p.phone || 'Name only' }}</div>
       </li>
     }
