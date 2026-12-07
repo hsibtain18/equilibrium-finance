@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.security import (
+    create_access_token,
+    create_refresh_token_value,
+    hash_password,
+    hash_refresh_token,
+    refresh_expiry,
+    verify_password,
+)
+from app.models.refresh_token import RefreshToken
+from app.models.user import User
+from app.schemas.auth import TokenResponse
+
+
+class AuthError(Exception):
+    def __init__(self, message: str, *, status_code: int = 400) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+def issue_tokens(db: Session, user: User) -> TokenResponse:
+    refresh_plain = create_refresh_token_value()
+    db.add(
+        RefreshToken(
+            user_id=user.id,
+            token_hash=hash_refresh_token(refresh_plain),
+            expires_at=refresh_expiry(),
+        )
+    )
+    db.commit()
+    return TokenResponse(
+        access_token=create_access_token(subject=user.id),
+        refresh_token=refresh_plain,
+    )
+
+
+def register_user(
+    db: Session,
+    *,
+    email: str,
+    password: str,
+    full_name: str | None,
+) -> tuple[User, TokenResponse]:
+    normalized = normalize_email(email)
+    existing = db.scalar(select(User).where(User.email == normalized))
+    if existing is not None:
+        raise AuthError("Email already registered", status_code=409)
+
+    user = User(
+        email=normalized,
+        password_hash=hash_password(password),
+        full_name=full_name.strip() if full_name else None,
+    )
+    db.add(user)
+    db.flush()
+    tokens = issue_tokens(db, user)
+    db.refresh(user)
+    return user, tokens
+
+
+def authenticate_user(db: Session, *, email: str, password: str) -> tuple[User, TokenResponse]:
+    normalized = normalize_email(email)
+    user = db.scalar(select(User).where(User.email == normalized))
+    if user is None or not verify_password(password, user.password_hash):
+        raise AuthError("Invalid email or password", status_code=401)
+    if not user.is_active:
+        raise AuthError("Account is disabled", status_code=403)
+    tokens = issue_tokens(db, user)
+    return user, tokens
