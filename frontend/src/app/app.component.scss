@@ -1,0 +1,21 @@
+.shell {
+  min-height: 100vh;
+  margin: 0;
+  padding: 2rem 1.25rem;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  background:
+    radial-gradient(circle at top left, #dfe8ff 0%, transparent 45%),
+    linear-gradient(160deg, #f7f9ff 0%, #eef2f7 100%);
+  color: #1c2024;
+}
+
+h1 {
+  margin: 0 0 0.35rem;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -0.03em;
+}
+
+p {
+  margin: 0 0 1.5rem;
+  color: #60646c;
+}
