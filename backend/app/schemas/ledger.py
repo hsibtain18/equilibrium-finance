@@ -56,6 +56,15 @@ class CategoryPublic(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ExpenseCreate(BaseModel):
+    account_id: UUID
+    category_id: UUID | None = None
+    amount: Decimal = Field(gt=0)
+    occurred_on: date
+    note: str | None = Field(default=None, max_length=500)
+    merchant: str | None = Field(default=None, max_length=160)
+
+
 class TransactionPublic(BaseModel):
     id: UUID
     account_id: UUID

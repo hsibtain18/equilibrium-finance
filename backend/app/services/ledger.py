@@ -9,7 +9,13 @@ from sqlalchemy.orm import Session
 from app.models.account import Account
 from app.models.category import Category
 from app.models.transaction import Transaction
-from app.schemas.ledger import AccountCreate, AccountPublic, HomeSummary, TransactionPublic
+from app.schemas.ledger import (
+    AccountCreate,
+    AccountPublic,
+    ExpenseCreate,
+    HomeSummary,
+    TransactionPublic,
+)
 from app.services.auth import AuthError
 
 ASSET_TYPES = {"cash", "bank", "wallet"}
@@ -41,6 +47,59 @@ def create_account(db: Session, user_id: UUID, payload: AccountCreate) -> Accoun
     db.commit()
     db.refresh(account)
     return account
+
+
+def create_expense(db: Session, user_id: UUID, payload: ExpenseCreate) -> Transaction:
+    account = db.scalar(
+        select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
+    )
+    if account is None:
+        raise AuthError("Account not found", status_code=404)
+
+    if payload.category_id is not None:
+        category = db.scalar(
+            select(Category).where(
+                Category.id == payload.category_id,
+                Category.user_id == user_id,
+            )
+        )
+        if category is None:
+            raise AuthError("Category not found", status_code=404)
+
+    txn = Transaction(
+        user_id=user_id,
+        account_id=payload.account_id,
+        category_id=payload.category_id,
+        txn_type="expense",
+        amount=payload.amount,
+        currency_code=account.currency_code,
+        occurred_on=payload.occurred_on,
+        note=payload.note,
+        merchant=payload.merchant,
+    )
+    account.balance = Decimal(account.balance) - Decimal(payload.amount)
+    db.add(txn)
+    db.commit()
+    db.refresh(txn)
+    return txn
+
+
+def to_transaction_public(db: Session, txn: Transaction) -> TransactionPublic:
+    account_name = db.scalar(select(Account.name).where(Account.id == txn.account_id))
+    category_name = None
+    if txn.category_id is not None:
+        category_name = db.scalar(select(Category.name).where(Category.id == txn.category_id))
+    item = TransactionPublic.model_validate(txn)
+    item.account_name = account_name
+    item.category_name = category_name
+    return item
+
+
+def list_categories(db: Session, user_id: UUID, *, kind: str | None = None) -> list[Category]:
+    stmt = select(Category).where(Category.user_id == user_id).order_by(Category.name.asc())
+    if kind:
+        stmt = stmt.where(Category.kind == kind)
+    return list(db.scalars(stmt).all())
 
 
 def list_recent_transactions(db: Session, user_id: UUID, *, limit: int = 8) -> list[TransactionPublic]:

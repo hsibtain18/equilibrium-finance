@@ -126,6 +126,7 @@ def ensure_transactions(
         ("income", "HBL Current", "Salary", Decimal("250000.00"), today - timedelta(days=5), "Monthly salary", "Employer"),
         ("expense", "Meezan Credit", "Shopping", Decimal("4500.00"), today - timedelta(days=4), "Online order", "Daraz"),
         ("expense", "HBL Current", "Food", Decimal("980.00"), today, "Coffee + brunch", "Second Cup"),
+        ("expense", "JazzCash", "Transport", Decimal("180.00"), today, "Careem top-up", "Careem"),
     ]
     for txn_type, account_name, category_name, amount, occurred_on, note, merchant in samples:
         db.add(
