@@ -77,19 +77,38 @@
       <div class="split-head">
         <div>
           <h2>Split with friends</h2>
-          <p class="hint">{{ splitWith().length + (splitWith().length ? 1 : 0) || 1 }} people included</p>
+          <p class="hint">{{ splitWith().length ? splitWith().length + 1 : 0 }} people included</p>
         </div>
       </div>
+      <div class="mode-pills">
+        @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
+          <button type="button" [class.active]="splitMode() === mode" (click)="setMode($any(mode))">
+            {{ mode }}
+          </button>
+        }
+      </div>
       @for (p of people(); track p.id) {
-        <label class="check">
-          <input
-            type="checkbox"
-            [checked]="splitWith().includes(p.id)"
-            (change)="toggleSplit(p.id, $any($event.target).checked)"
-          />
-          <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
-          {{ p.display_name }}
-        </label>
+        <div class="person-row">
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="splitWith().includes(p.id)"
+              (change)="toggleSplit(p.id, $any($event.target).checked)"
+            />
+            <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
+            {{ p.display_name }}
+          </label>
+          @if (splitWith().includes(p.id)) {
+            <label class="payer">
+              <input
+                type="checkbox"
+                [checked]="coPayers().includes(p.id)"
+                (change)="togglePayer(p.id, $any($event.target).checked)"
+              />
+              Co-payer
+            </label>
+          }
+        </div>
       }
     </article>
 

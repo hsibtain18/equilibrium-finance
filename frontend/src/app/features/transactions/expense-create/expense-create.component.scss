@@ -144,11 +144,46 @@ h1 {
   font-size: 15px;
 }
 
-.check {
+.mode-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+
+  button {
+    border: 0;
+    border-radius: 999px;
+    min-height: 32px;
+    background: var(--eq-surface-container);
+    color: var(--eq-on-surface-variant);
+    text-transform: capitalize;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .active {
+    background: var(--eq-primary-container);
+    color: #fff;
+  }
+}
+
+.person-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.check,
+.payer {
   display: flex;
   align-items: center;
   gap: 0.55rem;
   font-size: 14px;
+}
+
+.payer {
+  font-size: 12px;
+  color: var(--eq-on-surface-variant);
 }
 
 .avatar {

@@ -39,7 +39,16 @@ export interface RichExpensePayload extends ExpenseCreatePayload {
   tags?: string | null;
   receipt_url?: string | null;
   group_id?: string | null;
-  splits?: { person_id?: string | null; user_id?: string | null; amount: number | string; shares?: number }[];
+  split_mode?: 'equal' | 'exact' | 'percent' | 'shares';
+  payer_person_ids?: string[];
+  splits?: {
+    person_id?: string | null;
+    user_id?: string | null;
+    amount?: number | string | null;
+    percent?: number | string | null;
+    shares?: number;
+    is_payer?: boolean;
+  }[];
 }
 
 export interface TransactionCreatePayload extends ExpenseCreatePayload {

@@ -5,6 +5,8 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountPublic, CategoryPublic, GroupPublic, PersonPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 
+type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
+
 @Component({
   selector: 'app-expense-create',
   standalone: true,
@@ -22,6 +24,8 @@ export class ExpenseCreateComponent implements OnInit {
   readonly people = signal<PersonPublic[]>([]);
   readonly groups = signal<GroupPublic[]>([]);
   readonly splitWith = signal<string[]>([]);
+  readonly coPayers = signal<string[]>([]);
+  readonly splitMode = signal<SplitMode>('equal');
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -53,8 +57,21 @@ export class ExpenseCreateComponent implements OnInit {
     this.ledger.listGroups().subscribe((g) => this.groups.set(g));
   }
 
+  setMode(mode: SplitMode): void {
+    this.splitMode.set(mode);
+  }
+
   toggleSplit(id: string, checked: boolean): void {
     this.splitWith.update((ids) =>
+      checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
+    );
+    if (!checked) {
+      this.coPayers.update((ids) => ids.filter((x) => x !== id));
+    }
+  }
+
+  togglePayer(id: string, checked: boolean): void {
+    this.coPayers.update((ids) =>
       checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
     );
   }
@@ -69,19 +86,58 @@ export class ExpenseCreateComponent implements OnInit {
     const value = this.form.getRawValue();
     const amount = Number(value.amount);
     const others = this.splitWith();
-    const parts = others.length + 1;
-    const share = Math.round((amount / parts) * 100) / 100;
-    const splits =
-      others.length === 0
-        ? []
-        : [
-            { user_id: null, person_id: null, amount: share },
-            ...others.map((person_id) => ({ person_id, amount: share })),
-          ];
-    // Fix rounding remainder on first (self) share
-    if (splits.length) {
-      const assigned = splits.reduce((sum, s) => sum + Number(s.amount), 0);
-      splits[0].amount = Math.round((amount - (assigned - Number(splits[0].amount))) * 100) / 100;
+    const mode = this.splitMode();
+    const coPayers = this.coPayers();
+
+    let splits: {
+      person_id?: string | null;
+      user_id?: string | null;
+      amount?: number;
+      percent?: number;
+      shares?: number;
+      is_payer?: boolean;
+    }[] = [];
+
+    if (others.length) {
+      const participants = [null, ...others] as (string | null)[];
+      if (mode === 'equal') {
+        splits = participants.map((person_id) => ({
+          person_id,
+          shares: 1,
+          is_payer: person_id ? coPayers.includes(person_id) : false,
+        }));
+      } else if (mode === 'shares') {
+        splits = participants.map((person_id) => ({
+          person_id,
+          shares: person_id ? 1 : 1,
+          is_payer: person_id ? coPayers.includes(person_id) : false,
+        }));
+      } else if (mode === 'percent') {
+        const each = Math.floor((100 / participants.length) * 100) / 100;
+        let used = 0;
+        splits = participants.map((person_id, idx) => {
+          const percent = idx === participants.length - 1 ? Math.round((100 - used) * 100) / 100 : each;
+          used += percent;
+          return {
+            person_id,
+            percent,
+            is_payer: person_id ? coPayers.includes(person_id) : false,
+          };
+        });
+      } else {
+        const each = Math.round((amount / participants.length) * 100) / 100;
+        let used = 0;
+        splits = participants.map((person_id, idx) => {
+          const lineAmount =
+            idx === participants.length - 1 ? Math.round((amount - used) * 100) / 100 : each;
+          used += lineAmount;
+          return {
+            person_id,
+            amount: lineAmount,
+            is_payer: person_id ? coPayers.includes(person_id) : false,
+          };
+        });
+      }
     }
 
     this.ledger
@@ -95,6 +151,8 @@ export class ExpenseCreateComponent implements OnInit {
         note: value.note || null,
         tags: value.tags || null,
         receipt_url: value.receipt_url || null,
+        split_mode: others.length ? mode : 'exact',
+        payer_person_ids: coPayers,
         splits,
       })
       .subscribe({
