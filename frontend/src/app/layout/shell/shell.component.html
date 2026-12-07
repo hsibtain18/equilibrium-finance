@@ -1,4 +1,4 @@
-<div class="shell">
+<div class="shell" [class.menu-open]="menuOpen()">
   <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
     <span class="material-symbols-outlined">menu</span>
   </button>
@@ -12,11 +12,13 @@
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
-    <nav>
+    <nav class="side-nav">
       <a routerLink="/home" routerLinkActive="active" (click)="closeMenu()">Home</a>
       <a routerLink="/accounts" routerLinkActive="active" (click)="closeMenu()">Accounts</a>
       <a routerLink="/accounts/new" routerLinkActive="active" (click)="closeMenu()">Create account</a>
       <a routerLink="/expenses/new" routerLinkActive="active" (click)="closeMenu()">Add expense</a>
+      <a routerLink="/transactions/new" routerLinkActive="active" (click)="closeMenu()">Add transaction</a>
+      <a routerLink="/categories/new" routerLinkActive="active" (click)="closeMenu()">Add category</a>
     </nav>
     <button type="button" class="theme-toggle" (click)="theme.toggle()">
       <span class="material-symbols-outlined">
@@ -30,4 +32,27 @@
   <main class="content">
     <router-outlet />
   </main>
+
+  <nav class="bottom-nav" aria-label="Primary">
+    <a routerLink="/home" routerLinkActive="active">
+      <span class="material-symbols-outlined">home</span>
+      <span>Home</span>
+    </a>
+    <a routerLink="/accounts" routerLinkActive="active">
+      <span class="material-symbols-outlined">account_balance_wallet</span>
+      <span>Accounts</span>
+    </a>
+    <a routerLink="/transactions/new" routerLinkActive="active" class="primary">
+      <span class="material-symbols-outlined">add</span>
+      <span>Add</span>
+    </a>
+    <a routerLink="/expenses/new" routerLinkActive="active">
+      <span class="material-symbols-outlined">payments</span>
+      <span>Expense</span>
+    </a>
+    <a routerLink="/categories/new" routerLinkActive="active">
+      <span class="material-symbols-outlined">category</span>
+      <span>Category</span>
+    </a>
+  </nav>
 </div>

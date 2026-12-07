@@ -1,0 +1,36 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Add category</h1>
+  </header>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>Name</span>
+      <input formControlName="name" placeholder="e.g. Education" />
+    </label>
+
+    <label class="field">
+      <span>Kind</span>
+      <select formControlName="kind">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Icon key</span>
+      <input formControlName="icon" placeholder="Optional material icon name" />
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="cta" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Saving…' : 'Save category' }}
+    </button>
+  </form>
+</section>
