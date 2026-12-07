@@ -72,6 +72,51 @@ export interface GroupPublic {
   created_at: string;
 }
 
+export interface GroupMemberPublic {
+  id: string;
+  role: string;
+  user_id: string | null;
+  person_id: string | null;
+  display_name: string | null;
+}
+
+export interface GroupBalancePublic {
+  person_id: string | null;
+  user_id: string | null;
+  display_name: string;
+  net_amount: string | number;
+}
+
+export interface GroupDetailPublic {
+  id: string;
+  name: string;
+  group_type: string;
+  status: string;
+  members: GroupMemberPublic[];
+  expenses: TransactionPublic[];
+  balances: GroupBalancePublic[];
+  created_at: string;
+}
+
+export interface SettingsPublic {
+  hide_balances: boolean;
+  display_name: string | null;
+  phone: string | null;
+  city: string | null;
+  email: string | null;
+}
+
+export interface InvitePublic {
+  id: string;
+  person_id: string;
+  person_name: string | null;
+  channel: string;
+  target: string;
+  status: string;
+  token: string;
+  created_at: string;
+}
+
 export interface BudgetPublic {
   id: string;
   category_id: string;

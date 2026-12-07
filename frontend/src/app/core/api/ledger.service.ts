@@ -8,13 +8,16 @@ import {
   AccountPublic,
   BudgetPublic,
   CategoryPublic,
+  GroupDetailPublic,
   GroupPublic,
   HomeSummary,
+  InvitePublic,
   IouPublic,
   NotificationPublic,
   OfflineDraftPublic,
   PersonPublic,
   SavingsPublic,
+  SettingsPublic,
   TransactionEditPublic,
   TransactionPublic,
 } from './ledger.models';
@@ -157,6 +160,12 @@ export class LedgerService {
     });
   }
 
+  getTransaction(id: string): Observable<TransactionPublic> {
+    return this.http.get<TransactionPublic>(`${API_BASE_URL}/transactions/${id}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
   exportCsv(): Observable<Blob> {
     return this.http.get(`${API_BASE_URL}/transactions/export.csv`, {
       headers: this.authHeaders(),
@@ -181,10 +190,25 @@ export class LedgerService {
     });
   }
 
+  uploadReceipt(id: string, file: File): Observable<TransactionPublic> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions/${id}/receipt`, form, {
+      headers: this.authHeaders(),
+    });
+  }
+
   listEdits(id: string): Observable<TransactionEditPublic[]> {
     return this.http.get<TransactionEditPublic[]>(`${API_BASE_URL}/transactions/${id}/edits`, {
       headers: this.authHeaders(),
     });
+  }
+
+  receiptAbsoluteUrl(path: string | null | undefined): string | null {
+    if (!path) return null;
+    if (path.startsWith('http')) return path;
+    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+    return `${origin}${path}`;
   }
 
   listPeople(): Observable<PersonPublic[]> {
@@ -237,6 +261,53 @@ export class LedgerService {
     return this.http.post<GroupPublic>(`${API_BASE_URL}/groups`, payload, {
       headers: this.authHeaders(),
     });
+  }
+
+  getGroupDetail(id: string): Observable<GroupDetailPublic> {
+    return this.http.get<GroupDetailPublic>(`${API_BASE_URL}/groups/${id}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  settleGroup(id: string, note?: string | null): Observable<GroupDetailPublic> {
+    return this.http.post<GroupDetailPublic>(
+      `${API_BASE_URL}/groups/${id}/settle`,
+      { note: note ?? null },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getSettings(): Observable<SettingsPublic> {
+    return this.http.get<SettingsPublic>(`${API_BASE_URL}/settings`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  updateSettings(
+    payload: Partial<{
+      hide_balances: boolean;
+      display_name: string;
+      phone: string;
+      city: string;
+    }>,
+  ): Observable<SettingsPublic> {
+    return this.http.patch<SettingsPublic>(`${API_BASE_URL}/settings`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listInvites(): Observable<InvitePublic[]> {
+    return this.http.get<InvitePublic[]>(`${API_BASE_URL}/invites`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  invitePerson(personId: string): Observable<InvitePublic> {
+    return this.http.post<InvitePublic>(
+      `${API_BASE_URL}/people/${personId}/invite`,
+      {},
+      { headers: this.authHeaders() },
+    );
   }
 
   listBudgets(year?: number, month?: number): Observable<BudgetPublic[]> {
@@ -320,10 +391,17 @@ export class LedgerService {
     );
   }
 
-  registerPush(endpoint: string): Observable<NotificationPublic> {
+  registerPush(
+    endpoint: string,
+    opts: { keys_json?: string | null; enabled?: boolean } = {},
+  ): Observable<NotificationPublic> {
     return this.http.post<NotificationPublic>(
       `${API_BASE_URL}/push/register`,
-      { endpoint, enabled: true },
+      {
+        endpoint,
+        enabled: opts.enabled ?? true,
+        keys_json: opts.keys_json ?? null,
+      },
       { headers: this.authHeaders() },
     );
   }

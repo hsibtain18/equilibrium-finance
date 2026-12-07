@@ -96,4 +96,101 @@ describe('LedgerService', () => {
       created_at: '2026-12-07T00:00:00Z',
     });
   });
+
+  it('gets a transaction by id', () => {
+    service.getTransaction('t1').subscribe((txn) => expect(txn.id).toBe('t1'));
+    const req = http.expectOne(`${API_BASE_URL}/transactions/t1`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      id: 't1',
+      account_id: 'a1',
+      category_id: null,
+      txn_type: 'expense',
+      amount: '150.00',
+      currency_code: 'PKR',
+      occurred_on: '2026-12-07',
+      note: null,
+      merchant: 'Cafe',
+      category_name: null,
+      account_name: 'Cash',
+      created_at: '2026-12-07T00:00:00Z',
+    });
+  });
+
+  it('uploads a receipt as multipart', () => {
+    const file = new File([new Uint8Array([1, 2, 3])], 'bill.jpg', { type: 'image/jpeg' });
+    service.uploadReceipt('t1', file).subscribe((txn) => {
+      expect(txn.receipt_url).toContain('/api/v1/receipts/');
+    });
+    const req = http.expectOne(`${API_BASE_URL}/transactions/t1/receipt`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body instanceof FormData).toBeTrue();
+    req.flush({
+      id: 't1',
+      account_id: 'a1',
+      category_id: null,
+      txn_type: 'expense',
+      amount: '150.00',
+      currency_code: 'PKR',
+      occurred_on: '2026-12-07',
+      note: null,
+      merchant: null,
+      receipt_url: '/api/v1/receipts/t1_abc.jpg',
+      category_name: null,
+      account_name: 'Cash',
+      created_at: '2026-12-07T00:00:00Z',
+    });
+  });
+
+  it('loads and patches settings', () => {
+    service.getSettings().subscribe((s) => expect(s.hide_balances).toBeFalse());
+    http.expectOne(`${API_BASE_URL}/settings`).flush({
+      hide_balances: false,
+      display_name: 'Hassan',
+      phone: null,
+      city: null,
+      email: 'h@example.com',
+    });
+
+    service.updateSettings({ hide_balances: true }).subscribe((s) => {
+      expect(s.hide_balances).toBeTrue();
+    });
+    const patch = http.expectOne(`${API_BASE_URL}/settings`);
+    expect(patch.request.method).toBe('PATCH');
+    patch.flush({
+      hide_balances: true,
+      display_name: 'Hassan',
+      phone: null,
+      city: null,
+      email: 'h@example.com',
+    });
+  });
+
+  it('loads group detail and settles', () => {
+    service.getGroupDetail('g1').subscribe((g) => expect(g.name).toBe('Trip'));
+    http.expectOne(`${API_BASE_URL}/groups/g1`).flush({
+      id: 'g1',
+      name: 'Trip',
+      group_type: 'trip',
+      status: 'open',
+      members: [],
+      expenses: [],
+      balances: [],
+      created_at: '2026-12-07T00:00:00Z',
+    });
+
+    service.settleGroup('g1', 'done').subscribe((g) => expect(g.status).toBe('settled'));
+    const settle = http.expectOne(`${API_BASE_URL}/groups/g1/settle`);
+    expect(settle.request.body.note).toBe('done');
+    settle.flush({
+      id: 'g1',
+      name: 'Trip',
+      group_type: 'trip',
+      status: 'settled',
+      members: [],
+      expenses: [],
+      balances: [],
+      created_at: '2026-12-07T00:00:00Z',
+    });
+  });
 });
