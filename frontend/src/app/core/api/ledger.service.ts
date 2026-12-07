@@ -22,6 +22,16 @@ export interface ExpenseCreatePayload {
   merchant?: string | null;
 }
 
+export interface TransactionCreatePayload extends ExpenseCreatePayload {
+  txn_type: 'expense' | 'income';
+}
+
+export interface CategoryCreatePayload {
+  name: string;
+  kind: 'expense' | 'income';
+  icon?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LedgerService {
   private readonly http = inject(HttpClient);
@@ -58,6 +68,18 @@ export class LedgerService {
 
   createExpense(payload: ExpenseCreatePayload): Observable<TransactionPublic> {
     return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions/expenses`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createTransaction(payload: TransactionCreatePayload): Observable<TransactionPublic> {
+    return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createCategory(payload: CategoryCreatePayload): Observable<CategoryPublic> {
+    return this.http.post<CategoryPublic>(`${API_BASE_URL}/categories`, payload, {
       headers: this.authHeaders(),
     });
   }

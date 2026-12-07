@@ -46,6 +46,20 @@ export const routes: Routes = [
             (m) => m.ExpenseCreateComponent,
           ),
       },
+      {
+        path: 'transactions/new',
+        loadComponent: () =>
+          import('./features/transactions/transaction-create/transaction-create.component').then(
+            (m) => m.TransactionCreateComponent,
+          ),
+      },
+      {
+        path: 'categories/new',
+        loadComponent: () =>
+          import('./features/categories/category-create/category-create.component').then(
+            (m) => m.CategoryCreateComponent,
+          ),
+      },
     ],
   },
   { path: '**', redirectTo: 'home' },

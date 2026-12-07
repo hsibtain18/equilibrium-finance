@@ -1,0 +1,86 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { AccountPublic, CategoryPublic } from '../../../core/api/ledger.models';
+import { LedgerService } from '../../../core/api/ledger.service';
+
+@Component({
+  selector: 'app-transaction-create',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './transaction-create.component.html',
+  styleUrl: './transaction-create.component.scss',
+})
+export class TransactionCreateComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly ledger = inject(LedgerService);
+  private readonly router = inject(Router);
+
+  readonly accounts = signal<AccountPublic[]>([]);
+  readonly categories = signal<CategoryPublic[]>([]);
+  readonly submitting = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly form = this.fb.nonNullable.group({
+    txn_type: ['expense' as 'expense' | 'income', Validators.required],
+    account_id: ['', Validators.required],
+    category_id: [''],
+    amount: [0, [Validators.required, Validators.min(0.01)]],
+    occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
+    merchant: [''],
+    note: [''],
+  });
+
+  ngOnInit(): void {
+    this.ledger.listAccounts().subscribe({
+      next: (accounts) => {
+        this.accounts.set(accounts);
+        if (accounts.length) {
+          this.form.controls.account_id.setValue(accounts[0].id);
+        }
+      },
+    });
+    this.reloadCategories(this.form.controls.txn_type.value);
+    this.form.controls.txn_type.valueChanges.subscribe((type) => {
+      this.form.controls.category_id.setValue('');
+      this.reloadCategories(type);
+    });
+  }
+
+  private reloadCategories(kind: string): void {
+    this.ledger.listCategories(kind).subscribe({
+      next: (categories) => this.categories.set(categories),
+    });
+  }
+
+  submit(): void {
+    if (this.form.invalid || this.submitting()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+    const value = this.form.getRawValue();
+    this.ledger
+      .createTransaction({
+        txn_type: value.txn_type,
+        account_id: value.account_id,
+        category_id: value.category_id || null,
+        amount: value.amount,
+        occurred_on: value.occurred_on,
+        merchant: value.merchant || null,
+        note: value.note || null,
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          void this.router.navigateByUrl('/home');
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.error.set(err?.error?.detail ?? 'Could not save transaction.');
+        },
+      });
+  }
+}
