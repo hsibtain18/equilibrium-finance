@@ -1,9 +1,32 @@
 """SQLAlchemy models."""
 
 from app.models.account import Account
+from app.models.audit import AppNotification, OfflineDraft, TransactionEdit
+from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
+from app.models.group import ExpenseGroup, ExpenseGroupMember
+from app.models.iou import Iou, IouSettlement
+from app.models.person import Person
 from app.models.refresh_token import RefreshToken
+from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
 
-__all__ = ["User", "RefreshToken", "Account", "Category", "Transaction"]
+__all__ = [
+    "User",
+    "RefreshToken",
+    "Account",
+    "Category",
+    "Transaction",
+    "Person",
+    "Iou",
+    "IouSettlement",
+    "ExpenseGroup",
+    "ExpenseGroupMember",
+    "Budget",
+    "SavingsGoal",
+    "TransactionSplit",
+    "TransactionEdit",
+    "AppNotification",
+    "OfflineDraft",
+]

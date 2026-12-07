@@ -1,10 +1,14 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from datetime import date
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ledger import ExpenseCreate, TransactionCreate, TransactionPublic
+from app.schemas.v1_extra import ExpenseCreateV2, TransactionEditPublic, TransactionUpdate
 from app.services.auth import AuthError
 from app.services.ledger import (
     create_expense,
@@ -12,17 +16,57 @@ from app.services.ledger import (
     list_recent_transactions,
     to_transaction_public,
 )
+from app.services.v1_features import (
+    create_expense_v2,
+    export_transactions_csv,
+    list_edits,
+    search_transactions,
+    update_transaction,
+)
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
 @router.get("", response_model=list[TransactionPublic])
 def get_transactions(
-    limit: int = Query(default=20, ge=1, le=100),
+    q: str | None = None,
+    txn_type: str | None = None,
+    account_id: UUID | None = None,
+    category_id: UUID | None = None,
+    tag: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[TransactionPublic]:
+    if any([q, txn_type, account_id, category_id, tag, date_from, date_to]):
+        return search_transactions(
+            db,
+            current_user.id,
+            q=q,
+            txn_type=txn_type,
+            account_id=account_id,
+            category_id=category_id,
+            tag=tag,
+            date_from=date_from,
+            date_to=date_to,
+            limit=limit,
+        )
     return list_recent_transactions(db, current_user.id, limit=limit)
+
+
+@router.get("/export.csv")
+def get_export_csv(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    content = export_transactions_csv(db, current_user.id)
+    return Response(
+        content=content,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=transactions.csv"},
+    )
 
 
 @router.post("/expenses", response_model=TransactionPublic, status_code=201)
@@ -33,6 +77,19 @@ def post_expense(
 ) -> TransactionPublic:
     try:
         txn = create_expense(db, current_user.id, payload)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return to_transaction_public(db, txn)
+
+
+@router.post("/expenses/rich", response_model=TransactionPublic, status_code=201)
+def post_expense_rich(
+    payload: ExpenseCreateV2,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TransactionPublic:
+    try:
+        txn = create_expense_v2(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return to_transaction_public(db, txn)
@@ -49,3 +106,29 @@ def post_transaction(
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return to_transaction_public(db, txn)
+
+
+@router.patch("/{txn_id}", response_model=TransactionPublic)
+def patch_transaction(
+    txn_id: UUID,
+    payload: TransactionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TransactionPublic:
+    try:
+        txn = update_transaction(db, current_user.id, txn_id, payload)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return to_transaction_public(db, txn)
+
+
+@router.get("/{txn_id}/edits", response_model=list[TransactionEditPublic])
+def get_edits(
+    txn_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[TransactionEditPublic]:
+    try:
+        return list_edits(db, current_user.id, txn_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc

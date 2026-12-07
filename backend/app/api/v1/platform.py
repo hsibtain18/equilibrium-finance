@@ -1,0 +1,83 @@
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.db.session import get_db
+from app.models.user import User
+from app.schemas.v1_extra import (
+    NotificationPublic,
+    OfflineDraftCreate,
+    OfflineDraftPublic,
+    PushRegister,
+)
+from app.services.auth import AuthError
+from app.services.v1_features import (
+    list_notifications,
+    list_offline_drafts,
+    mark_notification_read,
+    push_offline_drafts,
+    queue_offline_draft,
+    register_push_stub,
+)
+
+router = APIRouter(tags=["platform"])
+
+
+@router.get("/notifications", response_model=list[NotificationPublic])
+def get_notifications(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[NotificationPublic]:
+    return list_notifications(db, current_user.id)
+
+
+@router.post("/notifications/{notif_id}/read", response_model=NotificationPublic)
+def read_notification(
+    notif_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> NotificationPublic:
+    try:
+        return mark_notification_read(db, current_user.id, notif_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.get("/offline-drafts", response_model=list[OfflineDraftPublic])
+def get_drafts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[OfflineDraftPublic]:
+    return list_offline_drafts(db, current_user.id)
+
+
+@router.post("/offline-drafts", response_model=OfflineDraftPublic, status_code=201)
+def post_draft(
+    payload: OfflineDraftCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> OfflineDraftPublic:
+    try:
+        draft = queue_offline_draft(db, current_user.id, payload)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return OfflineDraftPublic.model_validate(draft)
+
+
+@router.post("/offline-drafts/push")
+def post_push_drafts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    return push_offline_drafts(db, current_user.id)
+
+
+@router.post("/push/register", response_model=NotificationPublic)
+def post_push_register(
+    payload: PushRegister,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> NotificationPublic:
+    return register_push_stub(db, current_user.id, payload.endpoint)

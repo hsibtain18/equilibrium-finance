@@ -108,13 +108,17 @@ class CategoryCreate(BaseModel):
 class TransactionPublic(BaseModel):
     id: UUID
     account_id: UUID
+    transfer_account_id: UUID | None = None
     category_id: UUID | None
+    group_id: UUID | None = None
     txn_type: str
     amount: Decimal
     currency_code: str
     occurred_on: date
     note: str | None
     merchant: str | None
+    tags: str | None = None
+    receipt_url: str | None = None
     category_name: str | None = None
     account_name: str | None = None
     created_at: datetime

@@ -1,0 +1,220 @@
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+
+class TransferCreate(BaseModel):
+    from_account_id: UUID
+    to_account_id: UUID
+    amount: Decimal = Field(gt=0)
+    occurred_on: date
+    note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _different(self) -> TransferCreate:
+        if self.from_account_id == self.to_account_id:
+            raise ValueError("from and to accounts must differ")
+        return self
+
+
+class SplitLine(BaseModel):
+    person_id: UUID | None = None
+    user_id: UUID | None = None
+    amount: Decimal = Field(gt=0)
+    shares: int = Field(default=1, ge=1)
+
+
+class ExpenseCreateV2(BaseModel):
+    account_id: UUID
+    category_id: UUID | None = None
+    amount: Decimal = Field(gt=0)
+    occurred_on: date
+    note: str | None = Field(default=None, max_length=500)
+    merchant: str | None = Field(default=None, max_length=160)
+    tags: str | None = Field(default=None, max_length=400)
+    receipt_url: str | None = Field(default=None, max_length=500)
+    group_id: UUID | None = None
+    splits: list[SplitLine] = Field(default_factory=list)
+
+
+class TransactionUpdate(BaseModel):
+    category_id: UUID | None = None
+    amount: Decimal | None = Field(default=None, gt=0)
+    occurred_on: date | None = None
+    note: str | None = Field(default=None, max_length=500)
+    merchant: str | None = Field(default=None, max_length=160)
+    tags: str | None = Field(default=None, max_length=400)
+    receipt_url: str | None = Field(default=None, max_length=500)
+
+
+class TransactionEditPublic(BaseModel):
+    id: UUID
+    change_summary: str
+    edited_by: UUID
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class PersonCreate(BaseModel):
+    display_name: str = Field(min_length=1, max_length=120)
+    email: str | None = Field(default=None, max_length=320)
+    phone: str | None = Field(default=None, max_length=32)
+    invite: bool = False
+
+    @field_validator("display_name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("display_name is required")
+        return cleaned
+
+
+class PersonPublic(BaseModel):
+    id: UUID
+    display_name: str
+    email: str | None
+    phone: str | None
+    status: str
+    linked_user_id: UUID | None
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class IouCreate(BaseModel):
+    person_id: UUID
+    direction: str
+    amount: Decimal = Field(gt=0)
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("direction")
+    @classmethod
+    def _dir(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"they_owe", "i_owe"}:
+            raise ValueError("direction must be they_owe or i_owe")
+        return normalized
+
+
+class IouPublic(BaseModel):
+    id: UUID
+    person_id: UUID
+    person_name: str | None = None
+    direction: str
+    amount: Decimal
+    remaining_amount: Decimal
+    currency_code: str
+    note: str | None
+    status: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class SettleIou(BaseModel):
+    amount: Decimal = Field(gt=0)
+    note: str | None = Field(default=None, max_length=500)
+
+
+class GroupCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=160)
+    group_type: str = Field(default="trip")
+    member_person_ids: list[UUID] = Field(default_factory=list)
+
+    @field_validator("group_type")
+    @classmethod
+    def _type(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"trip", "household", "group"}:
+            raise ValueError("group_type must be trip, household, or group")
+        return normalized
+
+
+class GroupPublic(BaseModel):
+    id: UUID
+    name: str
+    group_type: str
+    status: str
+    member_count: int = 0
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class BudgetCreate(BaseModel):
+    category_id: UUID
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    limit_amount: Decimal = Field(gt=0)
+
+
+class BudgetPublic(BaseModel):
+    id: UUID
+    category_id: UUID
+    category_name: str | None = None
+    year: int
+    month: int
+    limit_amount: Decimal
+    spent_amount: Decimal = Decimal("0.00")
+    progress_pct: float = 0.0
+    warning: bool = False
+    currency_code: str
+
+    model_config = {"from_attributes": True}
+
+
+class SavingsCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    target_amount: Decimal = Field(gt=0)
+    current_amount: Decimal = Field(default=Decimal("0.00"), ge=0)
+
+
+class SavingsContribute(BaseModel):
+    amount: Decimal = Field(gt=0)
+
+
+class SavingsPublic(BaseModel):
+    id: UUID
+    name: str
+    target_amount: Decimal
+    current_amount: Decimal
+    progress_pct: float = 0.0
+    currency_code: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class NotificationPublic(BaseModel):
+    id: UUID
+    title: str
+    body: str
+    kind: str
+    is_read: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class OfflineDraftCreate(BaseModel):
+    payload_json: str = Field(min_length=2)
+
+
+class OfflineDraftPublic(BaseModel):
+    id: UUID
+    payload_json: str
+    status: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class PushRegister(BaseModel):
+    endpoint: str = Field(min_length=8, max_length=1000)
+    enabled: bool = True

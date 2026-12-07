@@ -18,7 +18,11 @@ from sqlalchemy import func, select
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models.account import Account
+from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
+from app.models.group import ExpenseGroup, ExpenseGroupMember
+from app.models.iou import Iou
+from app.models.person import Person
 from app.models.transaction import Transaction
 from app.models.user import User
 
@@ -147,23 +151,150 @@ def ensure_transactions(
     return len(samples)
 
 
+def ensure_v1_social(db, demo: User, sara: User, ali: User, categories: dict[str, Category], accounts: dict[str, Account]) -> None:
+    def ensure_person(name: str, email: str | None, phone: str | None, status: str, linked: User | None) -> Person:
+        q = select(Person).where(Person.owner_user_id == demo.id, Person.display_name == name)
+        person = db.scalar(q)
+        if person is None:
+            person = Person(
+                owner_user_id=demo.id,
+                display_name=name,
+                email=email,
+                phone=phone,
+                status=status,
+                linked_user_id=linked.id if linked else None,
+            )
+            db.add(person)
+            db.flush()
+        return person
+
+    sara_p = ensure_person("Sara Khan", "sara@equilibrium.finance", None, "on_app", sara)
+    ali_p = ensure_person("Ali Raza", "ali@equilibrium.finance", None, "on_app", ali)
+    ensure_person("Uncle Bilal", None, None, "name_only", None)
+    invited = ensure_person("Ayesha Invite", "ayesha@example.com", "+923001112233", "invited", None)
+
+    if not db.scalar(select(func.count()).select_from(Iou).where(Iou.owner_user_id == demo.id)):
+        db.add(
+            Iou(
+                owner_user_id=demo.id,
+                person_id=sara_p.id,
+                direction="they_owe",
+                amount=Decimal("1500.00"),
+                remaining_amount=Decimal("1500.00"),
+                note="Dinner split",
+                status="open",
+            )
+        )
+        db.add(
+            Iou(
+                owner_user_id=demo.id,
+                person_id=ali_p.id,
+                direction="i_owe",
+                amount=Decimal("800.00"),
+                remaining_amount=Decimal("800.00"),
+                note="Careem share",
+                status="open",
+            )
+        )
+
+    trip = db.scalar(
+        select(ExpenseGroup).where(ExpenseGroup.created_by == demo.id, ExpenseGroup.name == "Murree trip")
+    )
+    if trip is None:
+        trip = ExpenseGroup(name="Murree trip", group_type="trip", created_by=demo.id, status="active")
+        db.add(trip)
+        db.flush()
+        db.add(ExpenseGroupMember(group_id=trip.id, user_id=demo.id, role="owner"))
+        db.add(ExpenseGroupMember(group_id=trip.id, person_id=sara_p.id, user_id=sara.id, role="member"))
+        db.add(ExpenseGroupMember(group_id=trip.id, person_id=ali_p.id, user_id=ali.id, role="member"))
+        db.add(ExpenseGroupMember(group_id=trip.id, person_id=invited.id, role="member"))
+
+    today = date.today()
+    if not db.scalar(select(func.count()).select_from(Budget).where(Budget.user_id == demo.id)):
+        db.add(
+            Budget(
+                user_id=demo.id,
+                category_id=categories["Food"].id,
+                year=today.year,
+                month=today.month,
+                limit_amount=Decimal("25000.00"),
+            )
+        )
+        db.add(
+            Budget(
+                user_id=demo.id,
+                category_id=categories["Transport"].id,
+                year=today.year,
+                month=today.month,
+                limit_amount=Decimal("8000.00"),
+            )
+        )
+
+    if not db.scalar(select(func.count()).select_from(SavingsGoal).where(SavingsGoal.user_id == demo.id)):
+        db.add(
+            SavingsGoal(
+                user_id=demo.id,
+                name="Emergency fund",
+                target_amount=Decimal("500000.00"),
+                current_amount=Decimal("125000.00"),
+            )
+        )
+        db.add(
+            SavingsGoal(
+                user_id=demo.id,
+                name="New phone",
+                target_amount=Decimal("180000.00"),
+                current_amount=Decimal("45000.00"),
+            )
+        )
+
+    # sample transfer if none
+    if not db.scalar(
+        select(func.count()).select_from(Transaction).where(
+            Transaction.user_id == demo.id, Transaction.txn_type == "transfer"
+        )
+    ):
+        from_acc = accounts["HBL Current"]
+        to_acc = accounts["Cash"]
+        amount = Decimal("5000.00")
+        from_acc.balance = Decimal(from_acc.balance) - amount
+        to_acc.balance = Decimal(to_acc.balance) + amount
+        db.add(
+            Transaction(
+                user_id=demo.id,
+                account_id=from_acc.id,
+                transfer_account_id=to_acc.id,
+                txn_type="transfer",
+                amount=amount,
+                currency_code="PKR",
+                occurred_on=today,
+                note="ATM cash",
+                tags="transfer,cash",
+            )
+        )
+
+
 def seed() -> None:
     db = SessionLocal()
     users_created = 0
     txn_created = 0
     try:
+        users: dict[str, User] = {}
+        demo_categories: dict[str, Category] = {}
+        demo_accounts: dict[str, Account] = {}
         for row in DEMO_USERS:
             before = db.scalar(select(User).where(User.email == row["email"].lower()))
             user = ensure_user(db, row)
+            users[user.email] = user
             if before is None:
                 users_created += 1
             categories = ensure_categories(db, user)
             accounts = ensure_accounts(db, user)
-            # Rich ledger sample mainly for the primary demo user
             if user.email == "demo@equilibrium.finance":
+                demo_categories = categories
+                demo_accounts = accounts
                 txn_created += ensure_transactions(db, user, accounts, categories)
             else:
-                # lighter set for friends
                 if not db.scalar(
                     select(func.count()).select_from(Transaction).where(Transaction.user_id == user.id)
                 ):
@@ -181,6 +312,15 @@ def seed() -> None:
                         )
                     )
                     txn_created += 1
+
+        ensure_v1_social(
+            db,
+            users["demo@equilibrium.finance"],
+            users["sara@equilibrium.finance"],
+            users["ali@equilibrium.finance"],
+            demo_categories,
+            demo_accounts,
+        )
         db.commit()
         total_users = db.scalar(select(func.count()).select_from(User)) or 0
         total_accounts = db.scalar(select(func.count()).select_from(Account)) or 0
