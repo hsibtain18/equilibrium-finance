@@ -1,0 +1,29 @@
+<section class="page">
+  <header>
+    <div>
+      <p class="eyebrow">Accounts</p>
+      <h1>Your balances</h1>
+    </div>
+    <a routerLink="/accounts/new" class="cta">Add</a>
+  </header>
+
+  @if (loading()) {
+    <p class="muted">Loading accounts…</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else {
+    <ul class="list">
+      @for (account of accounts(); track account.id) {
+        <li>
+          <div>
+            <p class="title">{{ account.name }}</p>
+            <p class="meta">{{ account.account_type }} · {{ account.currency_code }}</p>
+          </div>
+          <p class="amount" [class.negative]="amountNumber(account.balance) < 0">
+            {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
+          </p>
+        </li>
+      }
+    </ul>
+  }
+</section>

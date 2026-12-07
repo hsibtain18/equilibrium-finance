@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { HomeSummary } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
@@ -9,7 +10,7 @@ import { UserPublic } from '../../core/auth/auth.models';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

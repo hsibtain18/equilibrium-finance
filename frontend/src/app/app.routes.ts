@@ -21,5 +21,21 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
+  {
+    path: 'accounts',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/accounts/accounts-list/accounts-list.component').then(
+        (m) => m.AccountsListComponent,
+      ),
+  },
+  {
+    path: 'accounts/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/accounts/account-create/account-create.component').then(
+        (m) => m.AccountCreateComponent,
+      ),
+  },
   { path: '**', redirectTo: 'home' },
 ];

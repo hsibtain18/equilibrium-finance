@@ -26,6 +26,7 @@
     <section class="block">
       <div class="block-head">
         <h2>Accounts</h2>
+        <a routerLink="/accounts/new" class="text-link">Create</a>
       </div>
       <ul class="list">
         @for (account of summary()!.accounts; track account.id) {

@@ -1,0 +1,37 @@
+<section class="page">
+  <header>
+    <a routerLink="/accounts" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Create account</h1>
+  </header>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>Account name</span>
+      <input formControlName="name" placeholder="e.g. HBL Savings" />
+    </label>
+
+    <label class="field">
+      <span>Type</span>
+      <select formControlName="account_type">
+        @for (type of types; track type.value) {
+          <option [value]="type.value">{{ type.label }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Opening balance (PKR)</span>
+      <input formControlName="opening_balance" type="number" step="0.01" />
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="cta" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Saving…' : 'Save account' }}
+    </button>
+  </form>
+</section>

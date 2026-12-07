@@ -1,0 +1,60 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { LedgerService } from '../../../core/api/ledger.service';
+
+@Component({
+  selector: 'app-account-create',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './account-create.component.html',
+  styleUrl: './account-create.component.scss',
+})
+export class AccountCreateComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly ledger = inject(LedgerService);
+  private readonly router = inject(Router);
+
+  readonly submitting = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly types = [
+    { value: 'bank', label: 'Bank' },
+    { value: 'cash', label: 'Cash' },
+    { value: 'wallet', label: 'Wallet' },
+    { value: 'credit', label: 'Credit' },
+  ] as const;
+
+  readonly form = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.maxLength(120)]],
+    account_type: ['bank' as 'bank' | 'cash' | 'wallet' | 'credit', Validators.required],
+    opening_balance: [0, [Validators.required]],
+  });
+
+  submit(): void {
+    if (this.form.invalid || this.submitting()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+    const value = this.form.getRawValue();
+    this.ledger
+      .createAccount({
+        name: value.name.trim(),
+        account_type: value.account_type,
+        currency_code: 'PKR',
+        opening_balance: value.opening_balance,
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          void this.router.navigateByUrl('/accounts');
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          this.error.set(err?.error?.detail ?? 'Could not create account.');
+        },
+      });
+  }
+}
