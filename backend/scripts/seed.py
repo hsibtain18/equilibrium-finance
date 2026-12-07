@@ -45,7 +45,9 @@ CATEGORIES = [
     ("Transport", "expense", "directions_bus"),
     ("Shopping", "expense", "shopping_bag"),
     ("Bills", "expense", "receipt_long"),
+    ("Health", "expense", "medical_services"),
     ("Salary", "income", "payments"),
+    ("Freelance", "income", "work"),
 ]
 
 ACCOUNTS = [

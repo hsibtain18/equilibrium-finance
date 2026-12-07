@@ -65,6 +65,46 @@ class ExpenseCreate(BaseModel):
     merchant: str | None = Field(default=None, max_length=160)
 
 
+class TransactionCreate(BaseModel):
+    txn_type: str
+    account_id: UUID
+    category_id: UUID | None = None
+    amount: Decimal = Field(gt=0)
+    occurred_on: date
+    note: str | None = Field(default=None, max_length=500)
+    merchant: str | None = Field(default=None, max_length=160)
+
+    @field_validator("txn_type")
+    @classmethod
+    def _validate_txn_type(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"expense", "income"}:
+            raise ValueError("txn_type must be expense or income")
+        return normalized
+
+
+class CategoryCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    kind: str
+    icon: str | None = Field(default=None, max_length=40)
+
+    @field_validator("kind")
+    @classmethod
+    def _validate_kind(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"expense", "income"}:
+            raise ValueError("kind must be expense or income")
+        return normalized
+
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("name is required")
+        return cleaned
+
+
 class TransactionPublic(BaseModel):
     id: UUID
     account_id: UUID

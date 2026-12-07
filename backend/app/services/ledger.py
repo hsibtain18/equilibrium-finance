@@ -12,8 +12,10 @@ from app.models.transaction import Transaction
 from app.schemas.ledger import (
     AccountCreate,
     AccountPublic,
+    CategoryCreate,
     ExpenseCreate,
     HomeSummary,
+    TransactionCreate,
     TransactionPublic,
 )
 from app.services.auth import AuthError
@@ -50,6 +52,22 @@ def create_account(db: Session, user_id: UUID, payload: AccountCreate) -> Accoun
 
 
 def create_expense(db: Session, user_id: UUID, payload: ExpenseCreate) -> Transaction:
+    return create_transaction(
+        db,
+        user_id,
+        TransactionCreate(
+            txn_type="expense",
+            account_id=payload.account_id,
+            category_id=payload.category_id,
+            amount=payload.amount,
+            occurred_on=payload.occurred_on,
+            note=payload.note,
+            merchant=payload.merchant,
+        ),
+    )
+
+
+def create_transaction(db: Session, user_id: UUID, payload: TransactionCreate) -> Transaction:
     account = db.scalar(
         select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
     )
@@ -70,18 +88,40 @@ def create_expense(db: Session, user_id: UUID, payload: ExpenseCreate) -> Transa
         user_id=user_id,
         account_id=payload.account_id,
         category_id=payload.category_id,
-        txn_type="expense",
+        txn_type=payload.txn_type,
         amount=payload.amount,
         currency_code=account.currency_code,
         occurred_on=payload.occurred_on,
         note=payload.note,
         merchant=payload.merchant,
     )
-    account.balance = Decimal(account.balance) - Decimal(payload.amount)
+    amount = Decimal(payload.amount)
+    if payload.txn_type == "expense":
+        account.balance = Decimal(account.balance) - amount
+    else:
+        account.balance = Decimal(account.balance) + amount
     db.add(txn)
     db.commit()
     db.refresh(txn)
     return txn
+
+
+def create_category(db: Session, user_id: UUID, payload: CategoryCreate) -> Category:
+    existing = db.scalar(
+        select(Category).where(Category.user_id == user_id, Category.name == payload.name)
+    )
+    if existing is not None:
+        raise AuthError("A category with this name already exists", status_code=409)
+    category = Category(
+        user_id=user_id,
+        name=payload.name,
+        kind=payload.kind,
+        icon=payload.icon,
+    )
+    db.add(category)
+    db.commit()
+    db.refresh(category)
+    return category
 
 
 def to_transaction_public(db: Session, txn: Transaction) -> TransactionPublic:
