@@ -40,6 +40,30 @@ h1 {
   font-size: 15px;
 }
 
+.field {
+  display: grid;
+  gap: 0.35rem;
+
+  span {
+    font-size: 12px;
+  }
+
+  input {
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--eq-surface-low);
+    padding: 0.7rem 0.85rem;
+    color: var(--eq-on-surface);
+  }
+}
+
+.check {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 13px;
+}
+
 .hint,
 .meta {
   margin: 0;

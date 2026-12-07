@@ -40,6 +40,22 @@ describe('HomeComponent', () => {
                 ],
                 recent_transactions: [],
               }),
+            getSettings: () =>
+              of({
+                hide_balances: false,
+                display_name: 'Demo User',
+                phone: null,
+                city: null,
+                email: 'demo@example.com',
+              }),
+            updateSettings: () =>
+              of({
+                hide_balances: true,
+                display_name: 'Demo User',
+                phone: null,
+                city: null,
+                email: 'demo@example.com',
+              }),
             listBudgets: () => of([]),
             listSavings: () => of([]),
           },

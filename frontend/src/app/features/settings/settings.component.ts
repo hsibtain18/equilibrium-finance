@@ -1,45 +1,101 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { NotificationPublic, OfflineDraftPublic } from '../../core/api/ledger.models';
+import {
+  InvitePublic,
+  NotificationPublic,
+  OfflineDraftPublic,
+  SettingsPublic,
+} from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
+import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly auth = inject(AuthService);
+  private readonly offline = inject(OfflineSyncService);
   readonly theme = inject(ThemeService);
 
+  readonly settings = signal<SettingsPublic | null>(null);
+  readonly invites = signal<InvitePublic[]>([]);
   readonly notifications = signal<NotificationPublic[]>([]);
   readonly drafts = signal<OfflineDraftPublic[]>([]);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
 
+  readonly profileForm = this.fb.nonNullable.group({
+    display_name: [''],
+    phone: [''],
+    city: [''],
+    hide_balances: [false],
+  });
+
   ngOnInit(): void {
     this.reload();
+    this.offline.startAutoSync();
   }
 
   reload(): void {
+    this.ledger.getSettings().subscribe({
+      next: (s) => {
+        this.settings.set(s);
+        this.profileForm.patchValue({
+          display_name: s.display_name ?? '',
+          phone: s.phone ?? '',
+          city: s.city ?? '',
+          hide_balances: s.hide_balances,
+        });
+      },
+      error: () => this.error.set('Could not load settings'),
+    });
+    this.ledger.listInvites().subscribe((i) => this.invites.set(i));
     this.ledger.listNotifications().subscribe((n) => this.notifications.set(n));
     this.ledger.listOfflineDrafts().subscribe((d) => this.drafts.set(d));
   }
 
+  saveProfile(): void {
+    const v = this.profileForm.getRawValue();
+    this.ledger
+      .updateSettings({
+        display_name: v.display_name.trim(),
+        phone: v.phone.trim(),
+        city: v.city.trim(),
+        hide_balances: v.hide_balances,
+      })
+      .subscribe({
+        next: (s) => {
+          this.settings.set(s);
+          this.message.set('Profile saved');
+          this.auth.loadMe().subscribe();
+        },
+        error: (err) => this.error.set(err?.error?.detail ?? 'Could not save settings'),
+      });
+  }
+
   enablePush(): void {
-    this.ledger.registerPush(`web-${crypto.randomUUID()}`).subscribe({
-      next: () => {
-        this.message.set('Push registration stub saved');
-        this.reload();
-      },
-      error: () => this.error.set('Push register failed'),
-    });
+    this.ledger
+      .registerPush(`web-${crypto.randomUUID()}`, {
+        keys_json: JSON.stringify({ demo: true }),
+        enabled: true,
+      })
+      .subscribe({
+        next: () => {
+          this.message.set('Push subscription saved');
+          this.reload();
+        },
+        error: () => this.error.set('Push register failed'),
+      });
   }
 
   queueDraft(): void {
@@ -62,7 +118,7 @@ export class SettingsComponent implements OnInit {
   }
 
   pushDrafts(): void {
-    this.ledger.pushOfflineDrafts().subscribe({
+    this.offline.syncNow().subscribe({
       next: (res) => {
         this.message.set(`Pushed ${res.pushed}/${res.total}`);
         this.reload();

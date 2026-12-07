@@ -13,6 +13,28 @@
     <p class="error">{{ error() }}</p>
   }
 
+  <form class="eq-card block" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+    <h2>Profile</h2>
+    <p class="hint">{{ settings()?.email }}</p>
+    <label class="field">
+      <span>Display name</span>
+      <input formControlName="display_name" />
+    </label>
+    <label class="field">
+      <span>Phone</span>
+      <input formControlName="phone" />
+    </label>
+    <label class="field">
+      <span>City</span>
+      <input formControlName="city" />
+    </label>
+    <label class="check">
+      <input type="checkbox" formControlName="hide_balances" />
+      Hide balances by default
+    </label>
+    <button type="submit" class="eq-cta-primary">Save profile</button>
+  </form>
+
   <div class="eq-card block">
     <h2>Appearance</h2>
     <button type="button" class="eq-cta-primary" (click)="theme.toggle()">
@@ -28,14 +50,28 @@
   </div>
 
   <div class="eq-card block">
+    <h2>Invites</h2>
+    <ul class="list">
+      @for (i of invites(); track i.id) {
+        <li>
+          <strong>{{ i.person_name }}</strong>
+          <div class="meta">{{ i.channel }} → {{ i.target }} · {{ i.status }}</div>
+        </li>
+      } @empty {
+        <li class="empty">No invites queued. Invite from Friends.</li>
+      }
+    </ul>
+  </div>
+
+  <div class="eq-card block">
     <h2>Push notifications</h2>
-    <p class="hint">Registers a device endpoint stub and creates an in-app notification.</p>
-    <button type="button" class="eq-cta-primary" (click)="enablePush()">Enable push (stub)</button>
+    <p class="hint">Persists a subscription endpoint and creates an in-app notification.</p>
+    <button type="button" class="eq-cta-primary" (click)="enablePush()">Enable push</button>
   </div>
 
   <div class="eq-card block">
     <h2>Offline draft queue</h2>
-    <p class="hint">Queue expense JSON while offline, then push when online.</p>
+    <p class="hint">Drafts auto-sync when the browser comes back online.</p>
     <div class="row">
       <button type="button" class="eq-cta-primary" (click)="queueDraft()">Queue draft</button>
       <button type="button" class="eq-cta-secondary" (click)="pushDrafts()">Push queued</button>

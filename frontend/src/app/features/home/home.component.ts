@@ -65,6 +65,10 @@ export class HomeComponent implements OnInit {
     this.auth.loadMe().subscribe({
       next: (user) => {
         this.user.set(user);
+        this.ledger.getSettings().subscribe({
+          next: (s) => this.hideBalances.set(s.hide_balances),
+          error: () => undefined,
+        });
         this.ledger.getHomeSummary().subscribe({
           next: (summary) => {
             this.summary.set(summary);
@@ -87,7 +91,11 @@ export class HomeComponent implements OnInit {
   }
 
   toggleHide(): void {
-    this.hideBalances.update((v) => !v);
+    const next = !this.hideBalances();
+    this.hideBalances.set(next);
+    this.ledger.updateSettings({ hide_balances: next }).subscribe({
+      error: () => undefined,
+    });
   }
 
   amountNumber(value: string | number): number {

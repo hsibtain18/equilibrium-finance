@@ -124,6 +124,16 @@ export class FriendsComponent implements OnInit {
     });
   }
 
+  invite(person: PersonPublic): void {
+    this.ledger.invitePerson(person.id).subscribe({
+      next: () => {
+        this.message.set(`Invite queued for ${person.display_name}`);
+        this.reload();
+      },
+      error: (err) => this.error.set(err?.error?.detail ?? 'Invite failed'),
+    });
+  }
+
   initials(name: string | null): string {
     const parts = (name || '?').trim().split(/\s+/).slice(0, 2);
     return parts.map((p) => p[0]?.toUpperCase() || '').join('') || '?';

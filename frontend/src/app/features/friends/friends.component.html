@@ -70,6 +70,28 @@
     }
   </ul>
 
+  <h2 class="eq-label">People</h2>
+  <ul class="ledger">
+    @for (p of people(); track p.id) {
+      <li class="eq-card">
+        <div class="row">
+          <div class="avatar">{{ initials(p.display_name) }}</div>
+          <div class="mid">
+            <p class="title">{{ p.display_name }}</p>
+            <p class="muted">{{ p.status }} · {{ p.email || p.phone || 'No contact' }}</p>
+          </div>
+          <div class="right">
+            @if (p.email || p.phone) {
+              <button type="button" class="link" (click)="invite(p)">Invite</button>
+            }
+          </div>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty eq-card">No people yet.</li>
+    }
+  </ul>
+
   <form class="eq-card form" [formGroup]="personForm" (ngSubmit)="addPerson()">
     <h3>Add person</h3>
     <label class="field">
