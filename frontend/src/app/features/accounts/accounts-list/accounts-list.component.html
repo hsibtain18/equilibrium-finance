@@ -1,30 +1,72 @@
 <section class="page">
-  <header>
-    <div>
-      <p class="eyebrow">Accounts</p>
-      <h1>Your balances</h1>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span class="material-symbols-outlined">account_balance</span></div>
+      <h1>Accounts</h1>
     </div>
-    <div class="actions">
-      <a routerLink="/transfers/new" class="text-link">Transfer</a>
-      <a routerLink="/accounts/new" class="cta">Add</a>
+    <div class="top-actions">
+      <a routerLink="/settings" class="icon-btn" aria-label="Notifications">
+        <span class="material-symbols-outlined">notifications</span>
+      </a>
+      <a routerLink="/settings" class="avatar" aria-label="Profile">
+        <span class="material-symbols-outlined">person</span>
+      </a>
     </div>
   </header>
+
+  <p class="trust">We never move money without your confirmation.</p>
 
   @if (loading()) {
     <p class="muted">Loading accounts…</p>
   } @else if (error()) {
     <p class="error">{{ error() }}</p>
   } @else {
+    <article class="eq-card total">
+      <div class="total-head">
+        <p class="eq-label">Total liquid balances</p>
+        <span class="eq-pill safe">Manual · PKR</span>
+      </div>
+      <p class="big">{{ totalLiquid() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+      <p class="muted">Net available today across wallets & banks</p>
+      <div class="split">
+        <div>
+          <p class="muted">Liquid assets</p>
+          <p class="pos">{{ liquidAssets() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+        </div>
+        <div>
+          <p class="muted">Liabilities</p>
+          <p class="neg">{{ liabilities() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+        </div>
+      </div>
+      <a routerLink="/accounts/new" class="eq-cta-primary full">
+        <span class="material-symbols-outlined">add</span>
+        Link new account
+      </a>
+    </article>
+
+    <div class="block-head">
+      <h2>Connected accounts <span class="count">{{ accounts().length }}</span></h2>
+      <a routerLink="/transfers/new" class="sync">Transfer</a>
+    </div>
+
     <ul class="list">
       @for (account of accounts(); track account.id) {
-        <li>
-          <div>
-            <p class="title">{{ account.name }}</p>
-            <p class="meta">{{ account.account_type }} · {{ account.currency_code }}</p>
+        <li class="eq-card">
+          <div class="row">
+            <div class="left">
+              <div class="ico"><span class="material-symbols-outlined">{{ iconFor(account.account_type) }}</span></div>
+              <div>
+                <p class="title">{{ account.name }}</p>
+                <p class="meta">{{ labelFor(account.account_type) }}</p>
+              </div>
+            </div>
+            <div class="right">
+              <p class="amt" [class.neg]="amountNumber(account.balance) < 0">
+                {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
+              </p>
+              <span class="eq-pill safe">{{ account.currency_code }}</span>
+            </div>
           </div>
-          <p class="amount" [class.negative]="amountNumber(account.balance) < 0">
-            {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
-          </p>
         </li>
       }
     </ul>

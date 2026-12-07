@@ -1,60 +1,25 @@
-<div class="shell" [class.menu-open]="menuOpen()">
-  <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
-    <span class="material-symbols-outlined">menu</span>
-  </button>
-
-  <div class="scrim" [class.open]="menuOpen()" (click)="closeMenu()"></div>
-
-  <aside class="drawer" [class.open]="menuOpen()" aria-label="Options">
-    <div class="drawer-head">
-      <p class="brand">Equilibrium</p>
-      <button type="button" class="icon" (click)="closeMenu()" aria-label="Close menu">
-        <span class="material-symbols-outlined">close</span>
-      </button>
-    </div>
-    <nav class="side-nav">
-      <a routerLink="/home" routerLinkActive="active" (click)="closeMenu()">Home</a>
-      <a routerLink="/accounts" routerLinkActive="active" (click)="closeMenu()">Accounts</a>
-      <a routerLink="/accounts/new" routerLinkActive="active" (click)="closeMenu()">Create account</a>
-      <a routerLink="/transfers/new" routerLinkActive="active" (click)="closeMenu()">Transfer</a>
-      <a routerLink="/expenses/new" routerLinkActive="active" (click)="closeMenu()">Add expense</a>
-      <a routerLink="/transactions" routerLinkActive="active" (click)="closeMenu()">Transactions</a>
-      <a routerLink="/transactions/new" routerLinkActive="active" (click)="closeMenu()">Add transaction</a>
-      <a routerLink="/categories/new" routerLinkActive="active" (click)="closeMenu()">Add category</a>
-      <a routerLink="/friends" routerLinkActive="active" (click)="closeMenu()">Friends & IOUs</a>
-      <a routerLink="/groups" routerLinkActive="active" (click)="closeMenu()">Trips & groups</a>
-      <a routerLink="/budgets" routerLinkActive="active" (click)="closeMenu()">Budgets & savings</a>
-      <a routerLink="/settings" routerLinkActive="active" (click)="closeMenu()">Settings</a>
-    </nav>
-    <button type="button" class="theme-toggle" (click)="theme.toggle()">
-      <span class="material-symbols-outlined">
-        {{ theme.mode() === 'light' ? 'dark_mode' : 'light_mode' }}
-      </span>
-      {{ theme.mode() === 'light' ? 'Dark mode' : 'Light mode' }}
-    </button>
-    <button type="button" class="signout" (click)="logout()">Sign out</button>
-  </aside>
-
+<div class="shell">
   <main class="content">
     <router-outlet />
   </main>
 
   <nav class="bottom-nav" aria-label="Primary">
     <a routerLink="/home" routerLinkActive="active">
-      <span class="material-symbols-outlined">home</span>
+      <span class="material-symbols-outlined">dashboard</span>
       <span>Home</span>
     </a>
-    <a routerLink="/friends" routerLinkActive="active">
-      <span class="material-symbols-outlined">group</span>
-      <span>Friends</span>
+    <a routerLink="/accounts" routerLinkActive="active">
+      <span class="material-symbols-outlined">account_balance</span>
+      <span>Accounts</span>
     </a>
-    <a routerLink="/expenses/new" routerLinkActive="active" class="primary">
-      <span class="material-symbols-outlined">add</span>
-      <span>Add</span>
-    </a>
+    <div class="fab-slot">
+      <a routerLink="/expenses/new" class="fab" aria-label="Add transaction">
+        <span class="material-symbols-outlined">add</span>
+      </a>
+    </div>
     <a routerLink="/budgets" routerLinkActive="active">
-      <span class="material-symbols-outlined">savings</span>
-      <span>Budget</span>
+      <span class="material-symbols-outlined">pie_chart</span>
+      <span>Activity</span>
     </a>
     <a routerLink="/settings" routerLinkActive="active">
       <span class="material-symbols-outlined">settings</span>

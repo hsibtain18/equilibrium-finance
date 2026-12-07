@@ -1,70 +1,66 @@
 .page {
   max-width: 430px;
   margin: 0 auto;
-  padding: 1rem var(--eq-margin) 5rem;
+  padding: 0.85rem var(--eq-margin) 1.5rem;
+  display: grid;
+  gap: 0.85rem;
 }
 
-header {
+.topbar,
+.brand,
+.row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-
-  h1 {
-    margin: 0;
-    font-size: 22px;
-  }
+  gap: 0.65rem;
 }
 
-.back {
-  width: 44px;
-  height: 44px;
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
+  background: color-mix(in srgb, var(--eq-primary-container) 18%, transparent);
+  color: var(--eq-primary);
 }
 
-.card {
-  background: var(--eq-surface-lowest);
-  border-radius: 1rem;
-  padding: 1.1rem;
-  margin-bottom: 1rem;
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.block {
+  padding: 1rem;
   display: grid;
   gap: 0.65rem;
-
-  h2 {
-    margin: 0;
-    font-size: 15px;
-  }
 }
 
-.hint {
+.block h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.hint,
+.meta {
   margin: 0;
   font-size: 12px;
-  opacity: 0.7;
-}
-
-.cta,
-.ghost {
-  height: 40px;
-  border: 0;
-  border-radius: 0.5rem;
-  font-weight: 500;
-}
-
-.cta {
-  background: var(--eq-primary-container);
-  color: var(--eq-on-primary);
-}
-
-.ghost {
-  background: var(--eq-surface-low);
-  color: var(--eq-on-surface);
+  color: var(--eq-on-surface-variant);
 }
 
 .row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+}
+
+.row-link {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--eq-outline-variant) 35%, transparent);
+  color: var(--eq-on-surface);
+  font-weight: 500;
+}
+
+.row-link:last-child {
+  border-bottom: 0;
 }
 
 .list {
@@ -75,32 +71,32 @@ header {
   gap: 0.5rem;
 }
 
-li {
-  background: var(--eq-surface-low);
-  border-radius: 0.65rem;
-  padding: 0.65rem 0.75rem;
+.list li {
+  background: var(--eq-surface-container);
+  border-radius: var(--eq-radius-lg);
+  padding: 0.7rem 0.8rem;
   font-size: 13px;
-
-  &.unread {
-    outline: 1px solid color-mix(in srgb, var(--eq-primary) 35%, transparent);
-  }
 }
 
-.meta {
-  opacity: 0.75;
-  margin-top: 0.2rem;
+.list li.unread {
+  outline: 1px solid color-mix(in srgb, var(--eq-primary) 35%, transparent);
 }
 
-.linkish {
+.link {
   border: 0;
   background: transparent;
   color: var(--eq-primary);
   padding: 0;
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+.signout {
+  width: 100%;
 }
 
 .ok {
-  color: var(--eq-primary);
+  color: var(--eq-secondary);
 }
 .error {
   color: var(--eq-error);

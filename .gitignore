@@ -38,5 +38,8 @@ db/data/
 *.zip
 !design/**/*.zip
 
+# Local Stitch export reference (large PNGs/HTML)
+design/stitch/
+
 # Accidental nested path from bad absolute scaffold
 /Users/

@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -8,7 +9,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
@@ -20,6 +21,26 @@ export class FriendsComponent implements OnInit {
   readonly ious = signal<IouPublic[]>([]);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+
+  readonly owedToYou = computed(() =>
+    this.ious()
+      .filter((i) => i.direction === 'they_owe' && i.status === 'open')
+      .reduce((sum, i) => sum + Number(i.remaining_amount), 0),
+  );
+
+  readonly youOwe = computed(() =>
+    this.ious()
+      .filter((i) => i.direction === 'i_owe' && i.status === 'open')
+      .reduce((sum, i) => sum + Number(i.remaining_amount), 0),
+  );
+
+  readonly net = computed(() => this.owedToYou() - this.youOwe());
+  readonly theyOweCount = computed(
+    () => this.ious().filter((i) => i.direction === 'they_owe' && i.status === 'open').length,
+  );
+  readonly iOweCount = computed(
+    () => this.ious().filter((i) => i.direction === 'i_owe' && i.status === 'open').length,
+  );
 
   readonly personForm = this.fb.nonNullable.group({
     display_name: ['', Validators.required],
@@ -101,5 +122,14 @@ export class FriendsComponent implements OnInit {
       next: () => this.reload(),
       error: (err) => this.error.set(err?.error?.detail ?? 'Settle failed'),
     });
+  }
+
+  initials(name: string | null): string {
+    const parts = (name || '?').trim().split(/\s+/).slice(0, 2);
+    return parts.map((p) => p[0]?.toUpperCase() || '').join('') || '?';
+  }
+
+  focusIou(): void {
+    document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

@@ -1,29 +1,39 @@
 <section class="page">
-  <header>
-    <h1>Budgets & savings</h1>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span class="material-symbols-outlined">pie_chart</span></div>
+      <h1>Activity</h1>
+    </div>
+    <a routerLink="/friends" class="ghost">Friends</a>
   </header>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
 
-  <h2>Category budgets</h2>
+  <h2 class="eq-label">Category budgets</h2>
   <ul class="list">
     @for (b of budgets(); track b.id) {
-      <li [class.warn]="b.warning">
-        <div class="row-main">
+      <li class="eq-card" [class.warn]="b.warning">
+        <div class="row">
           <strong>{{ b.category_name }}</strong>
-          <span>{{ b.spent_amount }} / {{ b.limit_amount }}</span>
+          <span>{{ b.spent_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }} / {{ b.limit_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}</span>
         </div>
         <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
-        <div class="meta">{{ b.progress_pct }}% @if (b.warning) { · warning ≥80% }</div>
+        <div class="meta">
+          {{ b.progress_pct }}%
+          @if (b.warning) {
+            · warning ≥80%
+          }
+        </div>
       </li>
     } @empty {
-      <li class="empty">No budgets this month.</li>
+      <li class="empty eq-card">No budgets this month.</li>
     }
   </ul>
 
-  <form class="card" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
+  <form class="eq-card form" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
+    <h3>Set budget</h3>
     <label class="field">
       <span>Category</span>
       <select formControlName="category_id">
@@ -36,24 +46,25 @@
       <span>Limit (PKR)</span>
       <input formControlName="limit_amount" type="number" min="1" />
     </label>
-    <button class="cta" type="submit">Save budget</button>
+    <button class="eq-cta-primary" type="submit">Save budget</button>
   </form>
 
-  <h2>Savings goals</h2>
+  <h2 class="eq-label">Savings goals</h2>
   <ul class="list">
     @for (s of savings(); track s.id) {
-      <li>
-        <div class="row-main">
+      <li class="eq-card">
+        <div class="row">
           <strong>{{ s.name }}</strong>
-          <span>{{ s.current_amount }} / {{ s.target_amount }}</span>
+          <span>{{ s.current_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }} / {{ s.target_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}</span>
         </div>
         <div class="bar"><span [style.width.%]="s.progress_pct"></span></div>
-        <button type="button" class="linkish" (click)="contribute(s.id)">Contribute</button>
+        <button type="button" class="link" (click)="contribute(s.id)">Contribute</button>
       </li>
     }
   </ul>
 
-  <form class="card" [formGroup]="savingsForm" (ngSubmit)="saveSavings()">
+  <form class="eq-card form" [formGroup]="savingsForm" (ngSubmit)="saveSavings()">
+    <h3>New goal</h3>
     <label class="field">
       <span>Goal name</span>
       <input formControlName="name" />
@@ -66,6 +77,6 @@
       <span>Current</span>
       <input formControlName="current_amount" type="number" min="0" />
     </label>
-    <button class="cta" type="submit">Add goal</button>
+    <button class="eq-cta-primary" type="submit">Add goal</button>
   </form>
 </section>

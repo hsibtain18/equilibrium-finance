@@ -1,79 +1,150 @@
 <section class="home">
-  <header>
-    <div>
-      <p class="eyebrow">Equilibrium</p>
-      <h1>Spendable today</h1>
-      @if (user()) {
-        <p class="welcome">{{ user()?.full_name || user()?.email }}</p>
-      }
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">
+        <span class="material-symbols-outlined">balance</span>
+      </div>
+      <div>
+        <h1>Home</h1>
+        <p>Equilibrium PK</p>
+      </div>
     </div>
-    <div class="header-actions">
-      <a routerLink="/friends" class="cta-chip ghost">Friends</a>
-      <a routerLink="/expenses/new" class="cta-chip">Add expense</a>
+    <div class="top-actions">
+      <a routerLink="/settings" class="icon-btn" aria-label="Notifications">
+        <span class="material-symbols-outlined">notifications</span>
+      </a>
+      <a routerLink="/settings" class="avatar" aria-label="Profile">
+        <span class="material-symbols-outlined">person</span>
+      </a>
     </div>
   </header>
+
+  <div class="greeting">
+    <div class="who">
+      <div class="avatar sm">
+        <span class="material-symbols-outlined">person</span>
+      </div>
+      <div>
+        <p class="date">{{ dateLine() }} · Karachi</p>
+        <h2>{{ greeting() }}, {{ firstName() }}</h2>
+      </div>
+    </div>
+    <div class="quick">
+      <button type="button" class="icon-btn" (click)="toggleHide()" aria-label="Hide balances">
+        <span class="material-symbols-outlined">{{ hideBalances() ? 'visibility_off' : 'visibility' }}</span>
+      </button>
+      <a routerLink="/friends" class="icon-btn" aria-label="Friends">
+        <span class="material-symbols-outlined">group</span>
+      </a>
+    </div>
+  </div>
 
   @if (loading()) {
     <p class="muted">Loading your ledger…</p>
   } @else if (error()) {
     <p class="error">{{ error() }}</p>
   } @else if (summary()) {
-    <article class="hero-card">
-      <p class="label">Available across cash, bank & wallets</p>
-      <p class="spendable">
-        {{ amountNumber(summary()!.spendable_today) | currency: summary()!.currency_code:'symbol-narrow':'1.0-0' }}
-      </p>
-      <div class="stat-row">
-        <div>
-          <p class="stat-label">Accounts</p>
-          <p class="stat-value">{{ summary()!.accounts.length }}</p>
-        </div>
-        <div>
-          <p class="stat-label">Recent txns</p>
-          <p class="stat-value">{{ summary()!.recent_transactions.length }}</p>
-        </div>
+    <article class="hero eq-card">
+      <div class="hero-top">
+        <p class="eq-label">Spendable today</p>
+        <span class="eq-pill safe"><span class="dot"></span> Safe pace</span>
       </div>
-      <p class="note">Credit cards are tracked separately and not included in spendable.</p>
+      <p class="spendable">{{ masked(summary()!.spendable_today, summary()!.currency_code) }}</p>
+      <p class="hero-sub">
+        Across {{ summary()!.accounts.length }} accounts ·
+        {{ summary()!.recent_transactions.length }} recent txns
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/expenses/new" class="eq-cta-primary">
+          <span class="material-symbols-outlined">add_circle</span>
+          Log expense
+        </a>
+        <a routerLink="/transfers/new" class="eq-cta-secondary">
+          <span class="material-symbols-outlined" style="color: var(--eq-secondary)">send</span>
+          Transfer
+        </a>
+      </div>
     </article>
 
-    <section class="block">
+    <section class="strip">
       <div class="block-head">
-        <h2>Accounts</h2>
-        <a routerLink="/accounts/new" class="text-link">Create</a>
+        <h3 class="eq-label">Linked balances</h3>
+        <a routerLink="/accounts" class="see-all">
+          See all ({{ summary()!.accounts.length }})
+          <span class="material-symbols-outlined">arrow_forward</span>
+        </a>
       </div>
-      <ul class="list">
+      <div class="scroller">
         @for (account of summary()!.accounts; track account.id) {
-          <li>
-            <div>
-              <p class="title">{{ account.name }}</p>
-              <p class="meta">{{ account.account_type }}</p>
+          <article class="account-chip eq-card">
+            <div class="chip-top">
+              <span class="dot" [class.neg]="amountNumber(account.balance) < 0"></span>
+              <span class="material-symbols-outlined">{{ accountIcon(account.account_type) }}</span>
             </div>
-            <p class="amount" [class.negative]="amountNumber(account.balance) < 0">
-              {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
-            </p>
-          </li>
+            <p class="chip-name">{{ account.name }}</p>
+            <p class="chip-amt">{{ masked(account.balance, account.currency_code) }}</p>
+            <p class="chip-meta">{{ account.account_type }}</p>
+          </article>
         }
-      </ul>
+      </div>
     </section>
 
-    <section class="block">
+    @if (budgetRollup(); as budget) {
+      <section class="eq-card budget-card">
+        <div class="budget-head">
+          <div class="left">
+            <span class="ico"><span class="material-symbols-outlined">calendar_month</span></span>
+            <strong>Monthly budget</strong>
+          </div>
+          <span class="left-amt">{{ masked(budget.left) }} left</span>
+        </div>
+        <div class="bar"><span [style.width.%]="budget.pct"></span></div>
+        <div class="budget-meta">
+          <span>{{ masked(budget.spent) }} spent</span>
+          <span>Limit {{ masked(budget.limit) }} ({{ budget.pct | number: '1.0-0' }}%)</span>
+        </div>
+      </section>
+    }
+
+    @if (topGoal(); as goal) {
+      <section class="eq-card goal-card">
+        <div class="ring" [style.--pct]="goal.progress_pct">
+          <span>{{ goal.progress_pct | number: '1.0-0' }}%</span>
+        </div>
+        <div class="goal-copy">
+          <p class="eq-label" style="color: var(--eq-secondary)">Goal in sight</p>
+          <strong>{{ goal.name }}</strong>
+          <p class="muted">
+            {{ masked(goal.current_amount) }} of {{ masked(goal.target_amount) }}
+          </p>
+        </div>
+        <span class="eq-pill safe">On track</span>
+      </section>
+    }
+
+    <section class="txns">
       <div class="block-head">
-        <h2>Recent activity</h2>
-        <a routerLink="/transactions" class="text-link">All</a>
+        <h3 class="eq-label">Recent transactions</h3>
+        <a routerLink="/transactions" class="history">History</a>
       </div>
-      <ul class="list">
+      <ul class="txn-list eq-card">
         @for (txn of summary()!.recent_transactions; track txn.id) {
           <li>
-            <div>
+            <div class="txn-ico">
+              <span class="material-symbols-outlined">{{ txnIcon(txn.txn_type, txn.category_name) }}</span>
+            </div>
+            <div class="txn-body">
               <p class="title">{{ txn.merchant || txn.note || txn.category_name || 'Transaction' }}</p>
               <p class="meta">
-                {{ txn.category_name || txn.txn_type }} · {{ txn.account_name }} ·
-                {{ txn.occurred_on | date: 'mediumDate' }}
+                {{ txn.category_name || txn.txn_type }} · {{ txn.account_name }}
               </p>
             </div>
-            <p class="amount" [class.negative]="txn.txn_type === 'expense'">
-              {{ signedAmount(txn.txn_type, txn.amount) | currency: txn.currency_code:'symbol-narrow':'1.0-0' }}
-            </p>
+            <div class="txn-right">
+              <p class="amt" [class.in]="txn.txn_type === 'income'">
+                {{ hideBalances() ? '••••' : (signedAmount(txn.txn_type, txn.amount) | currency: txn.currency_code:'symbol-narrow':'1.0-0') }}
+              </p>
+              <p class="when">{{ txn.occurred_on | date: 'mediumDate' }}</p>
+            </div>
           </li>
         }
       </ul>

@@ -1,6 +1,9 @@
 <section class="page">
-  <header>
-    <h1>Settings</h1>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span class="material-symbols-outlined">settings</span></div>
+      <h1>Settings</h1>
+    </div>
   </header>
 
   @if (message()) {
@@ -10,25 +13,32 @@
     <p class="error">{{ error() }}</p>
   }
 
-  <div class="card">
+  <div class="eq-card block">
     <h2>Appearance</h2>
-    <button type="button" class="cta" (click)="theme.toggle()">
+    <button type="button" class="eq-cta-primary" (click)="theme.toggle()">
       Switch to {{ theme.mode() === 'light' ? 'dark' : 'light' }}
     </button>
   </div>
 
-  <div class="card">
-    <h2>Push notifications</h2>
-    <p class="hint">Registers a device endpoint stub and creates an in-app notification.</p>
-    <button type="button" class="cta" (click)="enablePush()">Enable push (stub)</button>
+  <div class="eq-card block">
+    <h2>Shortcuts</h2>
+    <a routerLink="/friends" class="row-link">Friends & IOUs</a>
+    <a routerLink="/groups" class="row-link">Trips & groups</a>
+    <a routerLink="/transactions" class="row-link">Transactions & export</a>
   </div>
 
-  <div class="card">
+  <div class="eq-card block">
+    <h2>Push notifications</h2>
+    <p class="hint">Registers a device endpoint stub and creates an in-app notification.</p>
+    <button type="button" class="eq-cta-primary" (click)="enablePush()">Enable push (stub)</button>
+  </div>
+
+  <div class="eq-card block">
     <h2>Offline draft queue</h2>
     <p class="hint">Queue expense JSON while offline, then push when online.</p>
     <div class="row">
-      <button type="button" class="cta" (click)="queueDraft()">Queue draft</button>
-      <button type="button" class="ghost" (click)="pushDrafts()">Push queued</button>
+      <button type="button" class="eq-cta-primary" (click)="queueDraft()">Queue draft</button>
+      <button type="button" class="eq-cta-secondary" (click)="pushDrafts()">Push queued</button>
     </div>
     <ul class="list">
       @for (d of drafts(); track d.id) {
@@ -39,7 +49,7 @@
     </ul>
   </div>
 
-  <div class="card">
+  <div class="eq-card block">
     <h2>Notifications</h2>
     <ul class="list">
       @for (n of notifications(); track n.id) {
@@ -47,7 +57,7 @@
           <strong>{{ n.title }}</strong>
           <div class="meta">{{ n.body }}</div>
           @if (!n.is_read) {
-            <button type="button" class="linkish" (click)="markRead(n.id)">Mark read</button>
+            <button type="button" class="link" (click)="markRead(n.id)">Mark read</button>
           }
         </li>
       } @empty {
@@ -55,4 +65,6 @@
       }
     </ul>
   </div>
+
+  <button type="button" class="eq-cta-secondary signout" (click)="logout()">Sign out</button>
 </section>

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { AccountPublic } from '../../../core/api/ledger.models';
@@ -19,6 +19,20 @@ export class AccountsListComponent implements OnInit {
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
+  readonly liquidAssets = computed(() =>
+    this.accounts()
+      .filter((a) => a.account_type !== 'credit')
+      .reduce((sum, a) => sum + this.amountNumber(a.balance), 0),
+  );
+
+  readonly liabilities = computed(() =>
+    this.accounts()
+      .filter((a) => a.account_type === 'credit')
+      .reduce((sum, a) => sum + this.amountNumber(a.balance), 0),
+  );
+
+  readonly totalLiquid = computed(() => this.liquidAssets() + this.liabilities());
+
   ngOnInit(): void {
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
@@ -34,5 +48,31 @@ export class AccountsListComponent implements OnInit {
 
   amountNumber(value: string | number): number {
     return typeof value === 'number' ? value : Number(value);
+  }
+
+  iconFor(type: string): string {
+    switch (type) {
+      case 'bank':
+        return 'account_balance';
+      case 'wallet':
+        return 'account_balance_wallet';
+      case 'credit':
+        return 'credit_card';
+      default:
+        return 'payments';
+    }
+  }
+
+  labelFor(type: string): string {
+    switch (type) {
+      case 'bank':
+        return 'Current account';
+      case 'wallet':
+        return 'Digital wallet';
+      case 'credit':
+        return 'Credit / liability';
+      default:
+        return 'Cash';
+    }
   }
 }

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { NotificationPublic, OfflineDraftPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 
 @Component({
@@ -14,6 +15,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 })
 export class SettingsComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
+  private readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
 
   readonly notifications = signal<NotificationPublic[]>([]);
@@ -71,5 +73,9 @@ export class SettingsComponent implements OnInit {
 
   markRead(id: string): void {
     this.ledger.markNotificationRead(id).subscribe({ next: () => this.reload() });
+  }
+
+  logout(): void {
+    this.auth.logout();
   }
 }

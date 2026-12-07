@@ -1,7 +1,19 @@
 <section class="page">
-  <header>
-    <h1>Friends & IOUs</h1>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo"><span class="material-symbols-outlined">group</span></div>
+      <div>
+        <p class="eq-label">Social ledger</p>
+        <h1>Friends & IOUs</h1>
+      </div>
+    </div>
+    @if (net(); as n) {
+      <span class="eq-pill" [class.safe]="n >= 0" [class.warn]="n < 0">
+        Net {{ n >= 0 ? '+' : '' }}{{ n | currency: 'PKR':'symbol-narrow':'1.0-0' }}
+      </span>
+    }
   </header>
+  <p class="sub">Social balance & settlements</p>
 
   @if (message()) {
     <p class="ok">{{ message() }}</p>
@@ -10,8 +22,56 @@
     <p class="error">{{ error() }}</p>
   }
 
-  <form class="card" [formGroup]="personForm" (ngSubmit)="addPerson()">
-    <h2>Add person</h2>
+  <div class="summary">
+    <article class="eq-card">
+      <p class="muted">Owed to you</p>
+      <p class="pos">+{{ owedToYou() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+      <p class="muted">{{ theyOweCount() }} open</p>
+    </article>
+    <article class="eq-card">
+      <p class="muted">You owe</p>
+      <p class="neg">-{{ youOwe() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+      <p class="muted">{{ iOweCount() }} open</p>
+    </article>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="eq-cta-primary" (click)="focusIou()">Record IOU</button>
+    <a routerLink="/groups" class="eq-cta-secondary">Trips</a>
+  </div>
+
+  <h2 class="eq-label">Active ledger</h2>
+  <ul class="ledger">
+    @for (iou of ious(); track iou.id) {
+      <li class="eq-card">
+        <div class="row">
+          <div class="avatar">{{ initials(iou.person_name) }}</div>
+          <div class="mid">
+            <p class="title">
+              {{ iou.person_name }}
+              <span class="eq-pill" [class.safe]="iou.direction === 'they_owe'" [class.warn]="iou.direction === 'i_owe'">
+                {{ iou.direction === 'they_owe' ? 'Owes' : 'You owe' }}
+              </span>
+            </p>
+            <p class="muted">{{ iou.note || 'Standalone IOU' }} · {{ iou.status }}</p>
+          </div>
+          <div class="right">
+            <p class="amt" [class.pos]="iou.direction === 'they_owe'" [class.neg]="iou.direction === 'i_owe'">
+              {{ iou.direction === 'they_owe' ? '+' : '-' }}{{ iou.remaining_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}
+            </p>
+            @if (iou.status === 'open') {
+              <button type="button" class="link" (click)="settle(iou)">Settle</button>
+            }
+          </div>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty eq-card">No IOUs yet.</li>
+    }
+  </ul>
+
+  <form class="eq-card form" [formGroup]="personForm" (ngSubmit)="addPerson()">
+    <h3>Add person</h3>
     <label class="field">
       <span>Name</span>
       <input formControlName="display_name" placeholder="Name only OK" />
@@ -28,21 +88,11 @@
       <input type="checkbox" formControlName="invite" />
       Invite by email/phone
     </label>
-    <button class="cta" type="submit">Save person</button>
+    <button class="eq-cta-primary" type="submit">Save person</button>
   </form>
 
-  <ul class="list">
-    @for (p of people(); track p.id) {
-      <li>
-        <strong>{{ p.display_name }}</strong>
-        <span class="badge"> {{ p.status }}</span>
-        <div class="meta">{{ p.email || p.phone || 'Name only' }}</div>
-      </li>
-    }
-  </ul>
-
-  <form class="card" [formGroup]="iouForm" (ngSubmit)="addIou()">
-    <h2>Standalone IOU</h2>
+  <form id="iou-form" class="eq-card form" [formGroup]="iouForm" (ngSubmit)="addIou()">
+    <h3>Standalone IOU</h3>
     <label class="field">
       <span>Person</span>
       <select formControlName="person_id">
@@ -66,24 +116,6 @@
       <span>Note</span>
       <input formControlName="note" />
     </label>
-    <button class="cta" type="submit">Record IOU</button>
+    <button class="eq-cta-primary" type="submit">Record IOU</button>
   </form>
-
-  <h2 class="section">Balances</h2>
-  <ul class="list">
-    @for (iou of ious(); track iou.id) {
-      <li>
-        <div class="row-main">
-          <strong>{{ iou.person_name }}</strong>
-          <span>{{ iou.remaining_amount }} {{ iou.currency_code }}</span>
-        </div>
-        <div class="meta">{{ iou.direction.replace('_', ' ') }} · {{ iou.status }}</div>
-        @if (iou.status === 'open') {
-          <button type="button" class="linkish" (click)="settle(iou)">Settle</button>
-        }
-      </li>
-    } @empty {
-      <li class="empty">No IOUs yet.</li>
-    }
-  </ul>
 </section>
