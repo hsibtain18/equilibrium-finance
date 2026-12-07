@@ -119,4 +119,45 @@ nav a:hover {
 
 .content {
   min-height: 100dvh;
+  padding-bottom: 5.5rem;
+}
+
+.bottom-nav {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(430px, 100%);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.15rem;
+  padding: 0.45rem 0.4rem calc(0.45rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--eq-surface-lowest) 92%, transparent);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid color-mix(in srgb, var(--eq-outline) 25%, transparent);
+  z-index: 20;
+}
+
+.bottom-nav a {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.35rem 0.2rem;
+  border-radius: 0.75rem;
+  color: var(--eq-on-surface-variant);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.bottom-nav a .material-symbols-outlined {
+  font-size: 22px;
+}
+
+.bottom-nav a.active,
+.bottom-nav a.primary {
+  color: var(--eq-primary);
+}
+
+.bottom-nav a.primary {
+  background: color-mix(in srgb, var(--eq-primary-container) 16%, transparent);
 }
