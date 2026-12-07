@@ -11,7 +11,9 @@ from app.api.v1 import (
     ious,
     people,
     platform,
+    receipts,
     savings,
+    settings,
     transactions,
     transfers,
 )
@@ -29,4 +31,6 @@ api_router.include_router(groups.router)
 api_router.include_router(budgets.router)
 api_router.include_router(savings.router)
 api_router.include_router(platform.router)
+api_router.include_router(settings.router)
+api_router.include_router(receipts.router)
 api_router.include_router(home.router)

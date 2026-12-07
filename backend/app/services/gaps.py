@@ -1,0 +1,293 @@
+from __future__ import annotations
+
+import secrets
+import uuid
+from decimal import Decimal
+from pathlib import Path
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models.account import Account
+from app.models.audit import AppNotification
+from app.models.group import ExpenseGroup, ExpenseGroupMember
+from app.models.iou import Iou
+from app.models.person import Person
+from app.models.settings import Invite, PushSubscription, UserSettings
+from app.models.split import TransactionSplit
+from app.models.transaction import Transaction
+from app.models.user import User
+from app.schemas.ledger import TransactionPublic
+from app.schemas.v1_extra import (
+    GroupBalancePublic,
+    GroupDetailPublic,
+    GroupMemberPublic,
+    InvitePublic,
+    SettingsPublic,
+    SettingsUpdate,
+)
+from app.services.auth import AuthError
+from app.services.ledger import to_transaction_public
+from app.services.v1_features import _user_in_group
+
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads" / "receipts"
+
+
+def get_transaction(db: Session, user_id: UUID, txn_id: UUID) -> TransactionPublic:
+    txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
+    if txn is None:
+        raise AuthError("Transaction not found", status_code=404)
+    return to_transaction_public(db, txn)
+
+
+def save_receipt(db: Session, user_id: UUID, txn_id: UUID, filename: str, data: bytes) -> TransactionPublic:
+    txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
+    if txn is None:
+        raise AuthError("Transaction not found", status_code=404)
+    if len(data) > 5_000_000:
+        raise AuthError("Receipt too large (max 5MB)", status_code=400)
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    ext = Path(filename).suffix.lower() or ".bin"
+    if ext not in {".png", ".jpg", ".jpeg", ".webp", ".pdf", ".bin"}:
+        ext = ".bin"
+    stored = f"{txn_id}_{uuid.uuid4().hex}{ext}"
+    path = UPLOAD_DIR / stored
+    path.write_bytes(data)
+    txn.receipt_url = f"/api/v1/receipts/{stored}"
+    db.commit()
+    db.refresh(txn)
+    return to_transaction_public(db, txn)
+
+
+def get_or_create_settings(db: Session, user: User) -> UserSettings:
+    row = db.scalar(select(UserSettings).where(UserSettings.user_id == user.id))
+    if row is None:
+        row = UserSettings(user_id=user.id, display_name=user.full_name)
+        db.add(row)
+        db.commit()
+        db.refresh(row)
+    return row
+
+
+def settings_public(db: Session, user: User) -> SettingsPublic:
+    row = get_or_create_settings(db, user)
+    return SettingsPublic(
+        hide_balances=row.hide_balances,
+        display_name=row.display_name or user.full_name,
+        phone=row.phone,
+        city=row.city,
+        email=user.email,
+    )
+
+
+def update_settings(db: Session, user: User, payload: SettingsUpdate) -> SettingsPublic:
+    row = get_or_create_settings(db, user)
+    if payload.hide_balances is not None:
+        row.hide_balances = payload.hide_balances
+    if payload.display_name is not None:
+        row.display_name = payload.display_name.strip() or None
+        user.full_name = row.display_name
+    if payload.phone is not None:
+        row.phone = payload.phone.strip() or None
+    if payload.city is not None:
+        row.city = payload.city.strip() or None
+    db.commit()
+    db.refresh(row)
+    return settings_public(db, user)
+
+
+def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
+    person = db.scalar(
+        select(Person).where(Person.id == person_id, Person.owner_user_id == user_id)
+    )
+    if person is None:
+        raise AuthError("Person not found", status_code=404)
+    if not person.email and not person.phone:
+        raise AuthError("Person needs email or phone to invite", status_code=400)
+    channel = "email" if person.email else "phone"
+    target = person.email or person.phone or ""
+    invite = Invite(
+        owner_user_id=user_id,
+        person_id=person.id,
+        channel=channel,
+        target=target,
+        token=secrets.token_urlsafe(24),
+        status="queued",
+    )
+    person.status = "invited"
+    db.add(invite)
+    db.add(
+        AppNotification(
+            user_id=user_id,
+            title="Invite queued",
+            body=f"{channel.title()} invite for {person.display_name} → {target} (demo: not sent)",
+            kind="invite",
+        )
+    )
+    db.commit()
+    db.refresh(invite)
+    item = InvitePublic.model_validate(invite)
+    item.person_name = person.display_name
+    return item
+
+
+def list_invites(db: Session, user_id: UUID) -> list[InvitePublic]:
+    rows = db.execute(
+        select(Invite, Person.display_name)
+        .join(Person, Person.id == Invite.person_id)
+        .where(Invite.owner_user_id == user_id)
+        .order_by(Invite.created_at.desc())
+    ).all()
+    items: list[InvitePublic] = []
+    for invite, name in rows:
+        item = InvitePublic.model_validate(invite)
+        item.person_name = name
+        items.append(item)
+    return items
+
+
+def register_push(
+    db: Session, user_id: UUID, endpoint: str, *, keys_json: str | None = None, enabled: bool = True
+) -> AppNotification:
+    existing = db.scalar(
+        select(PushSubscription).where(
+            PushSubscription.user_id == user_id, PushSubscription.endpoint == endpoint
+        )
+    )
+    if existing:
+        existing.enabled = enabled
+        existing.keys_json = keys_json
+    else:
+        db.add(
+            PushSubscription(
+                user_id=user_id, endpoint=endpoint, keys_json=keys_json, enabled=enabled
+            )
+        )
+    note = AppNotification(
+        user_id=user_id,
+        title="Push subscription saved",
+        body=f"Endpoint registered: {endpoint[:80]}",
+        kind="push",
+    )
+    db.add(note)
+    db.commit()
+    db.refresh(note)
+    return note
+
+
+def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPublic:
+    if not _user_in_group(db, user_id, group_id):
+        raise AuthError("Group not found", status_code=404)
+    group = db.scalar(select(ExpenseGroup).where(ExpenseGroup.id == group_id))
+    if group is None:
+        raise AuthError("Group not found", status_code=404)
+
+    members_rows = db.scalars(
+        select(ExpenseGroupMember).where(ExpenseGroupMember.group_id == group_id)
+    ).all()
+    members: list[GroupMemberPublic] = []
+    for m in members_rows:
+        name = None
+        if m.person_id:
+            name = db.scalar(select(Person.display_name).where(Person.id == m.person_id))
+        elif m.user_id:
+            name = db.scalar(select(User.full_name).where(User.id == m.user_id)) or "Member"
+        members.append(
+            GroupMemberPublic(
+                id=m.id,
+                role=m.role,
+                user_id=m.user_id,
+                person_id=m.person_id,
+                display_name=name,
+            )
+        )
+
+    txn_rows = db.scalars(
+        select(Transaction)
+        .where(Transaction.group_id == group_id)
+        .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc())
+    ).all()
+    expenses = [to_transaction_public(db, t) for t in txn_rows]
+
+    # Net per person from splits on group expenses (positive = they owe the payer/group)
+    nets: dict[str, Decimal] = {}
+    names: dict[str, str] = {}
+    for txn in txn_rows:
+        splits = db.scalars(
+            select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)
+        ).all()
+        if not splits:
+            continue
+        for s in splits:
+            if s.user_id == txn.user_id or (s.person_id is None and s.user_id is None):
+                key = f"user:{txn.user_id}"
+                names[key] = "You" if txn.user_id == user_id else "Member"
+                nets[key] = nets.get(key, Decimal("0")) + Decimal(s.amount)
+            elif s.person_id:
+                key = f"person:{s.person_id}"
+                pname = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
+                names[key] = pname
+                nets[key] = nets.get(key, Decimal("0")) - Decimal(s.amount)
+
+    balances = [
+        GroupBalancePublic(
+            person_id=UUID(k.split(":")[1]) if k.startswith("person:") else None,
+            user_id=UUID(k.split(":")[1]) if k.startswith("user:") else None,
+            display_name=names[k],
+            net_amount=v,
+        )
+        for k, v in nets.items()
+    ]
+
+    return GroupDetailPublic(
+        id=group.id,
+        name=group.name,
+        group_type=group.group_type,
+        status=group.status,
+        members=members,
+        expenses=expenses,
+        balances=balances,
+        created_at=group.created_at,
+    )
+
+
+def settle_group(db: Session, user_id: UUID, group_id: UUID, note: str | None) -> GroupDetailPublic:
+    detail = group_detail(db, user_id, group_id)
+    # Create IOUs from negative balances (they owe) toward the current user when positive.
+    for bal in detail.balances:
+        if bal.person_id and bal.net_amount < 0:
+            amount = abs(Decimal(bal.net_amount))
+            existing = db.scalar(
+                select(func.count()).select_from(Iou).where(
+                    Iou.owner_user_id == user_id,
+                    Iou.person_id == bal.person_id,
+                    Iou.note == (note or f"Trip settle {detail.name}"),
+                )
+            )
+            if existing:
+                continue
+            db.add(
+                Iou(
+                    owner_user_id=user_id,
+                    person_id=bal.person_id,
+                    direction="they_owe",
+                    amount=amount,
+                    remaining_amount=amount,
+                    note=note or f"Trip settle {detail.name}",
+                    status="open",
+                )
+            )
+    group = db.scalar(select(ExpenseGroup).where(ExpenseGroup.id == group_id))
+    if group:
+        group.status = "settled"
+    db.add(
+        AppNotification(
+            user_id=user_id,
+            title="Trip settled",
+            body=f"{detail.name} marked settled; IOUs created from balances",
+            kind="trip",
+        )
+    )
+    db.commit()
+    return group_detail(db, user_id, group_id)

@@ -1,7 +1,7 @@
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.ledger import ExpenseCreate, TransactionCreate, TransactionPublic
 from app.schemas.v1_extra import ExpenseCreateV2, TransactionEditPublic, TransactionUpdate
 from app.services.auth import AuthError
+from app.services.gaps import get_transaction, save_receipt
 from app.services.ledger import (
     create_expense,
     create_transaction,
@@ -108,6 +109,18 @@ def post_transaction(
     return to_transaction_public(db, txn)
 
 
+@router.get("/{txn_id}", response_model=TransactionPublic)
+def get_one_transaction(
+    txn_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TransactionPublic:
+    try:
+        return get_transaction(db, current_user.id, txn_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
 @router.patch("/{txn_id}", response_model=TransactionPublic)
 def patch_transaction(
     txn_id: UUID,
@@ -120,6 +133,20 @@ def patch_transaction(
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return to_transaction_public(db, txn)
+
+
+@router.post("/{txn_id}/receipt", response_model=TransactionPublic)
+async def upload_receipt(
+    txn_id: UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TransactionPublic:
+    data = await file.read()
+    try:
+        return save_receipt(db, current_user.id, txn_id, file.filename or "receipt.bin", data)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
 @router.get("/{txn_id}/edits", response_model=list[TransactionEditPublic])

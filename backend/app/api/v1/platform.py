@@ -13,13 +13,13 @@ from app.schemas.v1_extra import (
     PushRegister,
 )
 from app.services.auth import AuthError
+from app.services.gaps import register_push
 from app.services.v1_features import (
     list_notifications,
     list_offline_drafts,
     mark_notification_read,
     push_offline_drafts,
     queue_offline_draft,
-    register_push_stub,
 )
 
 router = APIRouter(tags=["platform"])
@@ -80,4 +80,11 @@ def post_push_register(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> NotificationPublic:
-    return register_push_stub(db, current_user.id, payload.endpoint)
+    note = register_push(
+        db,
+        current_user.id,
+        payload.endpoint,
+        keys_json=payload.keys_json,
+        enabled=payload.enabled,
+    )
+    return NotificationPublic.model_validate(note)

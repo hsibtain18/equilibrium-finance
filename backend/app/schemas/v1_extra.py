@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.ledger import TransactionPublic
+
 
 class TransferCreate(BaseModel):
     from_account_id: UUID
@@ -230,3 +232,62 @@ class OfflineDraftPublic(BaseModel):
 class PushRegister(BaseModel):
     endpoint: str = Field(min_length=8, max_length=1000)
     enabled: bool = True
+    keys_json: str | None = None
+
+
+class SettingsPublic(BaseModel):
+    hide_balances: bool = False
+    display_name: str | None = None
+    phone: str | None = None
+    city: str | None = None
+    email: str | None = None
+
+
+class SettingsUpdate(BaseModel):
+    hide_balances: bool | None = None
+    display_name: str | None = Field(default=None, max_length=120)
+    phone: str | None = Field(default=None, max_length=32)
+    city: str | None = Field(default=None, max_length=80)
+
+
+class InvitePublic(BaseModel):
+    id: UUID
+    person_id: UUID
+    person_name: str | None = None
+    channel: str
+    target: str
+    status: str
+    token: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class GroupMemberPublic(BaseModel):
+    id: UUID
+    role: str
+    user_id: UUID | None
+    person_id: UUID | None
+    display_name: str | None = None
+
+
+class GroupBalancePublic(BaseModel):
+    person_id: UUID | None = None
+    user_id: UUID | None = None
+    display_name: str
+    net_amount: Decimal
+
+
+class GroupDetailPublic(BaseModel):
+    id: UUID
+    name: str
+    group_type: str
+    status: str
+    members: list[GroupMemberPublic]
+    expenses: list[TransactionPublic]
+    balances: list[GroupBalancePublic]
+    created_at: datetime
+
+
+class GroupSettle(BaseModel):
+    note: str | None = Field(default=None, max_length=500)

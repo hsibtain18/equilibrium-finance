@@ -43,3 +43,5 @@ design/stitch/
 
 # Accidental nested path from bad absolute scaffold
 /Users/
+
+backend/uploads/

@@ -8,6 +8,7 @@ from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
 from app.models.person import Person
 from app.models.refresh_token import RefreshToken
+from app.models.settings import Invite, PushSubscription, UserSettings
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -29,4 +30,7 @@ __all__ = [
     "TransactionEdit",
     "AppNotification",
     "OfflineDraft",
+    "UserSettings",
+    "PushSubscription",
+    "Invite",
 ]
