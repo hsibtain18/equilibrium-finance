@@ -1,5 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 
 @Component({
   selector: 'app-shell',
@@ -8,4 +10,10 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
-export class ShellComponent {}
+export class ShellComponent implements OnInit {
+  private readonly offline = inject(OfflineSyncService);
+
+  ngOnInit(): void {
+    this.offline.startAutoSync();
+  }
+}
