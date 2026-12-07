@@ -205,3 +205,21 @@ h1 {
   color: var(--eq-error);
   margin: 0;
 }
+
+.file-pick {
+  position: relative;
+  display: block;
+  margin-top: 0.55rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--eq-surface-low);
+  font-size: 13px;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}

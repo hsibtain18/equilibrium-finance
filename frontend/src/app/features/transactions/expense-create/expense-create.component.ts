@@ -28,6 +28,7 @@ export class ExpenseCreateComponent implements OnInit {
   readonly splitMode = signal<SplitMode>('equal');
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
+  readonly receiptFile = signal<File | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     account_id: ['', Validators.required],
@@ -74,6 +75,11 @@ export class ExpenseCreateComponent implements OnInit {
     this.coPayers.update((ids) =>
       checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
     );
+  }
+
+  onReceiptPicked(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.receiptFile.set(input.files?.[0] ?? null);
   }
 
   submit(): void {
@@ -156,9 +162,23 @@ export class ExpenseCreateComponent implements OnInit {
         splits,
       })
       .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          void this.router.navigateByUrl('/home');
+        next: (txn) => {
+          const file = this.receiptFile();
+          if (!file) {
+            this.submitting.set(false);
+            void this.router.navigateByUrl('/home');
+            return;
+          }
+          this.ledger.uploadReceipt(txn.id, file).subscribe({
+            next: () => {
+              this.submitting.set(false);
+              void this.router.navigateByUrl(`/transactions/${txn.id}`);
+            },
+            error: (err) => {
+              this.submitting.set(false);
+              this.error.set(err?.error?.detail ?? 'Expense saved, but receipt upload failed.');
+            },
+          });
         },
         error: (err) => {
           this.submitting.set(false);

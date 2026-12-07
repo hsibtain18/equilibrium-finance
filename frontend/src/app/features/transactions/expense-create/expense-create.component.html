@@ -70,7 +70,11 @@
       <span class="eq-label">Notes & tags</span>
       <input formControlName="note" placeholder="Note" />
       <input formControlName="tags" placeholder="tags,comma,separated" />
-      <input formControlName="receipt_url" placeholder="Receipt URL" />
+      <input formControlName="receipt_url" placeholder="Receipt URL (optional)" />
+      <label class="file-pick">
+        <span>{{ receiptFile()?.name || 'Attach receipt image/PDF' }}</span>
+        <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
+      </label>
     </label>
 
     <article class="eq-card split-card">

@@ -38,13 +38,13 @@
   <ul class="list">
     @for (row of rows(); track row.id) {
       <li>
-        <div class="row-main">
+        <a class="row-main" [routerLink]="['/transactions', row.id]">
           <strong>{{ row.merchant || row.note || row.txn_type }}</strong>
           <span class="amt" [class.in]="row.txn_type === 'income'">
             {{ row.txn_type === 'expense' || row.txn_type === 'transfer' ? '-' : '+' }}
             {{ row.amount }} {{ row.currency_code }}
           </span>
-        </div>
+        </a>
         <div class="meta">
           {{ row.occurred_on }} · {{ row.account_name }}
           @if (row.category_name) {
@@ -53,8 +53,12 @@
           @if (row.tags) {
             · #{{ row.tags }}
           }
+          @if (row.receipt_url) {
+            · receipt
+          }
         </div>
         <div class="actions">
+          <a [routerLink]="['/transactions', row.id]">Edit</a>
           <button type="button" (click)="quickTag(row.id, row.tags)">Tags</button>
           <button type="button" (click)="showEdits(row.id)">History</button>
         </div>

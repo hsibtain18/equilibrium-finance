@@ -68,6 +68,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'transactions/:id',
+        loadComponent: () =>
+          import('./features/transactions/transaction-detail/transaction-detail.component').then(
+            (m) => m.TransactionDetailComponent,
+          ),
+      },
+      {
+        path: 'groups/:id',
+        loadComponent: () =>
+          import('./features/groups/group-detail/group-detail.component').then(
+            (m) => m.GroupDetailComponent,
+          ),
+      },
+      {
         path: 'categories/new',
         loadComponent: () =>
           import('./features/categories/category-create/category-create.component').then(
