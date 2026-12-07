@@ -37,5 +37,13 @@ export const routes: Routes = [
         (m) => m.AccountCreateComponent,
       ),
   },
+  {
+    path: 'expenses/new',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/transactions/expense-create/expense-create.component').then(
+        (m) => m.ExpenseCreateComponent,
+      ),
+  },
   { path: '**', redirectTo: 'home' },
 ];

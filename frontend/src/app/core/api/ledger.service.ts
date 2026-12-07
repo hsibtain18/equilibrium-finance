@@ -4,13 +4,22 @@ import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
-import { AccountPublic, HomeSummary } from './ledger.models';
+import { AccountPublic, CategoryPublic, HomeSummary, TransactionPublic } from './ledger.models';
 
 export interface AccountCreatePayload {
   name: string;
   account_type: 'cash' | 'bank' | 'wallet' | 'credit';
   currency_code?: string;
   opening_balance?: number | string;
+}
+
+export interface ExpenseCreatePayload {
+  account_id: string;
+  category_id?: string | null;
+  amount: number | string;
+  occurred_on: string;
+  note?: string | null;
+  merchant?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -36,6 +45,19 @@ export class LedgerService {
 
   createAccount(payload: AccountCreatePayload): Observable<AccountPublic> {
     return this.http.post<AccountPublic>(`${API_BASE_URL}/accounts`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listCategories(kind?: string): Observable<CategoryPublic[]> {
+    const params = kind ? `?kind=${encodeURIComponent(kind)}` : '';
+    return this.http.get<CategoryPublic[]>(`${API_BASE_URL}/categories${params}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createExpense(payload: ExpenseCreatePayload): Observable<TransactionPublic> {
+    return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions/expenses`, payload, {
       headers: this.authHeaders(),
     });
   }

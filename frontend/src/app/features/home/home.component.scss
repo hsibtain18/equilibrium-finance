@@ -44,6 +44,21 @@ header {
   font-size: 14px;
 }
 
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cta-chip {
+  background: var(--eq-primary-container);
+  color: var(--eq-on-primary);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .ghost {
   border: 0;
   background: var(--eq-surface-high);

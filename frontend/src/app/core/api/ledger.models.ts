@@ -7,6 +7,13 @@ export interface AccountPublic {
   created_at: string;
 }
 
+export interface CategoryPublic {
+  id: string;
+  name: string;
+  kind: string;
+  icon: string | null;
+}
+
 export interface TransactionPublic {
   id: string;
   account_id: string;
