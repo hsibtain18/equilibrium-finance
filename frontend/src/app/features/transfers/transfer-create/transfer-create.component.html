@@ -1,0 +1,51 @@
+<section class="page">
+  <header>
+    <a routerLink="/accounts" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Transfer</h1>
+  </header>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>From</span>
+      <select formControlName="from_account_id">
+        @for (account of accounts(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>To</span>
+      <select formControlName="to_account_id">
+        @for (account of accounts(); track account.id) {
+          <option [value]="account.id">{{ account.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Amount (PKR)</span>
+      <input formControlName="amount" type="number" min="0.01" step="0.01" />
+    </label>
+
+    <label class="field">
+      <span>Date</span>
+      <input formControlName="occurred_on" type="date" />
+    </label>
+
+    <label class="field">
+      <span>Note</span>
+      <input formControlName="note" placeholder="Optional" />
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="cta" type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Moving…' : 'Transfer' }}
+    </button>
+  </form>
+</section>

@@ -8,6 +8,7 @@
       }
     </div>
     <div class="header-actions">
+      <a routerLink="/friends" class="cta-chip ghost">Friends</a>
       <a routerLink="/expenses/new" class="cta-chip">Add expense</a>
     </div>
   </header>
@@ -58,6 +59,7 @@
     <section class="block">
       <div class="block-head">
         <h2>Recent activity</h2>
+        <a routerLink="/transactions" class="text-link">All</a>
       </div>
       <ul class="list">
         @for (txn of summary()!.recent_transactions; track txn.id) {

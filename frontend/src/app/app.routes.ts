@@ -40,10 +40,24 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'transfers/new',
+        loadComponent: () =>
+          import('./features/transfers/transfer-create/transfer-create.component').then(
+            (m) => m.TransferCreateComponent,
+          ),
+      },
+      {
         path: 'expenses/new',
         loadComponent: () =>
           import('./features/transactions/expense-create/expense-create.component').then(
             (m) => m.ExpenseCreateComponent,
+          ),
+      },
+      {
+        path: 'transactions',
+        loadComponent: () =>
+          import('./features/transactions/transactions-list/transactions-list.component').then(
+            (m) => m.TransactionsListComponent,
           ),
       },
       {
@@ -59,6 +73,26 @@ export const routes: Routes = [
           import('./features/categories/category-create/category-create.component').then(
             (m) => m.CategoryCreateComponent,
           ),
+      },
+      {
+        path: 'friends',
+        loadComponent: () =>
+          import('./features/friends/friends.component').then((m) => m.FriendsComponent),
+      },
+      {
+        path: 'groups',
+        loadComponent: () =>
+          import('./features/groups/groups.component').then((m) => m.GroupsComponent),
+      },
+      {
+        path: 'budgets',
+        loadComponent: () =>
+          import('./features/budgets/budgets.component').then((m) => m.BudgetsComponent),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/settings.component').then((m) => m.SettingsComponent),
       },
     ],
   },

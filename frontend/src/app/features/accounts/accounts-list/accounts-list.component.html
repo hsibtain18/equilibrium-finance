@@ -4,7 +4,10 @@
       <p class="eyebrow">Accounts</p>
       <h1>Your balances</h1>
     </div>
-    <a routerLink="/accounts/new" class="cta">Add</a>
+    <div class="actions">
+      <a routerLink="/transfers/new" class="text-link">Transfer</a>
+      <a routerLink="/accounts/new" class="cta">Add</a>
+    </div>
   </header>
 
   @if (loading()) {

@@ -1,0 +1,111 @@
+.page {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 1rem var(--eq-margin) 5rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+    flex: 1;
+    font-size: 22px;
+  }
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--eq-on-surface);
+}
+
+.linkish,
+.actions button {
+  border: 0;
+  background: transparent;
+  color: var(--eq-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filters {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  input,
+  select {
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--eq-surface-low);
+    padding: 0.7rem 0.85rem;
+    color: var(--eq-on-surface);
+  }
+}
+
+.cta {
+  height: 40px;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--eq-primary-container);
+  color: var(--eq-on-primary);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+li {
+  background: var(--eq-surface-lowest);
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+
+.row-main {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.amt.in {
+  color: var(--eq-primary);
+}
+
+.meta {
+  margin-top: 0.25rem;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.actions {
+  margin-top: 0.4rem;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.history {
+  margin-top: 1.25rem;
+
+  h2 {
+    font-size: 16px;
+  }
+
+  p {
+    font-size: 13px;
+    opacity: 0.8;
+  }
+}
+
+.error {
+  color: var(--eq-error);
+}

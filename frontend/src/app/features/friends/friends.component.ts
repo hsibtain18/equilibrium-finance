@@ -1,0 +1,105 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+
+import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
+import { LedgerService } from '../../core/api/ledger.service';
+
+@Component({
+  selector: 'app-friends',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './friends.component.html',
+  styleUrl: './friends.component.scss',
+})
+export class FriendsComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly ledger = inject(LedgerService);
+
+  readonly people = signal<PersonPublic[]>([]);
+  readonly ious = signal<IouPublic[]>([]);
+  readonly error = signal<string | null>(null);
+  readonly message = signal<string | null>(null);
+
+  readonly personForm = this.fb.nonNullable.group({
+    display_name: ['', Validators.required],
+    email: [''],
+    phone: [''],
+    invite: [false],
+  });
+
+  readonly iouForm = this.fb.nonNullable.group({
+    person_id: ['', Validators.required],
+    direction: ['they_owe' as 'they_owe' | 'i_owe', Validators.required],
+    amount: [0, [Validators.required, Validators.min(0.01)]],
+    note: [''],
+  });
+
+  ngOnInit(): void {
+    this.reload();
+  }
+
+  reload(): void {
+    this.ledger.listPeople().subscribe((p) => {
+      this.people.set(p);
+      if (p.length && !this.iouForm.value.person_id) {
+        this.iouForm.patchValue({ person_id: p[0].id });
+      }
+    });
+    this.ledger.listIous().subscribe((i) => this.ious.set(i));
+  }
+
+  addPerson(): void {
+    if (this.personForm.invalid) {
+      this.personForm.markAllAsTouched();
+      return;
+    }
+    const v = this.personForm.getRawValue();
+    this.ledger
+      .createPerson({
+        display_name: v.display_name.trim(),
+        email: v.email || null,
+        phone: v.phone || null,
+        invite: v.invite,
+      })
+      .subscribe({
+        next: () => {
+          this.personForm.reset({ display_name: '', email: '', phone: '', invite: false });
+          this.message.set('Person saved');
+          this.reload();
+        },
+        error: (err) => this.error.set(err?.error?.detail ?? 'Could not add person'),
+      });
+  }
+
+  addIou(): void {
+    if (this.iouForm.invalid) {
+      this.iouForm.markAllAsTouched();
+      return;
+    }
+    const v = this.iouForm.getRawValue();
+    this.ledger
+      .createIou({
+        person_id: v.person_id,
+        direction: v.direction,
+        amount: v.amount,
+        note: v.note || null,
+      })
+      .subscribe({
+        next: () => {
+          this.message.set('IOU recorded');
+          this.reload();
+        },
+        error: (err) => this.error.set(err?.error?.detail ?? 'Could not create IOU'),
+      });
+  }
+
+  settle(iou: IouPublic): void {
+    const raw = prompt(`Settle amount (remaining ${iou.remaining_amount})`, String(iou.remaining_amount));
+    if (!raw) return;
+    this.ledger.settleIou(iou.id, raw).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.error.set(err?.error?.detail ?? 'Settle failed'),
+    });
+  }
+}

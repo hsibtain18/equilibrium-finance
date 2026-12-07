@@ -17,13 +17,17 @@ export interface CategoryPublic {
 export interface TransactionPublic {
   id: string;
   account_id: string;
+  transfer_account_id?: string | null;
   category_id: string | null;
+  group_id?: string | null;
   txn_type: string;
   amount: string | number;
   currency_code: string;
   occurred_on: string;
   note: string | null;
   merchant: string | null;
+  tags?: string | null;
+  receipt_url?: string | null;
   category_name: string | null;
   account_name: string | null;
   created_at: string;
@@ -34,4 +38,82 @@ export interface HomeSummary {
   currency_code: string;
   accounts: AccountPublic[];
   recent_transactions: TransactionPublic[];
+}
+
+export interface PersonPublic {
+  id: string;
+  display_name: string;
+  email: string | null;
+  phone: string | null;
+  status: string;
+  linked_user_id: string | null;
+  created_at: string;
+}
+
+export interface IouPublic {
+  id: string;
+  person_id: string;
+  person_name: string | null;
+  direction: string;
+  amount: string | number;
+  remaining_amount: string | number;
+  currency_code: string;
+  note: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface GroupPublic {
+  id: string;
+  name: string;
+  group_type: string;
+  status: string;
+  member_count: number;
+  created_at: string;
+}
+
+export interface BudgetPublic {
+  id: string;
+  category_id: string;
+  category_name: string | null;
+  year: number;
+  month: number;
+  limit_amount: string | number;
+  spent_amount: string | number;
+  progress_pct: number;
+  warning: boolean;
+  currency_code: string;
+}
+
+export interface SavingsPublic {
+  id: string;
+  name: string;
+  target_amount: string | number;
+  current_amount: string | number;
+  progress_pct: number;
+  currency_code: string;
+  created_at: string;
+}
+
+export interface NotificationPublic {
+  id: string;
+  title: string;
+  body: string;
+  kind: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface OfflineDraftPublic {
+  id: string;
+  payload_json: string;
+  status: string;
+  created_at: string;
+}
+
+export interface TransactionEditPublic {
+  id: string;
+  change_summary: string;
+  edited_by: string;
+  created_at: string;
 }

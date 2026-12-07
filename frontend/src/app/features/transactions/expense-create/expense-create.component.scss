@@ -63,6 +63,13 @@ header {
   font-weight: 500;
 }
 
+.check {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  font-size: 13px;
+}
+
 .error {
   margin: 0;
   color: var(--eq-error);

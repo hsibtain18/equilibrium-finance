@@ -1,0 +1,74 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Budgets & savings</h1>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <h2>Category budgets</h2>
+  <ul class="list">
+    @for (b of budgets(); track b.id) {
+      <li [class.warn]="b.warning">
+        <div class="row-main">
+          <strong>{{ b.category_name }}</strong>
+          <span>{{ b.spent_amount }} / {{ b.limit_amount }}</span>
+        </div>
+        <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
+        <div class="meta">{{ b.progress_pct }}% @if (b.warning) { · warning ≥80% }</div>
+      </li>
+    } @empty {
+      <li class="empty">No budgets this month.</li>
+    }
+  </ul>
+
+  <form class="card" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
+    <label class="field">
+      <span>Category</span>
+      <select formControlName="category_id">
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>Limit (PKR)</span>
+      <input formControlName="limit_amount" type="number" min="1" />
+    </label>
+    <button class="cta" type="submit">Save budget</button>
+  </form>
+
+  <h2>Savings goals</h2>
+  <ul class="list">
+    @for (s of savings(); track s.id) {
+      <li>
+        <div class="row-main">
+          <strong>{{ s.name }}</strong>
+          <span>{{ s.current_amount }} / {{ s.target_amount }}</span>
+        </div>
+        <div class="bar"><span [style.width.%]="s.progress_pct"></span></div>
+        <button type="button" class="linkish" (click)="contribute(s.id)">Contribute</button>
+      </li>
+    }
+  </ul>
+
+  <form class="card" [formGroup]="savingsForm" (ngSubmit)="saveSavings()">
+    <label class="field">
+      <span>Goal name</span>
+      <input formControlName="name" />
+    </label>
+    <label class="field">
+      <span>Target</span>
+      <input formControlName="target_amount" type="number" min="1" />
+    </label>
+    <label class="field">
+      <span>Current</span>
+      <input formControlName="current_amount" type="number" min="0" />
+    </label>
+    <button class="cta" type="submit">Add goal</button>
+  </form>
+</section>

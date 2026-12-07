@@ -1,0 +1,52 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Trips & groups</h1>
+  </header>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <form class="card" [formGroup]="form" (ngSubmit)="create()">
+    <label class="field">
+      <span>Name</span>
+      <input formControlName="name" placeholder="Murree trip" />
+    </label>
+    <label class="field">
+      <span>Type</span>
+      <select formControlName="group_type">
+        <option value="trip">Trip</option>
+        <option value="household">Household</option>
+        <option value="group">Group</option>
+      </select>
+    </label>
+    <div class="members">
+      <span>Members</span>
+      @for (p of people(); track p.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="selected().includes(p.id)"
+            (change)="togglePerson(p.id, $any($event.target).checked)"
+          />
+          {{ p.display_name }}
+        </label>
+      }
+    </div>
+    <button class="cta" type="submit">Create</button>
+  </form>
+
+  <ul class="list">
+    @for (g of groups(); track g.id) {
+      <li>
+        <strong>{{ g.name }}</strong>
+        <div class="meta">{{ g.group_type }} · {{ g.member_count }} members · {{ g.status }}</div>
+      </li>
+    } @empty {
+      <li class="empty">No trips yet.</li>
+    }
+  </ul>
+</section>

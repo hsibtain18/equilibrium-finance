@@ -1,10 +1,23 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
-import { AccountPublic, CategoryPublic, HomeSummary, TransactionPublic } from './ledger.models';
+import {
+  AccountPublic,
+  BudgetPublic,
+  CategoryPublic,
+  GroupPublic,
+  HomeSummary,
+  IouPublic,
+  NotificationPublic,
+  OfflineDraftPublic,
+  PersonPublic,
+  SavingsPublic,
+  TransactionEditPublic,
+  TransactionPublic,
+} from './ledger.models';
 
 export interface AccountCreatePayload {
   name: string;
@@ -22,6 +35,13 @@ export interface ExpenseCreatePayload {
   merchant?: string | null;
 }
 
+export interface RichExpensePayload extends ExpenseCreatePayload {
+  tags?: string | null;
+  receipt_url?: string | null;
+  group_id?: string | null;
+  splits?: { person_id?: string | null; user_id?: string | null; amount: number | string; shares?: number }[];
+}
+
 export interface TransactionCreatePayload extends ExpenseCreatePayload {
   txn_type: 'expense' | 'income';
 }
@@ -30,6 +50,25 @@ export interface CategoryCreatePayload {
   name: string;
   kind: 'expense' | 'income';
   icon?: string | null;
+}
+
+export interface TransferPayload {
+  from_account_id: string;
+  to_account_id: string;
+  amount: number | string;
+  occurred_on: string;
+  note?: string | null;
+}
+
+export interface TxnSearchParams {
+  q?: string;
+  txn_type?: string;
+  account_id?: string;
+  category_id?: string;
+  tag?: string;
+  date_from?: string;
+  date_to?: string;
+  limit?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -72,6 +111,12 @@ export class LedgerService {
     });
   }
 
+  createRichExpense(payload: RichExpensePayload): Observable<TransactionPublic> {
+    return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions/expenses/rich`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
   createTransaction(payload: TransactionCreatePayload): Observable<TransactionPublic> {
     return this.http.post<TransactionPublic>(`${API_BASE_URL}/transactions`, payload, {
       headers: this.authHeaders(),
@@ -82,5 +127,195 @@ export class LedgerService {
     return this.http.post<CategoryPublic>(`${API_BASE_URL}/categories`, payload, {
       headers: this.authHeaders(),
     });
+  }
+
+  createTransfer(payload: TransferPayload): Observable<TransactionPublic> {
+    return this.http.post<TransactionPublic>(`${API_BASE_URL}/transfers`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listTransactions(params: TxnSearchParams = {}): Observable<TransactionPublic[]> {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http.get<TransactionPublic[]>(`${API_BASE_URL}/transactions`, {
+      headers: this.authHeaders(),
+      params: httpParams,
+    });
+  }
+
+  exportCsv(): Observable<Blob> {
+    return this.http.get(`${API_BASE_URL}/transactions/export.csv`, {
+      headers: this.authHeaders(),
+      responseType: 'blob',
+    });
+  }
+
+  updateTransaction(
+    id: string,
+    payload: Partial<{
+      note: string;
+      merchant: string;
+      tags: string;
+      receipt_url: string;
+      amount: number | string;
+      occurred_on: string;
+      category_id: string;
+    }>,
+  ): Observable<TransactionPublic> {
+    return this.http.patch<TransactionPublic>(`${API_BASE_URL}/transactions/${id}`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listEdits(id: string): Observable<TransactionEditPublic[]> {
+    return this.http.get<TransactionEditPublic[]>(`${API_BASE_URL}/transactions/${id}/edits`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listPeople(): Observable<PersonPublic[]> {
+    return this.http.get<PersonPublic[]>(`${API_BASE_URL}/people`, { headers: this.authHeaders() });
+  }
+
+  createPerson(payload: {
+    display_name: string;
+    email?: string | null;
+    phone?: string | null;
+    invite?: boolean;
+  }): Observable<PersonPublic> {
+    return this.http.post<PersonPublic>(`${API_BASE_URL}/people`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listIous(): Observable<IouPublic[]> {
+    return this.http.get<IouPublic[]>(`${API_BASE_URL}/ious`, { headers: this.authHeaders() });
+  }
+
+  createIou(payload: {
+    person_id: string;
+    direction: 'they_owe' | 'i_owe';
+    amount: number | string;
+    note?: string | null;
+  }): Observable<IouPublic> {
+    return this.http.post<IouPublic>(`${API_BASE_URL}/ious`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  settleIou(id: string, amount: number | string, note?: string): Observable<IouPublic> {
+    return this.http.post<IouPublic>(
+      `${API_BASE_URL}/ious/${id}/settle`,
+      { amount, note },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listGroups(): Observable<GroupPublic[]> {
+    return this.http.get<GroupPublic[]>(`${API_BASE_URL}/groups`, { headers: this.authHeaders() });
+  }
+
+  createGroup(payload: {
+    name: string;
+    group_type?: string;
+    member_person_ids?: string[];
+  }): Observable<GroupPublic> {
+    return this.http.post<GroupPublic>(`${API_BASE_URL}/groups`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listBudgets(year?: number, month?: number): Observable<BudgetPublic[]> {
+    let params = new HttpParams();
+    if (year) params = params.set('year', year);
+    if (month) params = params.set('month', month);
+    return this.http.get<BudgetPublic[]>(`${API_BASE_URL}/budgets`, {
+      headers: this.authHeaders(),
+      params,
+    });
+  }
+
+  createBudget(payload: {
+    category_id: string;
+    year: number;
+    month: number;
+    limit_amount: number | string;
+  }): Observable<BudgetPublic> {
+    return this.http.post<BudgetPublic>(`${API_BASE_URL}/budgets`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listSavings(): Observable<SavingsPublic[]> {
+    return this.http.get<SavingsPublic[]>(`${API_BASE_URL}/savings`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createSavings(payload: {
+    name: string;
+    target_amount: number | string;
+    current_amount?: number | string;
+  }): Observable<SavingsPublic> {
+    return this.http.post<SavingsPublic>(`${API_BASE_URL}/savings`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  contributeSavings(id: string, amount: number | string): Observable<SavingsPublic> {
+    return this.http.post<SavingsPublic>(
+      `${API_BASE_URL}/savings/${id}/contribute`,
+      { amount },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listNotifications(): Observable<NotificationPublic[]> {
+    return this.http.get<NotificationPublic[]>(`${API_BASE_URL}/notifications`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  markNotificationRead(id: string): Observable<NotificationPublic> {
+    return this.http.post<NotificationPublic>(
+      `${API_BASE_URL}/notifications/${id}/read`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  queueOfflineDraft(payload_json: string): Observable<OfflineDraftPublic> {
+    return this.http.post<OfflineDraftPublic>(
+      `${API_BASE_URL}/offline-drafts`,
+      { payload_json },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listOfflineDrafts(): Observable<OfflineDraftPublic[]> {
+    return this.http.get<OfflineDraftPublic[]>(`${API_BASE_URL}/offline-drafts`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  pushOfflineDrafts(): Observable<{ pushed: number; total: number }> {
+    return this.http.post<{ pushed: number; total: number }>(
+      `${API_BASE_URL}/offline-drafts/push`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  registerPush(endpoint: string): Observable<NotificationPublic> {
+    return this.http.post<NotificationPublic>(
+      `${API_BASE_URL}/push/register`,
+      { endpoint, enabled: true },
+      { headers: this.authHeaders() },
+    );
   }
 }

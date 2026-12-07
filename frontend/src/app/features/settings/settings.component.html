@@ -1,0 +1,61 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Settings</h1>
+  </header>
+
+  @if (message()) {
+    <p class="ok">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <div class="card">
+    <h2>Appearance</h2>
+    <button type="button" class="cta" (click)="theme.toggle()">
+      Switch to {{ theme.mode() === 'light' ? 'dark' : 'light' }}
+    </button>
+  </div>
+
+  <div class="card">
+    <h2>Push notifications</h2>
+    <p class="hint">Registers a device endpoint stub and creates an in-app notification.</p>
+    <button type="button" class="cta" (click)="enablePush()">Enable push (stub)</button>
+  </div>
+
+  <div class="card">
+    <h2>Offline draft queue</h2>
+    <p class="hint">Queue expense JSON while offline, then push when online.</p>
+    <div class="row">
+      <button type="button" class="cta" (click)="queueDraft()">Queue draft</button>
+      <button type="button" class="ghost" (click)="pushDrafts()">Push queued</button>
+    </div>
+    <ul class="list">
+      @for (d of drafts(); track d.id) {
+        <li>{{ d.status }} · {{ d.created_at }}</li>
+      } @empty {
+        <li class="empty">No drafts.</li>
+      }
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Notifications</h2>
+    <ul class="list">
+      @for (n of notifications(); track n.id) {
+        <li [class.unread]="!n.is_read">
+          <strong>{{ n.title }}</strong>
+          <div class="meta">{{ n.body }}</div>
+          @if (!n.is_read) {
+            <button type="button" class="linkish" (click)="markRead(n.id)">Mark read</button>
+          }
+        </li>
+      } @empty {
+        <li class="empty">No notifications.</li>
+      }
+    </ul>
+  </div>
+</section>

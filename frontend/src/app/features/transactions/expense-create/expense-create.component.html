@@ -32,6 +32,16 @@
     </label>
 
     <label class="field">
+      <span>Trip / group</span>
+      <select formControlName="group_id">
+        <option value="">None</option>
+        @for (g of groups(); track g.id) {
+          <option [value]="g.id">{{ g.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
       <span>Date</span>
       <input formControlName="occurred_on" type="date" />
     </label>
@@ -45,6 +55,30 @@
       <span>Note</span>
       <input formControlName="note" placeholder="Optional" />
     </label>
+
+    <label class="field">
+      <span>Tags</span>
+      <input formControlName="tags" placeholder="food,trip" />
+    </label>
+
+    <label class="field">
+      <span>Receipt URL</span>
+      <input formControlName="receipt_url" placeholder="https://…" />
+    </label>
+
+    <div class="field">
+      <span>Split equally with</span>
+      @for (p of people(); track p.id) {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="splitWith().includes(p.id)"
+            (change)="toggleSplit(p.id, $any($event.target).checked)"
+          />
+          {{ p.display_name }}
+        </label>
+      }
+    </div>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>

@@ -25,6 +25,18 @@ header {
   text-transform: uppercase;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.text-link {
+  color: var(--eq-primary);
+  font-weight: 500;
+  font-size: 14px;
+}
+
 .cta {
   background: var(--eq-primary-container);
   color: var(--eq-on-primary);

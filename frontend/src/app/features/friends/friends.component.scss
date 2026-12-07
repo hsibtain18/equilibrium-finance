@@ -1,0 +1,121 @@
+.page {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 1rem var(--eq-margin) 5rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+  }
+}
+
+.back {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.card {
+  background: var(--eq-surface-lowest);
+  border-radius: 1rem;
+  padding: 1.1rem;
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+
+  span {
+    font-size: 12px;
+  }
+
+  input,
+  select {
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--eq-surface-low);
+    padding: 0.7rem 0.85rem;
+    color: var(--eq-on-surface);
+  }
+}
+
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 13px;
+}
+
+.cta {
+  height: 40px;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--eq-primary-container);
+  color: var(--eq-on-primary);
+}
+
+.list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+li {
+  background: var(--eq-surface-lowest);
+  border-radius: 0.85rem;
+  padding: 0.85rem 1rem;
+}
+
+.badge {
+  margin-left: 0.4rem;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.meta {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 0.2rem;
+}
+
+.row-main {
+  display: flex;
+  justify-content: space-between;
+}
+
+.linkish {
+  border: 0;
+  background: transparent;
+  color: var(--eq-primary);
+  margin-top: 0.35rem;
+  padding: 0;
+}
+
+.section {
+  font-size: 16px;
+}
+
+.ok {
+  color: var(--eq-primary);
+}
+.error {
+  color: var(--eq-error);
+}

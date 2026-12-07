@@ -1,0 +1,92 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Friends & IOUs</h1>
+  </header>
+
+  @if (message()) {
+    <p class="ok">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <form class="card" [formGroup]="personForm" (ngSubmit)="addPerson()">
+    <h2>Add person</h2>
+    <label class="field">
+      <span>Name</span>
+      <input formControlName="display_name" placeholder="Name only OK" />
+    </label>
+    <label class="field">
+      <span>Email</span>
+      <input formControlName="email" type="email" placeholder="Optional invite" />
+    </label>
+    <label class="field">
+      <span>Phone</span>
+      <input formControlName="phone" placeholder="Optional" />
+    </label>
+    <label class="check">
+      <input type="checkbox" formControlName="invite" />
+      Invite by email/phone
+    </label>
+    <button class="cta" type="submit">Save person</button>
+  </form>
+
+  <ul class="list">
+    @for (p of people(); track p.id) {
+      <li>
+        <strong>{{ p.display_name }}</strong>
+        <span class="badge">{{ p.status }}</span>
+        <div class="meta">{{ p.email || p.phone || 'Name only' }}</div>
+      </li>
+    }
+  </ul>
+
+  <form class="card" [formGroup]="iouForm" (ngSubmit)="addIou()">
+    <h2>Standalone IOU</h2>
+    <label class="field">
+      <span>Person</span>
+      <select formControlName="person_id">
+        @for (p of people(); track p.id) {
+          <option [value]="p.id">{{ p.display_name }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span>Direction</span>
+      <select formControlName="direction">
+        <option value="they_owe">They owe me</option>
+        <option value="i_owe">I owe them</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Amount</span>
+      <input formControlName="amount" type="number" min="0.01" step="0.01" />
+    </label>
+    <label class="field">
+      <span>Note</span>
+      <input formControlName="note" />
+    </label>
+    <button class="cta" type="submit">Record IOU</button>
+  </form>
+
+  <h2 class="section">Balances</h2>
+  <ul class="list">
+    @for (iou of ious(); track iou.id) {
+      <li>
+        <div class="row-main">
+          <strong>{{ iou.person_name }}</strong>
+          <span>{{ iou.remaining_amount }} {{ iou.currency_code }}</span>
+        </div>
+        <div class="meta">{{ iou.direction.replace('_', ' ') }} · {{ iou.status }}</div>
+        @if (iou.status === 'open') {
+          <button type="button" class="linkish" (click)="settle(iou)">Settle</button>
+        }
+      </li>
+    } @empty {
+      <li class="empty">No IOUs yet.</li>
+    }
+  </ul>
+</section>

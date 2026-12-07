@@ -1,0 +1,75 @@
+<section class="page">
+  <header>
+    <a routerLink="/home" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>Transactions</h1>
+    <button type="button" class="linkish" (click)="exportCsv()">CSV</button>
+  </header>
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="search()">
+    <input formControlName="q" placeholder="Search note, merchant, tags" />
+    <select formControlName="txn_type">
+      <option value="">All types</option>
+      <option value="expense">Expense</option>
+      <option value="income">Income</option>
+      <option value="transfer">Transfer</option>
+    </select>
+    <select formControlName="account_id">
+      <option value="">All accounts</option>
+      @for (a of accounts(); track a.id) {
+        <option [value]="a.id">{{ a.name }}</option>
+      }
+    </select>
+    <select formControlName="category_id">
+      <option value="">All categories</option>
+      @for (c of categories(); track c.id) {
+        <option [value]="c.id">{{ c.name }}</option>
+      }
+    </select>
+    <input formControlName="tag" placeholder="Tag" />
+    <button class="cta" type="submit">Filter</button>
+  </form>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <ul class="list">
+    @for (row of rows(); track row.id) {
+      <li>
+        <div class="row-main">
+          <strong>{{ row.merchant || row.note || row.txn_type }}</strong>
+          <span class="amt" [class.in]="row.txn_type === 'income'">
+            {{ row.txn_type === 'expense' || row.txn_type === 'transfer' ? '-' : '+' }}
+            {{ row.amount }} {{ row.currency_code }}
+          </span>
+        </div>
+        <div class="meta">
+          {{ row.occurred_on }} · {{ row.account_name }}
+          @if (row.category_name) {
+            · {{ row.category_name }}
+          }
+          @if (row.tags) {
+            · #{{ row.tags }}
+          }
+        </div>
+        <div class="actions">
+          <button type="button" (click)="quickTag(row.id, row.tags)">Tags</button>
+          <button type="button" (click)="showEdits(row.id)">History</button>
+        </div>
+      </li>
+    } @empty {
+      <li class="empty">No transactions match.</li>
+    }
+  </ul>
+
+  @if (edits().length) {
+    <div class="history">
+      <h2>Edit history</h2>
+      @for (e of edits(); track e.id) {
+        <p>{{ e.at }} — {{ e.summary }}</p>
+      }
+    </div>
+  }
+</section>
