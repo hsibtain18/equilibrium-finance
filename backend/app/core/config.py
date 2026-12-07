@@ -1,7 +1,16 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_database_url(url: str) -> str:
+    """Prefer psycopg3 SQLAlchemy dialect; keep query params (e.g. sslmode)."""
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url.removeprefix("postgres://")
+    return url
 
 
 class Settings(BaseSettings):
@@ -19,8 +28,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
     refresh_token_expire_days: int = Field(default=14, alias="REFRESH_TOKEN_EXPIRE_DAYS")
 
-    cors_origins: list[str] = Field(
-        default_factory=lambda: ["http://localhost:4200"],
+    cors_origins_csv: str = Field(
+        default="http://localhost:4200",
         alias="CORS_ORIGINS",
     )
 
@@ -28,6 +37,17 @@ class Settings(BaseSettings):
         default="postgresql+psycopg://equilibrium:equilibrium_dev_only@localhost:5432/equilibrium",
         alias="DATABASE_URL",
     )
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _normalize_db_url(cls, value: object) -> object:
+        if isinstance(value, str):
+            return normalize_database_url(value)
+        return value
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [part.strip() for part in self.cors_origins_csv.split(",") if part.strip()]
 
 
 @lru_cache
