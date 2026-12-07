@@ -95,8 +95,8 @@ nav a:hover {
   color: var(--eq-primary);
 }
 
+.theme-toggle,
 .signout {
-  margin-top: auto;
   border: 0;
   border-radius: 0.65rem;
   padding: 0.85rem 0.9rem;
@@ -104,6 +104,17 @@ nav a:hover {
   color: var(--eq-on-surface);
   text-align: left;
   font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.theme-toggle {
+  margin-top: auto;
+}
+
+.signout {
+  margin-top: 0;
 }
 
 .content {

@@ -18,6 +18,12 @@
       <a routerLink="/accounts/new" routerLinkActive="active" (click)="closeMenu()">Create account</a>
       <a routerLink="/expenses/new" routerLinkActive="active" (click)="closeMenu()">Add expense</a>
     </nav>
+    <button type="button" class="theme-toggle" (click)="theme.toggle()">
+      <span class="material-symbols-outlined">
+        {{ theme.mode() === 'light' ? 'dark_mode' : 'light_mode' }}
+      </span>
+      {{ theme.mode() === 'light' ? 'Dark mode' : 'Light mode' }}
+    </button>
     <button type="button" class="signout" (click)="logout()">Sign out</button>
   </aside>
 
