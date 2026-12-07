@@ -9,11 +9,11 @@
 
   @if (loading()) {
     <p class="muted">Loading your profile…</p>
-  } @else if (user(); as u) {
+  } @else if (user()) {
     <article class="hero-card">
       <p class="label">Signed in as</p>
-      <h2>{{ u.full_name || 'Member' }}</h2>
-      <p class="email">{{ u.email }}</p>
+      <h2>{{ user()?.full_name || 'Member' }}</h2>
+      <p class="email">{{ user()?.email }}</p>
       <p class="note">Accounts, splits, and budgets come next. Auth is live against Neon.</p>
     </article>
   }
