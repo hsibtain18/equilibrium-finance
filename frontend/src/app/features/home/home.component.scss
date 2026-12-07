@@ -2,7 +2,10 @@
   min-height: 100dvh;
   max-width: 430px;
   margin: 0 auto;
-  padding: 1.25rem var(--eq-margin) 2rem;
+  padding: 1.25rem var(--eq-margin) 2.5rem;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--eq-primary-fixed) 45%, transparent), transparent 42%),
+    var(--eq-surface);
 }
 
 header {
@@ -28,6 +31,19 @@ header {
   text-transform: uppercase;
 }
 
+.welcome,
+.muted,
+.label,
+.note,
+.meta {
+  color: var(--eq-on-surface-variant);
+}
+
+.welcome {
+  margin: 0.35rem 0 0;
+  font-size: 14px;
+}
+
 .ghost {
   border: 0;
   background: var(--eq-surface-high);
@@ -37,23 +53,16 @@ header {
   cursor: pointer;
 }
 
-.hero-card {
+.hero-card,
+.block {
   background: var(--eq-surface-lowest);
   border-radius: 1rem;
-  padding: 1.25rem;
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
-
-  h2 {
-    margin: 0.2rem 0;
-    font-size: 22px;
-  }
 }
 
-.label,
-.email,
-.note,
-.muted {
-  color: var(--eq-on-surface-variant);
+.hero-card {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .label {
@@ -62,13 +71,70 @@ header {
   font-weight: 500;
 }
 
-.email {
-  margin: 0 0 1rem;
-  font-size: 14px;
+.spendable {
+  margin: 0.35rem 0 0.75rem;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 .note {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.45;
+}
+
+.block {
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+
+.block-head {
+  padding: 1rem 1.1rem 0.35rem;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0 0.5rem;
+}
+
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.meta {
+  margin: 0.2rem 0 0;
+  font-size: 12px;
+}
+
+.amount {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space:nowrap;
+}
+
+.amount.negative {
+  color: var(--eq-on-surface);
+  font-weight: 500;
+}
+
+.error {
+  color: var(--eq-error);
 }

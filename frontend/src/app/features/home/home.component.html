@@ -3,18 +3,65 @@
     <div>
       <p class="eyebrow">Equilibrium</p>
       <h1>Spendable today</h1>
+      @if (user()) {
+        <p class="welcome">{{ user()?.full_name || user()?.email }}</p>
+      }
     </div>
     <button type="button" class="ghost" (click)="logout()">Sign out</button>
   </header>
 
   @if (loading()) {
-    <p class="muted">Loading your profile…</p>
-  } @else if (user()) {
+    <p class="muted">Loading your ledger…</p>
+  } @else if (error()) {
+    <p class="error">{{ error() }}</p>
+  } @else if (summary()) {
     <article class="hero-card">
-      <p class="label">Signed in as</p>
-      <h2>{{ user()?.full_name || 'Member' }}</h2>
-      <p class="email">{{ user()?.email }}</p>
-      <p class="note">Accounts, splits, and budgets come next. Auth is live against Neon.</p>
+      <p class="label">Available across cash, bank & wallets</p>
+      <p class="spendable">
+        {{ amountNumber(summary()!.spendable_today) | currency: summary()!.currency_code:'symbol-narrow':'1.0-0' }}
+      </p>
+      <p class="note">Credit cards are tracked separately and not included in spendable.</p>
     </article>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>Accounts</h2>
+      </div>
+      <ul class="list">
+        @for (account of summary()!.accounts; track account.id) {
+          <li>
+            <div>
+              <p class="title">{{ account.name }}</p>
+              <p class="meta">{{ account.account_type }}</p>
+            </div>
+            <p class="amount" [class.negative]="amountNumber(account.balance) < 0">
+              {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="block">
+      <div class="block-head">
+        <h2>Recent activity</h2>
+      </div>
+      <ul class="list">
+        @for (txn of summary()!.recent_transactions; track txn.id) {
+          <li>
+            <div>
+              <p class="title">{{ txn.merchant || txn.note || txn.category_name || 'Transaction' }}</p>
+              <p class="meta">
+                {{ txn.category_name || txn.txn_type }} · {{ txn.account_name }} ·
+                {{ txn.occurred_on | date: 'mediumDate' }}
+              </p>
+            </div>
+            <p class="amount" [class.negative]="txn.txn_type === 'expense'">
+              {{ signedAmount(txn.txn_type, txn.amount) | currency: txn.currency_code:'symbol-narrow':'1.0-0' }}
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
   }
 </section>
