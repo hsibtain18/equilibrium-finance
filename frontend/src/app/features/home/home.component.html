@@ -22,6 +22,16 @@
       <p class="spendable">
         {{ amountNumber(summary()!.spendable_today) | currency: summary()!.currency_code:'symbol-narrow':'1.0-0' }}
       </p>
+      <div class="stat-row">
+        <div>
+          <p class="stat-label">Accounts</p>
+          <p class="stat-value">{{ summary()!.accounts.length }}</p>
+        </div>
+        <div>
+          <p class="stat-label">Recent txns</p>
+          <p class="stat-value">{{ summary()!.recent_transactions.length }}</p>
+        </div>
+      </div>
       <p class="note">Credit cards are tracked separately and not included in spendable.</p>
     </article>
 
