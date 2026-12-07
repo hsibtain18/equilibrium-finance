@@ -42,8 +42,10 @@
   <ul class="list">
     @for (g of groups(); track g.id) {
       <li>
-        <strong>{{ g.name }}</strong>
-        <div class="meta">{{ g.group_type }} · {{ g.member_count }} members · {{ g.status }}</div>
+        <a [routerLink]="['/groups', g.id]">
+          <strong>{{ g.name }}</strong>
+          <div class="meta">{{ g.group_type }} · {{ g.member_count }} members · {{ g.status }}</div>
+        </a>
       </li>
     } @empty {
       <li class="empty">No trips yet.</li>

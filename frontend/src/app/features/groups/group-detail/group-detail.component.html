@@ -1,0 +1,71 @@
+<section class="page">
+  <header>
+    <a routerLink="/groups" class="back" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>{{ detail()?.name || 'Trip' }}</h1>
+  </header>
+
+  @if (message()) {
+    <p class="ok">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (detail(); as g) {
+    <div class="meta-bar">{{ g.group_type }} · {{ g.status }} · {{ g.members.length }} members</div>
+
+    <div class="card">
+      <h2>Balances</h2>
+      <ul class="list">
+        @for (b of g.balances; track b.display_name + (b.person_id || b.user_id || '')) {
+          <li>
+            <strong>{{ b.display_name }}</strong>
+            <span [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
+              {{ amountNumber(b.net_amount) | currency: 'PKR':'symbol-narrow':'1.0-0' }}
+            </span>
+          </li>
+        } @empty {
+          <li class="empty">No split balances yet — add a group expense.</li>
+        }
+      </ul>
+      @if (g.status !== 'settled') {
+        <button class="cta" type="button" [disabled]="settling()" (click)="settle()">
+          Settle trip
+        </button>
+      }
+    </div>
+
+    <div class="card">
+      <h2>Members</h2>
+      <ul class="list">
+        @for (m of g.members; track m.id) {
+          <li>
+            <strong>{{ m.display_name || 'Member' }}</strong>
+            <span class="meta">{{ m.role }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Expenses</h2>
+      <ul class="list">
+        @for (e of g.expenses; track e.id) {
+          <li>
+            <a [routerLink]="['/transactions', e.id]">
+              <strong>{{ e.merchant || e.note || e.txn_type }}</strong>
+            </a>
+            <div class="meta">
+              {{ e.occurred_on }} · {{ e.amount }} {{ e.currency_code }}
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">No expenses on this trip.</li>
+        }
+      </ul>
+      <a class="cta linkish" routerLink="/expenses/new">Add expense</a>
+    </div>
+  }
+</section>
