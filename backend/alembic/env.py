@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
+from app.models import RefreshToken, User  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:
@@ -14,6 +15,7 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", settings.database_url)
+
 
 
 def run_migrations_offline() -> None:

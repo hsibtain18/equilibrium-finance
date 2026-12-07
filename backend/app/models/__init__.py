@@ -1,1 +1,6 @@
-"""SQLAlchemy models — auth, accounts, transactions, people (next stories)."""
+"""SQLAlchemy models."""
+
+from app.models.refresh_token import RefreshToken
+from app.models.user import User
+
+__all__ = ["User", "RefreshToken"]
