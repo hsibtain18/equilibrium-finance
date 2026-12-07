@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.models.account import Account
 from app.models.category import Category
 from app.models.transaction import Transaction
-from app.schemas.ledger import AccountPublic, HomeSummary, TransactionPublic
+from app.schemas.ledger import AccountCreate, AccountPublic, HomeSummary, TransactionPublic
+from app.services.auth import AuthError
 
 ASSET_TYPES = {"cash", "bank", "wallet"}
 
@@ -20,6 +21,26 @@ def list_accounts(db: Session, user_id: UUID) -> list[Account]:
             select(Account).where(Account.user_id == user_id).order_by(Account.name.asc())
         ).all()
     )
+
+
+def create_account(db: Session, user_id: UUID, payload: AccountCreate) -> Account:
+    existing = db.scalar(
+        select(Account).where(Account.user_id == user_id, Account.name == payload.name)
+    )
+    if existing is not None:
+        raise AuthError("An account with this name already exists", status_code=409)
+
+    account = Account(
+        user_id=user_id,
+        name=payload.name,
+        account_type=payload.account_type,
+        currency_code=payload.currency_code,
+        balance=payload.opening_balance,
+    )
+    db.add(account)
+    db.commit()
+    db.refresh(account)
+    return account
 
 
 def list_recent_transactions(db: Session, user_id: UUID, *, limit: int = 8) -> list[TransactionPublic]:

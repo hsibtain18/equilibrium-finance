@@ -53,6 +53,7 @@ ACCOUNTS = [
     ("Cash", "cash", Decimal("12500.00")),
     ("SadaPay", "wallet", Decimal("8400.00")),
     ("Meezan Credit", "credit", Decimal("-22000.00")),
+    ("JazzCash", "wallet", Decimal("3200.00")),
 ]
 
 
