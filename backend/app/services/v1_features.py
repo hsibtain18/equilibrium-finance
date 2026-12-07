@@ -77,6 +77,75 @@ def create_transfer(db: Session, user_id: UUID, payload: TransferCreate) -> Tran
     return txn
 
 
+def _resolve_splits(
+    user_id: UUID,
+    total: Decimal,
+    mode: str,
+    lines: list[SplitLine],
+) -> list[dict]:
+    if not lines:
+        return []
+
+    prepared: list[dict] = []
+    for line in lines:
+        is_self = line.user_id == user_id or (line.person_id is None and line.user_id is None)
+        prepared.append(
+            {
+                "person_id": line.person_id,
+                "user_id": line.user_id,
+                "shares": line.shares,
+                "percent": Decimal(line.percent) if line.percent is not None else None,
+                "amount": Decimal(line.amount) if line.amount is not None else None,
+                "is_self": is_self,
+                "is_payer": line.is_payer,
+            }
+        )
+
+    if mode == "exact":
+        if any(p["amount"] is None for p in prepared):
+            raise AuthError("exact splits require amount on each line", status_code=400)
+    elif mode == "equal":
+        share = (total / Decimal(len(prepared))).quantize(Decimal("0.01"))
+        running = Decimal("0.00")
+        for idx, p in enumerate(prepared):
+            if idx == len(prepared) - 1:
+                p["amount"] = total - running
+            else:
+                p["amount"] = share
+                running += share
+    elif mode == "percent":
+        if any(p["percent"] is None for p in prepared):
+            raise AuthError("percent splits require percent on each line", status_code=400)
+        pct_sum = sum((p["percent"] for p in prepared), Decimal("0"))
+        if pct_sum != Decimal("100"):
+            raise AuthError("percent splits must total 100", status_code=400)
+        running = Decimal("0.00")
+        for idx, p in enumerate(prepared):
+            if idx == len(prepared) - 1:
+                p["amount"] = total - running
+            else:
+                p["amount"] = (total * p["percent"] / Decimal("100")).quantize(Decimal("0.01"))
+                running += p["amount"]
+    elif mode == "shares":
+        share_total = sum((p["shares"] for p in prepared), 0)
+        if share_total <= 0:
+            raise AuthError("shares must be > 0", status_code=400)
+        running = Decimal("0.00")
+        for idx, p in enumerate(prepared):
+            if idx == len(prepared) - 1:
+                p["amount"] = total - running
+            else:
+                p["amount"] = (total * Decimal(p["shares"]) / Decimal(share_total)).quantize(
+                    Decimal("0.01")
+                )
+                running += p["amount"]
+
+    split_total = sum((Decimal(p["amount"]) for p in prepared), Decimal("0"))
+    if split_total != total:
+        raise AuthError("Split amounts must equal expense amount", status_code=400)
+    return prepared
+
+
 def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> Transaction:
     account = db.scalar(
         select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
@@ -93,10 +162,7 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         raise AuthError("Group not found", status_code=404)
 
     amount = Decimal(payload.amount)
-    if payload.splits:
-        split_total = sum((Decimal(s.amount) for s in payload.splits), Decimal("0"))
-        if split_total != amount:
-            raise AuthError("Split amounts must equal expense amount", status_code=400)
+    resolved_splits = _resolve_splits(user_id, amount, payload.split_mode, payload.splits)
 
     txn = Transaction(
         user_id=user_id,
@@ -116,20 +182,28 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
     db.add(txn)
     db.flush()
 
-    for line in payload.splits:
-        is_self = line.user_id == user_id or (line.person_id is None and line.user_id is None)
+    payer_ids = set(payload.payer_person_ids)
+    for line in resolved_splits:
+        is_self = line["is_self"]
+        split_amount = Decimal(line["amount"])
         db.add(
             TransactionSplit(
                 transaction_id=txn.id,
-                person_id=None if is_self else line.person_id,
-                user_id=user_id if is_self else line.user_id,
-                share_type="custom",
-                shares=line.shares,
-                amount=Decimal(line.amount),
+                person_id=None if is_self else line["person_id"],
+                user_id=user_id if is_self else line.get("user_id"),
+                share_type=payload.split_mode,
+                shares=line["shares"],
+                amount=split_amount,
             )
         )
-        if line.person_id is not None and not is_self:
-            _ensure_iou_from_split(db, user_id, line.person_id, Decimal(line.amount), txn.note)
+        # Multi-payer: if this person is marked as a co-payer, they don't owe me.
+        if (
+            not is_self
+            and line["person_id"] is not None
+            and line["person_id"] not in payer_ids
+            and not line.get("is_payer")
+        ):
+            _ensure_iou_from_split(db, user_id, line["person_id"], split_amount, txn.note)
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()

@@ -24,8 +24,10 @@ class TransferCreate(BaseModel):
 class SplitLine(BaseModel):
     person_id: UUID | None = None
     user_id: UUID | None = None
-    amount: Decimal = Field(gt=0)
+    amount: Decimal | None = Field(default=None, gt=0)
+    percent: Decimal | None = Field(default=None, gt=0, le=100)
     shares: int = Field(default=1, ge=1)
+    is_payer: bool = False
 
 
 class ExpenseCreateV2(BaseModel):
@@ -38,7 +40,17 @@ class ExpenseCreateV2(BaseModel):
     tags: str | None = Field(default=None, max_length=400)
     receipt_url: str | None = Field(default=None, max_length=500)
     group_id: UUID | None = None
+    split_mode: str = Field(default="exact")  # equal | exact | percent | shares
     splits: list[SplitLine] = Field(default_factory=list)
+    payer_person_ids: list[UUID] = Field(default_factory=list)
+
+    @field_validator("split_mode")
+    @classmethod
+    def _mode(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"equal", "exact", "percent", "shares"}:
+            raise ValueError("split_mode must be equal, exact, percent, or shares")
+        return normalized
 
 
 class TransactionUpdate(BaseModel):
