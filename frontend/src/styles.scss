@@ -1,3 +1,31 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap");
+
+:root {
+  --eq-background: #f7f9ff;
+  --eq-surface: #f7f9ff;
+  --eq-surface-low: #f1f4f9;
+  --eq-surface-lowest: #ffffff;
+  --eq-surface-high: #e5e8ee;
+  --eq-on-surface: #181c20;
+  --eq-on-surface-variant: #444654;
+  --eq-outline: #747685;
+  --eq-primary: #1d49c3;
+  --eq-primary-container: #3e63dd;
+  --eq-on-primary: #ffffff;
+  --eq-primary-fixed: #dce1ff;
+  --eq-secondary: #006b5f;
+  --eq-secondary-container: #7ef7e3;
+  --eq-error: #ba1a1a;
+  --eq-radius-lg: 0.5rem;
+  --eq-radius-xl: 0.75rem;
+  --eq-space-xs: 0.25rem;
+  --eq-space-sm: 0.5rem;
+  --eq-space-md: 1rem;
+  --eq-space-lg: 1.5rem;
+  --eq-margin: 1rem;
+}
+
 *,
 *::before,
 *::after {
@@ -8,4 +36,23 @@ html,
 body {
   margin: 0;
   min-height: 100%;
+  background: var(--eq-background);
+  color: var(--eq-on-surface);
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+a {
+  color: var(--eq-primary);
+  text-decoration: none;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+  user-select: none;
 }

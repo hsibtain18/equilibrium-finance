@@ -4,9 +4,14 @@ import { RouterOutlet } from '@angular/router';
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
+  template: '<router-outlet />',
+  styles: [
+    `
+      :host {
+        display: block;
+        min-height: 100dvh;
+      }
+    `,
+  ],
 })
-export class AppComponent {
-  title = 'Equilibrium';
-}
+export class AppComponent {}

@@ -1,0 +1,74 @@
+.home {
+  min-height: 100dvh;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 1.25rem var(--eq-margin) 2rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0.15rem 0 0;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 600;
+  }
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--eq-primary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ghost {
+  border: 0;
+  background: var(--eq-surface-high);
+  color: var(--eq-on-surface);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+}
+
+.hero-card {
+  background: var(--eq-surface-lowest);
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+
+  h2 {
+    margin: 0.2rem 0;
+    font-size: 22px;
+  }
+}
+
+.label,
+.email,
+.note,
+.muted {
+  color: var(--eq-on-surface-variant);
+}
+
+.label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.email {
+  margin: 0 0 1rem;
+  font-size: 14px;
+}
+
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}

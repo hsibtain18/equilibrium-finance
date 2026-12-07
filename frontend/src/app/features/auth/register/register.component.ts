@@ -1,0 +1,53 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { AuthService } from '../../../core/auth/auth.service';
+
+@Component({
+  selector: 'app-register',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  templateUrl: './register.component.html',
+  styleUrl: './register.component.scss',
+})
+export class RegisterComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  readonly showPassword = signal(false);
+  readonly submitting = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly form = this.fb.nonNullable.group({
+    fullName: ['', [Validators.maxLength(120)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(10)]],
+  });
+
+  togglePassword(): void {
+    this.showPassword.update((v) => !v);
+  }
+
+  submit(): void {
+    if (this.form.invalid || this.submitting()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.error.set(null);
+    const { email, password, fullName } = this.form.getRawValue();
+    this.auth.register(email, password, fullName || undefined).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigateByUrl('/home');
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        this.error.set(err?.error?.detail ?? 'Could not create account.');
+      },
+    });
+  }
+}

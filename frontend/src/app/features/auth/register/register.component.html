@@ -1,0 +1,70 @@
+<section class="auth-screen">
+  <header class="auth-top">
+    <a routerLink="/auth/login" class="back" aria-label="Back to sign in">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h2>Create account</h2>
+    <div class="spacer"></div>
+  </header>
+
+  <div class="flare flare-a"></div>
+  <div class="flare flare-b"></div>
+
+  <div class="hero">
+    <div class="logo-tile">
+      <div class="logo-mark">
+        <span class="material-symbols-outlined">account_balance_wallet</span>
+      </div>
+    </div>
+    <h1>Join Equilibrium</h1>
+    <p>Set up your personal ledger. You can invite friends and shared trips later.</p>
+  </div>
+
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <label class="field">
+      <span>Full name</span>
+      <div class="input-shell">
+        <span class="material-symbols-outlined">badge</span>
+        <input formControlName="fullName" type="text" autocomplete="name" placeholder="Your name" />
+      </div>
+    </label>
+
+    <label class="field">
+      <span>Email address</span>
+      <div class="input-shell">
+        <span class="material-symbols-outlined">alternate_email</span>
+        <input formControlName="email" type="email" autocomplete="email" placeholder="name@example.com" />
+      </div>
+    </label>
+
+    <label class="field">
+      <span>Password</span>
+      <div class="input-shell">
+        <span class="material-symbols-outlined">lock</span>
+        <input
+          formControlName="password"
+          [type]="showPassword() ? 'text' : 'password'"
+          autocomplete="new-password"
+          placeholder="At least 10 characters"
+        />
+        <button type="button" class="icon-btn" (click)="togglePassword()" aria-label="Toggle password">
+          <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+        </button>
+      </div>
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="cta" type="submit" [disabled]="submitting()">
+      <span>{{ submitting() ? 'Creating…' : 'Create account' }}</span>
+      <span class="material-symbols-outlined">arrow_forward</span>
+    </button>
+  </form>
+
+  <p class="switch">
+    Already have an account?
+    <a routerLink="/auth/login">Sign in</a>
+  </p>
+</section>

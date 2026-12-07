@@ -1,0 +1,20 @@
+<section class="home">
+  <header>
+    <div>
+      <p class="eyebrow">Equilibrium</p>
+      <h1>Spendable today</h1>
+    </div>
+    <button type="button" class="ghost" (click)="logout()">Sign out</button>
+  </header>
+
+  @if (loading()) {
+    <p class="muted">Loading your profile…</p>
+  } @else if (user(); as u) {
+    <article class="hero-card">
+      <p class="label">Signed in as</p>
+      <h2>{{ u.full_name || 'Member' }}</h2>
+      <p class="email">{{ u.email }}</p>
+      <p class="note">Accounts, splits, and budgets come next. Auth is live against Neon.</p>
+    </article>
+  }
+</section>
