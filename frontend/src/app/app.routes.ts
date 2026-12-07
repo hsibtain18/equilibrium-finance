@@ -17,33 +17,36 @@ export const routes: Routes = [
       import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
   },
   {
-    path: 'home',
+    path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
-  },
-  {
-    path: 'accounts',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/accounts/accounts-list/accounts-list.component').then(
-        (m) => m.AccountsListComponent,
-      ),
-  },
-  {
-    path: 'accounts/new',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/accounts/account-create/account-create.component').then(
-        (m) => m.AccountCreateComponent,
-      ),
-  },
-  {
-    path: 'expenses/new',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/transactions/expense-create/expense-create.component').then(
-        (m) => m.ExpenseCreateComponent,
-      ),
+    loadComponent: () => import('./layout/shell/shell.component').then((m) => m.ShellComponent),
+    children: [
+      {
+        path: 'home',
+        loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'accounts',
+        loadComponent: () =>
+          import('./features/accounts/accounts-list/accounts-list.component').then(
+            (m) => m.AccountsListComponent,
+          ),
+      },
+      {
+        path: 'accounts/new',
+        loadComponent: () =>
+          import('./features/accounts/account-create/account-create.component').then(
+            (m) => m.AccountCreateComponent,
+          ),
+      },
+      {
+        path: 'expenses/new',
+        loadComponent: () =>
+          import('./features/transactions/expense-create/expense-create.component').then(
+            (m) => m.ExpenseCreateComponent,
+          ),
+      },
+    ],
   },
   { path: '**', redirectTo: 'home' },
 ];

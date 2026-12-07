@@ -1,0 +1,27 @@
+<div class="shell">
+  <button type="button" class="menu-btn" (click)="toggleMenu()" aria-label="Open menu">
+    <span class="material-symbols-outlined">menu</span>
+  </button>
+
+  <div class="scrim" [class.open]="menuOpen()" (click)="closeMenu()"></div>
+
+  <aside class="drawer" [class.open]="menuOpen()" aria-label="Options">
+    <div class="drawer-head">
+      <p class="brand">Equilibrium</p>
+      <button type="button" class="icon" (click)="closeMenu()" aria-label="Close menu">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <nav>
+      <a routerLink="/home" routerLinkActive="active" (click)="closeMenu()">Home</a>
+      <a routerLink="/accounts" routerLinkActive="active" (click)="closeMenu()">Accounts</a>
+      <a routerLink="/accounts/new" routerLinkActive="active" (click)="closeMenu()">Create account</a>
+      <a routerLink="/expenses/new" routerLinkActive="active" (click)="closeMenu()">Add expense</a>
+    </nav>
+    <button type="button" class="signout" (click)="logout()">Sign out</button>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

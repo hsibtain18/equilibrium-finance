@@ -46,10 +46,6 @@ export class HomeComponent implements OnInit {
     });
   }
 
-  logout(): void {
-    this.auth.logout();
-  }
-
   amountNumber(value: string | number): number {
     return typeof value === 'number' ? value : Number(value);
   }
