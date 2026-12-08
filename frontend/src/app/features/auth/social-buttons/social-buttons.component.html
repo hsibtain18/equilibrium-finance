@@ -1,0 +1,18 @@
+@if (providers().length) {
+  <div class="divider"><span>or continue with</span></div>
+  <div class="socials" [class.single]="providers().length === 1">
+    @for (p of providers(); track p.provider_key) {
+      <button
+        type="button"
+        class="social"
+        [disabled]="loading() || busy()"
+        (click)="continueWith(p)"
+      >
+        {{ loading() ? 'Connecting…' : p.display_name }}
+      </button>
+    }
+  </div>
+  @if (localError()) {
+    <p class="error">{{ localError() }}</p>
+  }
+}

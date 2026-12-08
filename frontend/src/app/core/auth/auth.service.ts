@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
-import { RegisterResponse, TokenResponse, UserPublic } from './auth.models';
+import { RegisterResponse, SocialProviderPublic, TokenResponse, UserPublic } from './auth.models';
 
 const ACCESS_KEY = 'eq_access_token';
 const REFRESH_KEY = 'eq_refresh_token';
@@ -19,6 +19,19 @@ export class AuthService {
 
   readonly isAuthenticated = computed(() => !!this.accessToken());
   readonly currentUser = this.userSignal.asReadonly();
+
+  listSocialProviders(): Observable<SocialProviderPublic[]> {
+    return this.http.get<SocialProviderPublic[]>(`${API_BASE_URL}/auth/social-providers`);
+  }
+
+  socialLogin(provider: string, idToken: string): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${API_BASE_URL}/auth/social/login`, {
+        provider,
+        id_token: idToken,
+      })
+      .pipe(tap((tokens) => this.persistTokens(tokens)));
+  }
 
   login(email: string, password: string): Observable<TokenResponse> {
     return this.http

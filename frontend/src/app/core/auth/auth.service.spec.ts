@@ -52,4 +52,35 @@ describe('AuthService', () => {
     expect(localStorage.getItem('eq_access_token')).toBeNull();
     expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');
   });
+
+  it('loads social providers and posts social login', () => {
+    service.listSocialProviders().subscribe((rows) => {
+      expect(rows.length).toBe(1);
+      expect(rows[0].provider_key).toBe('google');
+    });
+    const list = http.expectOne(`${API_BASE_URL}/auth/social-providers`);
+    expect(list.request.method).toBe('GET');
+    list.flush([
+      {
+        provider_key: 'google',
+        display_name: 'Google',
+        client_id: 'abc',
+        icon: 'google',
+        sort_order: 1,
+      },
+    ]);
+
+    service.socialLogin('google', 'id.token.value').subscribe((tokens) => {
+      expect(tokens.access_token).toBe('social-access');
+      expect(service.getAccessToken()).toBe('social-access');
+    });
+    const login = http.expectOne(`${API_BASE_URL}/auth/social/login`);
+    expect(login.request.method).toBe('POST');
+    expect(login.request.body).toEqual({ provider: 'google', id_token: 'id.token.value' });
+    login.flush({
+      access_token: 'social-access',
+      refresh_token: 'social-refresh',
+      token_type: 'bearer',
+    });
+  });
 });

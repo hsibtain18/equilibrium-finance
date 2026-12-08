@@ -69,12 +69,11 @@
     </button>
   </form>
 
-  <div class="divider"><span>or continue with</span></div>
-
-  <div class="socials">
-    <button type="button" class="social" disabled>Apple</button>
-    <button type="button" class="social" disabled>Google</button>
-  </div>
+  <app-social-buttons
+    [busy]="submitting()"
+    (signedIn)="onSocialSignedIn()"
+    (errorChange)="error.set($event)"
+  />
 
   <p class="switch">
     New here?
