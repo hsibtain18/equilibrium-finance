@@ -9,6 +9,7 @@ from app.api.v1 import (
     health,
     home,
     ious,
+    onboarding,
     people,
     platform,
     receipts,
@@ -34,5 +35,6 @@ api_router.include_router(budgets.router)
 api_router.include_router(savings.router)
 api_router.include_router(platform.router)
 api_router.include_router(settings.router)
+api_router.include_router(onboarding.router)
 api_router.include_router(receipts.router)
 api_router.include_router(home.router)

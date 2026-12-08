@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,6 +28,7 @@ class Budget(Base):
     month: Mapped[int] = mapped_column(Integer, nullable=False)
     limit_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     currency_code: Mapped[str] = mapped_column(String(3), nullable=False, server_default="PKR")
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -42,4 +43,5 @@ class SavingsGoal(Base):
     target_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     current_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False, default=0)
     currency_code: Mapped[str] = mapped_column(String(3), nullable=False, server_default="PKR")
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -47,6 +47,7 @@ class Transaction(Base):
     merchant: Mapped[str | None] = mapped_column(String(160), nullable=True)
     tags: Mapped[str | None] = mapped_column(Text, nullable=True)  # comma-separated for v1
     receipt_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
