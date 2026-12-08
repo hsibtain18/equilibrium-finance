@@ -15,6 +15,7 @@ from app.models.category import Category
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
 from app.models.person import Person
+from app.models.recurring import RecurringRule
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -135,6 +136,7 @@ def _purge_user_ledger(db: Session, user_id: UUID, *, sample_only: bool) -> None
     person_q = delete(Person).where(Person.owner_user_id == user_id)
     budget_q = delete(Budget).where(Budget.user_id == user_id)
     savings_q = delete(SavingsGoal).where(SavingsGoal.user_id == user_id)
+    recurring_q = delete(RecurringRule).where(RecurringRule.user_id == user_id)
     account_q = delete(Account).where(Account.user_id == user_id)
     category_q = delete(Category).where(Category.user_id == user_id)
     if sample_only:
@@ -169,7 +171,9 @@ def _purge_user_ledger(db: Session, user_id: UUID, *, sample_only: bool) -> None
         db.execute(person_q)
         db.execute(budget_q)
         db.execute(savings_q)
+        # Recurring rules are user-owned (not sample-flagged); leave them when clearing sample only.
     else:
+        db.execute(recurring_q)
         db.execute(person_q)
         db.execute(budget_q)
         db.execute(savings_q)

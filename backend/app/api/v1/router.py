@@ -13,6 +13,7 @@ from app.api.v1 import (
     people,
     platform,
     receipts,
+    recurring,
     savings,
     settings,
     social,
@@ -37,4 +38,5 @@ api_router.include_router(platform.router)
 api_router.include_router(settings.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(receipts.router)
+api_router.include_router(recurring.router)
 api_router.include_router(home.router)

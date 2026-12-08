@@ -7,6 +7,7 @@ from app.models.category import Category
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
 from app.models.person import Person
+from app.models.recurring import RecurringRule
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
 from app.models.social import SocialAccount, SocialProvider
@@ -36,4 +37,5 @@ __all__ = [
     "Invite",
     "SocialProvider",
     "SocialAccount",
+    "RecurringRule",
 ]
