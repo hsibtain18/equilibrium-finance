@@ -31,6 +31,7 @@ export class SettingsComponent implements OnInit {
   readonly invites = signal<InvitePublic[]>([]);
   readonly notifications = signal<NotificationPublic[]>([]);
   readonly drafts = signal<OfflineDraftPublic[]>([]);
+  readonly localDrafts = signal<{ id: string; created_at: string; status: string }[]>([]);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
 
@@ -62,6 +63,7 @@ export class SettingsComponent implements OnInit {
     this.ledger.listInvites().subscribe((i) => this.invites.set(i));
     this.ledger.listNotifications().subscribe((n) => this.notifications.set(n));
     this.ledger.listOfflineDrafts().subscribe((d) => this.drafts.set(d));
+    this.offline.listLocal().subscribe((d) => this.localDrafts.set(d));
   }
 
   saveProfile(): void {
@@ -100,27 +102,28 @@ export class SettingsComponent implements OnInit {
 
   queueDraft(): void {
     const payload = {
-      kind: 'expense',
       account_id: prompt('Account UUID for draft expense'),
       amount: prompt('Amount', '500'),
       occurred_on: new Date().toISOString().slice(0, 10),
       note: 'Offline draft',
-      tags: 'offline',
+      merchant: 'Offline',
     };
     if (!payload.account_id || !payload.amount) return;
-    this.ledger.queueOfflineDraft(JSON.stringify(payload)).subscribe({
+    this.offline.enqueueExpenseDraft(payload).subscribe({
       next: () => {
-        this.message.set('Draft queued');
+        this.message.set('Draft saved to local device queue');
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Queue failed'),
+      error: (err) => this.error.set(err?.message ?? 'Queue failed'),
     });
   }
 
   pushDrafts(): void {
     this.offline.syncNow().subscribe({
       next: (res) => {
-        this.message.set(`Pushed ${res.pushed}/${res.total}`);
+        this.message.set(
+          `Synced ${res.pushed} (local ${res.local_pushed}, server queue ${res.total - res.local_pushed})`,
+        );
         this.reload();
       },
       error: () => this.error.set('Push drafts failed'),
