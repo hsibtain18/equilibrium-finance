@@ -3,27 +3,31 @@
     <router-outlet />
   </main>
 
-  <nav class="bottom-nav" aria-label="Primary">
-    <a routerLink="/home" routerLinkActive="active">
-      <span class="material-symbols-outlined">dashboard</span>
-      <span>Home</span>
-    </a>
-    <a routerLink="/accounts" routerLinkActive="active">
-      <span class="material-symbols-outlined">account_balance</span>
-      <span>Accounts</span>
-    </a>
-    <div class="fab-slot">
-      <a routerLink="/expenses/new" class="fab" aria-label="Add transaction">
-        <span class="material-symbols-outlined">add</span>
-      </a>
-    </div>
-    <a routerLink="/budgets" routerLinkActive="active">
-      <span class="material-symbols-outlined">pie_chart</span>
-      <span>Activity</span>
-    </a>
-    <a routerLink="/settings" routerLinkActive="active">
-      <span class="material-symbols-outlined">settings</span>
-      <span>Settings</span>
-    </a>
-  </nav>
+  <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
+    <ion-fab-button routerLink="/expenses/new" color="primary" aria-label="Add transaction">
+      <ion-icon name="add-outline" />
+    </ion-fab-button>
+  </ion-fab>
+
+  <ion-tab-bar class="shell-tab-bar" aria-label="Primary">
+    <ion-tab-button tab="home" routerLink="/home" routerLinkActive="tab-selected">
+      <ion-icon name="grid-outline" />
+      <ion-label>Home</ion-label>
+    </ion-tab-button>
+    <ion-tab-button tab="accounts" routerLink="/accounts" routerLinkActive="tab-selected">
+      <ion-icon name="wallet-outline" />
+      <ion-label>Accounts</ion-label>
+    </ion-tab-button>
+    <ion-tab-button tab="spacer" disabled class="fab-spacer" aria-hidden="true">
+      <ion-label></ion-label>
+    </ion-tab-button>
+    <ion-tab-button tab="budgets" routerLink="/budgets" routerLinkActive="tab-selected">
+      <ion-icon name="pie-chart-outline" />
+      <ion-label>Activity</ion-label>
+    </ion-tab-button>
+    <ion-tab-button tab="settings" routerLink="/settings" routerLinkActive="tab-selected">
+      <ion-icon name="settings-outline" />
+      <ion-label>Settings</ion-label>
+    </ion-tab-button>
+  </ion-tab-bar>
 </div>

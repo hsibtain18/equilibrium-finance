@@ -29,6 +29,16 @@ frontend/.angular/
 *.log
 npm-debug.log*
 
+# Capacitor / native build junk (keep android/ ios/ project sources)
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/local.properties
+frontend/android/captures/
+frontend/ios/App/Pods/
+frontend/ios/App/build/
+frontend/ios/DerivedData/
+
 # Docker / local data
 db/data/
 

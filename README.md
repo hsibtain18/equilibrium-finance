@@ -29,6 +29,24 @@ In another terminal:
 cd frontend && npm install && npm start
 ```
 
+## Ionic + Capacitor (native)
+
+The Angular app is wrapped with Ionic (`ion-app`, Ionic tab bar/FAB) and Capacitor 7 for iOS/Android.
+
+```bash
+cd frontend
+npm install
+npm run cap:sync          # build native config + sync web assets
+npm run cap:android       # open Android Studio
+npm run cap:ios           # open Xcode (macOS)
+```
+
+- Dev API from Android emulator uses `http://10.0.2.2:8000/api/v1` (`environment.native.ts`).
+- Override on device: `localStorage.setItem('eq_api_base_url', 'http://YOUR_LAN_IP:8000/api/v1')`.
+- Keep the FastAPI server running and allow LAN/cleartext for local native testing.
+- Native plugins wired: StatusBar, SplashScreen, Keyboard, App back-button, Network → offline sync.
+- Android project is ready (`frontend/android`). iOS project is scaffolded (`frontend/ios`); run `pod install` inside `frontend/ios/App` after selecting full Xcode (`xcode-select -s /Applications/Xcode.app`).
+
 ## Security baseline
 
 - Secrets only in `.env` / host env vars

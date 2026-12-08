@@ -1,0 +1,7 @@
+{
+  "name": "equilibrium-finance",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular"
+}
