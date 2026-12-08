@@ -1,9 +1,18 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 import { LedgerService } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
+import {
+  LocalOfflineDraft,
+  clearAllLocalDrafts,
+  clearLocalDraftsForUser,
+  deleteLocalDraft,
+  enqueueLocalDraft,
+  listLocalDrafts,
+  markLocalDraftFailed,
+} from './offline-db';
 
 @Injectable({ providedIn: 'root' })
 export class OfflineSyncService {
@@ -11,9 +20,12 @@ export class OfflineSyncService {
   private readonly auth = inject(AuthService);
   private started = false;
 
+  readonly localPending = signal(0);
+
   startAutoSync(): void {
     if (this.started || typeof window === 'undefined') return;
     this.started = true;
+    void this.refreshLocalCount();
     window.addEventListener('online', () => {
       this.syncNow().subscribe();
     });
@@ -22,17 +34,123 @@ export class OfflineSyncService {
     }
   }
 
-  syncNow(): Observable<{ pushed: number; total: number }> {
-    if (!this.auth.getAccessToken()) {
-      return of({ pushed: 0, total: 0 });
+  enqueueExpenseDraft(payload: Record<string, unknown>): Observable<LocalOfflineDraft> {
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      return throwError(() => new Error('Sign in before queuing offline drafts'));
     }
-    return this.ledger.pushOfflineDrafts().pipe(
+    const payload_json = JSON.stringify({ kind: 'expense', ...payload });
+    return from(enqueueLocalDraft(userId, payload_json)).pipe(
+      tap(() => {
+        void this.refreshLocalCount();
+        if (typeof navigator !== 'undefined' && navigator.onLine && this.auth.getAccessToken()) {
+          this.syncNow().subscribe();
+        }
+      }),
+    );
+  }
+
+  listLocal(): Observable<LocalOfflineDraft[]> {
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      this.localPending.set(0);
+      return of([]);
+    }
+    return from(listLocalDrafts(userId)).pipe(tap((rows) => this.localPending.set(rows.length)));
+  }
+
+  clearOnLogout(): Observable<void> {
+    const userId = this.auth.getUserId();
+    return from(
+      userId ? clearLocalDraftsForUser(userId) : clearAllLocalDrafts(),
+    ).pipe(
+      tap(() => this.localPending.set(0)),
+      catchError(() => of(undefined)),
+      map(() => undefined),
+    );
+  }
+
+  syncNow(): Observable<{ pushed: number; total: number; local_pushed: number }> {
+    if (!this.auth.getAccessToken() || !this.auth.getUserId()) {
+      return of({ pushed: 0, total: 0, local_pushed: 0 });
+    }
+    return from(this.flushLocalDrafts()).pipe(
+      switchMap((local_pushed) =>
+        this.ledger.pushOfflineDrafts().pipe(
+          map((res) => ({
+            pushed: res.pushed + local_pushed,
+            total: res.total + local_pushed,
+            local_pushed,
+          })),
+          catchError(() => of({ pushed: local_pushed, total: local_pushed, local_pushed })),
+        ),
+      ),
       tap((res) => {
+        void this.refreshLocalCount();
         if (res.pushed > 0) {
           console.info(`[offline-sync] pushed ${res.pushed}/${res.total} drafts`);
         }
       }),
-      catchError(() => of({ pushed: 0, total: 0 })),
+      catchError(() => of({ pushed: 0, total: 0, local_pushed: 0 })),
     );
+  }
+
+  private async refreshLocalCount(): Promise<void> {
+    try {
+      const userId = this.auth.getUserId();
+      if (!userId) {
+        this.localPending.set(0);
+        return;
+      }
+      const rows = await listLocalDrafts(userId);
+      this.localPending.set(rows.length);
+    } catch {
+      this.localPending.set(0);
+    }
+  }
+
+  private async flushLocalDrafts(): Promise<number> {
+    const userId = this.auth.getUserId();
+    if (!userId) return 0;
+    let pushed = 0;
+    let drafts: LocalOfflineDraft[] = [];
+    try {
+      drafts = await listLocalDrafts(userId);
+    } catch {
+      return 0;
+    }
+    for (const draft of drafts) {
+      try {
+        const data = JSON.parse(draft.payload_json) as Record<string, unknown>;
+        if (data['kind'] !== 'expense') {
+          await markLocalDraftFailed(draft.id, 'Unsupported draft kind');
+          continue;
+        }
+        await new Promise<void>((resolve, reject) => {
+          this.ledger
+            .createExpense({
+              account_id: String(data['account_id']),
+              category_id: (data['category_id'] as string | null | undefined) ?? null,
+              amount: data['amount'] as string | number,
+              occurred_on: String(data['occurred_on']),
+              note: (data['note'] as string | null | undefined) ?? null,
+              merchant: (data['merchant'] as string | null | undefined) ?? null,
+            })
+            .subscribe({
+              next: () => resolve(),
+              error: (err) => reject(err),
+            });
+        });
+        await deleteLocalDraft(draft.id);
+        pushed += 1;
+      } catch (err) {
+        const message =
+          (err as { error?: { detail?: string } })?.error?.detail ||
+          (err as Error)?.message ||
+          'Sync failed';
+        await markLocalDraftFailed(draft.id, String(message));
+      }
+    }
+    return pushed;
   }
 }

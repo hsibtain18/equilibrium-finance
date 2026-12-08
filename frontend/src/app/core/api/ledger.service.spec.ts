@@ -50,6 +50,51 @@ describe('LedgerService', () => {
     });
   });
 
+  it('posts AI parse-expense text', () => {
+    service.parseExpenseText('Nayatel 3500 yesterday').subscribe((res) => {
+      expect(res.source).toBe('heuristic');
+      expect(res.draft.amount).toBe('3500.00');
+    });
+    const req = http.expectOne(`${API_BASE_URL}/ai/parse-expense`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ text: 'Nayatel 3500 yesterday' });
+    expect(req.request.headers.get('Authorization')).toBe('Bearer test-token');
+    req.flush({
+      source: 'heuristic',
+      raw_text: 'Nayatel 3500 yesterday',
+      model: null,
+      draft: {
+        txn_type: 'expense',
+        amount: '3500.00',
+        occurred_on: '2026-03-07',
+        merchant: 'Nayatel',
+        note: null,
+        account_id: 'a1',
+        account_hint: null,
+        category_id: null,
+        category_hint: null,
+        confidence: 0.7,
+        warnings: [],
+      },
+    });
+  });
+
+  it('loads AI status', () => {
+    service.getAiStatus().subscribe((status) => {
+      expect(status.model).toBe('qwen2.5:1.5b');
+      expect(status.fallback_heuristic).toBeTrue();
+    });
+    const req = http.expectOne(`${API_BASE_URL}/ai/status`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      enabled: true,
+      llm_reachable: false,
+      model: 'qwen2.5:1.5b',
+      base_url: 'http://127.0.0.1:11434',
+      fallback_heuristic: true,
+    });
+  });
+
   it('posts rich expense payload', () => {
     service
       .createRichExpense({

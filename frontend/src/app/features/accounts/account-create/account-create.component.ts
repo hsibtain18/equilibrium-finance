@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -11,7 +11,7 @@ import { LedgerService } from '../../../core/api/ledger.service';
   templateUrl: './account-create.component.html',
   styleUrl: './account-create.component.scss',
 })
-export class AccountCreateComponent {
+export class AccountCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
@@ -30,6 +30,16 @@ export class AccountCreateComponent {
     account_type: ['bank' as 'bank' | 'cash' | 'wallet' | 'credit', Validators.required],
     opening_balance: [0, [Validators.required]],
   });
+
+  ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+        }
+      },
+    });
+  }
 
   submit(): void {
     if (this.form.invalid || this.submitting()) {
@@ -53,6 +63,10 @@ export class AccountCreateComponent {
         },
         error: (err) => {
           this.submitting.set(false);
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
           this.error.set(err?.error?.detail ?? 'Could not create account.');
         },
       });

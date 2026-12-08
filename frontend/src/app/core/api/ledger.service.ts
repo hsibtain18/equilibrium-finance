@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
+  AiStatus,
   BudgetPublic,
   CategoryPublic,
   GroupDetailPublic,
@@ -15,7 +16,11 @@ import {
   IouPublic,
   NotificationPublic,
   OfflineDraftPublic,
+  OnboardingStatus,
+  ParseExpenseResponse,
   PersonPublic,
+  RecurringPublic,
+  RecurringRunResult,
   SavingsPublic,
   SettingsPublic,
   TransactionEditPublic,
@@ -355,6 +360,64 @@ export class LedgerService {
     );
   }
 
+  listRecurring(): Observable<RecurringPublic[]> {
+    return this.http.get<RecurringPublic[]>(`${API_BASE_URL}/recurring`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createRecurring(payload: {
+    account_id: string;
+    category_id?: string | null;
+    txn_type?: 'expense' | 'income';
+    amount: number | string;
+    note?: string | null;
+    merchant?: string | null;
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    interval?: number;
+    start_on: string;
+    end_on?: string | null;
+  }): Observable<RecurringPublic> {
+    return this.http.post<RecurringPublic>(`${API_BASE_URL}/recurring`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  updateRecurring(
+    id: string,
+    payload: Partial<{
+      account_id: string;
+      category_id: string | null;
+      amount: number | string;
+      note: string | null;
+      merchant: string | null;
+      frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+      interval: number;
+      end_on: string | null;
+      is_active: boolean;
+    }>,
+  ): Observable<RecurringPublic> {
+    return this.http.patch<RecurringPublic>(`${API_BASE_URL}/recurring/${id}`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  deleteRecurring(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/recurring/${id}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  runDueRecurring(asOf?: string): Observable<RecurringRunResult> {
+    let params = new HttpParams();
+    if (asOf) params = params.set('as_of', asOf);
+    return this.http.post<RecurringRunResult>(
+      `${API_BASE_URL}/recurring/run-due`,
+      {},
+      { headers: this.authHeaders(), params },
+    );
+  }
+
   listNotifications(): Observable<NotificationPublic[]> {
     return this.http.get<NotificationPublic[]>(`${API_BASE_URL}/notifications`, {
       headers: this.authHeaders(),
@@ -402,6 +465,58 @@ export class LedgerService {
         enabled: opts.enabled ?? true,
         keys_json: opts.keys_json ?? null,
       },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getAiStatus(): Observable<AiStatus> {
+    return this.http.get<AiStatus>(`${API_BASE_URL}/ai/status`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  parseExpenseText(text: string): Observable<ParseExpenseResponse> {
+    return this.http.post<ParseExpenseResponse>(
+      `${API_BASE_URL}/ai/parse-expense`,
+      { text },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getOnboardingStatus(): Observable<OnboardingStatus> {
+    return this.http.get<OnboardingStatus>(`${API_BASE_URL}/onboarding/status`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  completeTutorial(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/tutorial/complete`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  populateSampleData(countryCode = 'PK'): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/sample-data/populate`,
+      { country_code: countryCode },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  clearSampleData(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/sample-data/clear`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  resetFirstLogin(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/reset-first-login`,
+      {},
       { headers: this.authHeaders() },
     );
   }

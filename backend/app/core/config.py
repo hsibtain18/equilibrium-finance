@@ -38,6 +38,20 @@ class Settings(BaseSettings):
         alias="DATABASE_URL",
     )
 
+    # Protects POST/PATCH /auth/social-providers (not for end users)
+    admin_api_key: str = Field(default="", alias="ADMIN_API_KEY")
+
+    # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
+    trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
+
+    # Local LLM (Ollama) for AI text → expense draft. Keep on the same host as FastAPI.
+    llm_enabled: bool = Field(default=True, alias="LLM_ENABLED")
+    llm_base_url: str = Field(default="http://127.0.0.1:11434", alias="LLM_BASE_URL")
+    # Lightest Ollama model that still handles short PKR expense → JSON reliably.
+    llm_model: str = Field(default="qwen2.5:1.5b", alias="LLM_MODEL")
+    llm_timeout_seconds: float = Field(default=45.0, alias="LLM_TIMEOUT_SECONDS")
+    llm_fallback_heuristic: bool = Field(default=True, alias="LLM_FALLBACK_HEURISTIC")
+
     @field_validator("database_url", mode="before")
     @classmethod
     def _normalize_db_url(cls, value: object) -> object:
@@ -46,13 +60,30 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() in {"production", "prod"}
+
+    @property
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.cors_origins_csv.split(",") if part.strip()]
+
+    def assert_secure_for_runtime(self) -> None:
+        """Refuse to boot production (or any non-dev) with the default JWT secret."""
+        weak = self.secret_key.strip() in {"", "dev-only-change-me", "change-me-to-a-long-random-string"}
+        if weak and (self.is_production or self.app_env.strip().lower() not in {"development", "dev", "test"}):
+            raise RuntimeError(
+                "SECRET_KEY is missing or still the insecure default. "
+                "Set a long random SECRET_KEY before starting the API."
+            )
+        if self.is_production and weak:
+            raise RuntimeError("SECRET_KEY must be set for production.")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    cfg = Settings()
+    cfg.assert_secure_for_runtime()
+    return cfg
 
 
 settings = get_settings()

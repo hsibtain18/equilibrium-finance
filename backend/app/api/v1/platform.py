@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import (
@@ -57,7 +57,7 @@ def get_drafts(
 def post_draft(
     payload: OfflineDraftCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> OfflineDraftPublic:
     try:
         draft = queue_offline_draft(db, current_user.id, payload)
@@ -69,9 +69,12 @@ def post_draft(
 @router.post("/offline-drafts/push")
 def post_push_drafts(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> dict:
-    return push_offline_drafts(db, current_user.id)
+    try:
+        return push_offline_drafts(db, current_user.id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
 @router.post("/push/register", response_model=NotificationPublic)

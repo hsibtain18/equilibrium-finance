@@ -63,6 +63,12 @@
     </button>
   </form>
 
+  <app-social-buttons
+    [busy]="submitting()"
+    (signedIn)="onSocialSignedIn()"
+    (errorChange)="error.set($event)"
+  />
+
   <p class="switch">
     Already have an account?
     <a routerLink="/auth/login">Sign in</a>

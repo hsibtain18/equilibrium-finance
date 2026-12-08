@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import IouCreate, IouPublic, SettleIou
@@ -25,7 +25,7 @@ def get_ious(
 def post_iou(
     payload: IouCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> IouPublic:
     try:
         iou = create_iou(db, current_user.id, payload)
@@ -43,7 +43,7 @@ def post_settle(
     iou_id: UUID,
     payload: SettleIou,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> IouPublic:
     try:
         iou = settle_iou(db, current_user.id, iou_id, payload)

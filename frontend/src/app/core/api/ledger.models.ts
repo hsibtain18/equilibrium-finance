@@ -106,6 +106,16 @@ export interface SettingsPublic {
   email: string | null;
 }
 
+export interface OnboardingStatus {
+  tutorial_completed: boolean;
+  sample_data_active: boolean;
+  sample_country_code: string | null;
+  has_accounts: boolean;
+  has_transactions: boolean;
+  is_empty: boolean;
+  show_sample_clear_prompt: boolean;
+}
+
 export interface InvitePublic {
   id: string;
   person_id: string;
@@ -140,6 +150,31 @@ export interface SavingsPublic {
   created_at: string;
 }
 
+export interface RecurringPublic {
+  id: string;
+  account_id: string;
+  account_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  txn_type: string;
+  amount: string | number;
+  currency_code: string;
+  note: string | null;
+  merchant: string | null;
+  frequency: string;
+  interval: number;
+  start_on: string;
+  end_on: string | null;
+  next_run_on: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface RecurringRunResult {
+  created: number;
+  rules_processed: number;
+}
+
 export interface NotificationPublic {
   id: string;
   title: string;
@@ -161,4 +196,33 @@ export interface TransactionEditPublic {
   change_summary: string;
   edited_by: string;
   created_at: string;
+}
+
+export interface ExpenseDraft {
+  txn_type: 'expense' | 'income' | string;
+  amount: string | number | null;
+  occurred_on: string | null;
+  merchant: string | null;
+  note: string | null;
+  account_id: string | null;
+  account_hint: string | null;
+  category_id: string | null;
+  category_hint: string | null;
+  confidence: number;
+  warnings: string[];
+}
+
+export interface ParseExpenseResponse {
+  draft: ExpenseDraft;
+  source: 'llm' | 'heuristic' | string;
+  raw_text: string;
+  model: string | null;
+}
+
+export interface AiStatus {
+  enabled: boolean;
+  llm_reachable: boolean;
+  model: string;
+  base_url: string;
+  fallback_heuristic: boolean;
 }

@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
@@ -48,6 +49,13 @@ export class RegisterComponent {
         this.submitting.set(false);
         this.error.set(err?.error?.detail ?? 'Could not create account.');
       },
+    });
+  }
+
+  onSocialSignedIn(): void {
+    this.auth.loadMe().subscribe({
+      next: () => void this.router.navigateByUrl('/home'),
+      error: () => void this.router.navigateByUrl('/home'),
     });
   }
 }

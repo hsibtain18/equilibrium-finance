@@ -33,6 +33,19 @@ export class TransactionCreateComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
+        }
+        this.bootstrap();
+      },
+      error: () => this.bootstrap(),
+    });
+  }
+
+  private bootstrap(): void {
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
@@ -79,6 +92,10 @@ export class TransactionCreateComponent implements OnInit {
         },
         error: (err) => {
           this.submitting.set(false);
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
           this.error.set(err?.error?.detail ?? 'Could not save transaction.');
         },
       });

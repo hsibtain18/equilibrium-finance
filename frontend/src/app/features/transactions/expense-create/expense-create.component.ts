@@ -43,6 +43,23 @@ export class ExpenseCreateComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
+        }
+        this.loadFormData();
+      },
+      error: () => {
+        // Fail closed: unknown sample-lock status → send home instead of inviting writes.
+        this.error.set('Could not verify ledger status. Try again from Home.');
+        void this.router.navigateByUrl('/home');
+      },
+    });
+  }
+
+  private loadFormData(): void {
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
@@ -182,7 +199,12 @@ export class ExpenseCreateComponent implements OnInit {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.detail ?? 'Could not save expense.');
+          const detail = err?.error?.detail ?? 'Could not save expense.';
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
+          this.error.set(detail);
         },
       });
   }

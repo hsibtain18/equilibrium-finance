@@ -15,3 +15,11 @@ export interface RegisterResponse {
   user: UserPublic;
   tokens: TokenResponse;
 }
+
+export interface SocialProviderPublic {
+  provider_key: string;
+  display_name: string;
+  client_id: string;
+  icon: string;
+  sort_order: number;
+}

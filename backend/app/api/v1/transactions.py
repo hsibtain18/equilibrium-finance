@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ledger import ExpenseCreate, TransactionCreate, TransactionPublic
@@ -74,7 +74,7 @@ def get_export_csv(
 def post_expense(
     payload: ExpenseCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     try:
         txn = create_expense(db, current_user.id, payload)
@@ -87,7 +87,7 @@ def post_expense(
 def post_expense_rich(
     payload: ExpenseCreateV2,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     try:
         txn = create_expense_v2(db, current_user.id, payload)
@@ -100,7 +100,7 @@ def post_expense_rich(
 def post_transaction(
     payload: TransactionCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     try:
         txn = create_transaction(db, current_user.id, payload)
@@ -126,7 +126,7 @@ def patch_transaction(
     txn_id: UUID,
     payload: TransactionUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     try:
         txn = update_transaction(db, current_user.id, txn_id, payload)
@@ -140,7 +140,7 @@ async def upload_receipt(
     txn_id: UUID,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     data = await file.read()
     try:

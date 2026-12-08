@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -14,6 +14,7 @@ import { LedgerService } from '../../../core/api/ledger.service';
 })
 export class TransactionDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
 
@@ -38,7 +39,16 @@ export class TransactionDetailComponent implements OnInit {
       this.error.set('Missing transaction id');
       return;
     }
-    this.load(id);
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
+        }
+        this.load(id);
+      },
+      error: () => this.load(id),
+    });
   }
 
   load(id: string): void {
@@ -88,6 +98,10 @@ export class TransactionDetailComponent implements OnInit {
         },
         error: (err) => {
           this.saving.set(false);
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
           this.error.set(err?.error?.detail ?? 'Could not save');
         },
       });
@@ -105,7 +119,13 @@ export class TransactionDetailComponent implements OnInit {
         this.message.set('Receipt uploaded');
         this.load(txn.id);
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Receipt upload failed'),
+      error: (err) => {
+        if (err?.status === 409) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
+        }
+        this.error.set(err?.error?.detail ?? 'Receipt upload failed');
+      },
     });
     input.value = '';
   }
