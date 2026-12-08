@@ -1,4 +1,8 @@
-"""Simple in-process login rate limiter (good enough for single-worker / early v1)."""
+"""Simple in-process login rate limiter (good enough for single-worker / early v1).
+
+Keyed primarily by email so clients cannot bypass lockout by spoofing X-Forwarded-For.
+For multi-worker production, replace with Redis (or similar) shared storage.
+"""
 
 from __future__ import annotations
 
@@ -24,16 +28,17 @@ WINDOW_SECONDS = 600
 LOCKOUT_SECONDS = 300
 
 
-def _key(email: str, client_ip: str) -> str:
-    return f"{email.strip().lower()}|{client_ip or 'unknown'}"
+def _key(email: str) -> str:
+    return email.strip().lower()
 
 
-def assert_login_allowed(email: str, client_ip: str) -> None:
+def assert_login_allowed(email: str, client_ip: str = "") -> None:
     from app.services.auth import AuthError
 
+    del client_ip  # reserved for future shared-IP soft limits; not used for bypassable keys
     now = time.monotonic()
     with _LOCK:
-        bucket = _BUCKETS[_key(email, client_ip)]
+        bucket = _BUCKETS[_key(email)]
         if bucket.locked_until > now:
             remaining = int(bucket.locked_until - now) + 1
             raise AuthError(
@@ -45,10 +50,11 @@ def assert_login_allowed(email: str, client_ip: str) -> None:
             bucket.window_started = 0.0
 
 
-def record_login_failure(email: str, client_ip: str) -> None:
+def record_login_failure(email: str, client_ip: str = "") -> None:
+    del client_ip
     now = time.monotonic()
     with _LOCK:
-        bucket = _BUCKETS[_key(email, client_ip)]
+        bucket = _BUCKETS[_key(email)]
         if not bucket.window_started or now - bucket.window_started > WINDOW_SECONDS:
             bucket.window_started = now
             bucket.failures = 0
@@ -59,9 +65,10 @@ def record_login_failure(email: str, client_ip: str) -> None:
             bucket.window_started = 0.0
 
 
-def record_login_success(email: str, client_ip: str) -> None:
+def record_login_success(email: str, client_ip: str = "") -> None:
+    del client_ip
     with _LOCK:
-        _BUCKETS.pop(_key(email, client_ip), None)
+        _BUCKETS.pop(_key(email), None)
 
 
 def reset_rate_limits_for_tests() -> None:

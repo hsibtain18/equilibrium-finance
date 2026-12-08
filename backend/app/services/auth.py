@@ -68,6 +68,30 @@ def rotate_refresh_token(db: Session, refresh_token: str) -> TokenResponse:
     return issue_tokens(db, user)
 
 
+def revoke_refresh_token(db: Session, refresh_token: str) -> None:
+    token_hash = hash_refresh_token(refresh_token)
+    row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    if row is None:
+        return
+    if row.revoked_at is None:
+        row.revoked_at = datetime.now(UTC)
+        db.commit()
+
+
+def revoke_all_refresh_tokens(db: Session, user_id) -> None:
+    now = datetime.now(UTC)
+    rows = db.scalars(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+    ).all()
+    for row in rows:
+        row.revoked_at = now
+    if rows:
+        db.commit()
+
+
 def register_user(
     db: Session,
     *,

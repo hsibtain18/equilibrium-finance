@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # Protects POST/PATCH /auth/social-providers (not for end users)
     admin_api_key: str = Field(default="", alias="ADMIN_API_KEY")
 
+    # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
+    trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
+
     @field_validator("database_url", mode="before")
     @classmethod
     def _normalize_db_url(cls, value: object) -> object:

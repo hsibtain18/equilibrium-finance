@@ -44,10 +44,19 @@ describe('AuthService', () => {
     });
   });
 
-  it('clears session on logout', () => {
-    localStorage.setItem('eq_access_token', 'access');
-    localStorage.setItem('eq_refresh_token', 'refresh');
+  it('clears session on logout after revoking refresh', () => {
+    service.login('demo@example.com', 'secret').subscribe();
+    http.expectOne(`${API_BASE_URL}/auth/login`).flush({
+      access_token: 'access',
+      refresh_token: 'refresh',
+      token_type: 'bearer',
+    });
+
     service.logout();
+    const req = http.expectOne(`${API_BASE_URL}/auth/logout`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ refresh_token: 'refresh' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
     expect(service.getAccessToken()).toBeNull();
     expect(localStorage.getItem('eq_access_token')).toBeNull();
     expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');

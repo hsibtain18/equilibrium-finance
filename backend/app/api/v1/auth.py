@@ -1,18 +1,28 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
+    LogoutRequest,
     RefreshRequest,
     RegisterRequest,
     RegisterResponse,
     TokenResponse,
     UserPublic,
 )
-from app.services.auth import AuthError, authenticate_user, register_user, rotate_refresh_token
+from app.services.auth import (
+    AuthError,
+    authenticate_user,
+    register_user,
+    revoke_all_refresh_tokens,
+    revoke_refresh_token,
+    rotate_refresh_token,
+)
 from app.services.rate_limit import (
     assert_login_allowed,
     record_login_failure,
@@ -20,12 +30,15 @@ from app.services.rate_limit import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+optional_bearer = HTTPBearer(auto_error=False)
 
 
 def _client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Prefer the direct TCP peer. Only trust X-Forwarded-For when configured."""
+    if settings.trust_proxy_headers:
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
     if request.client:
         return request.client.host
     return "unknown"
@@ -76,6 +89,22 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResp
         return rotate_refresh_token(db, payload.refresh_token)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.post("/logout", status_code=204)
+def logout(
+    payload: LogoutRequest,
+    db: Session = Depends(get_db),
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
+) -> None:
+    if payload.refresh_token:
+        revoke_refresh_token(db, payload.refresh_token)
+    if credentials is not None:
+        try:
+            user = get_current_user(credentials, db)
+        except HTTPException:
+            return
+        revoke_all_refresh_tokens(db, user.id)
 
 
 @router.get("/me", response_model=UserPublic)

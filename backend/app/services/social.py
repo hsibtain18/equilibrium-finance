@@ -172,8 +172,28 @@ def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, To
         user = User(email=email, password_hash=None, full_name=full_name)
         db.add(user)
         db.flush()
-    elif not user.is_active:
-        raise AuthError("Account is disabled", status_code=403)
+    else:
+        if not user.is_active:
+            raise AuthError("Account is disabled", status_code=403)
+        existing_for_user = db.scalar(
+            select(SocialAccount).where(
+                SocialAccount.user_id == user.id, SocialAccount.provider_key == key
+            )
+        )
+        if existing_for_user is not None:
+            if existing_for_user.provider_subject != subject:
+                raise AuthError(
+                    "This email is already linked to a different social account",
+                    status_code=409,
+                )
+        elif user.password_hash:
+            # Never silently link Google to a password account — that lets an
+            # unverified email squatter keep password access after the real owner
+            # signs in with Google.
+            raise AuthError(
+                "An account with this email already exists. Sign in with email and password.",
+                status_code=409,
+            )
 
     existing_for_user = db.scalar(
         select(SocialAccount).where(

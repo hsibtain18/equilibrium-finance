@@ -86,7 +86,14 @@ def populate_sample_data(db: Session, user: User, country_code: str = "PK") -> O
     if settings.sample_data_active:
         raise AuthError("Sample data is already active. Clear it first.", status_code=409)
 
-    # Start from a clean slate so first-login mimic is consistent.
+    status = onboarding_status(db, user)
+    if not status.is_empty:
+        raise AuthError(
+            "Your ledger already has data. Clear it or use Reset to first login before loading sample data.",
+            status_code=409,
+        )
+
+    # Empty ledger — still purge leftovers (settings-only edge cases) for a clean pack.
     _purge_user_ledger(db, user.id, sample_only=False)
 
     if code == "PK":

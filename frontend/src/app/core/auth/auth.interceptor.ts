@@ -7,8 +7,12 @@ import { AuthService } from './auth.service';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.getAccessToken();
+  const skipAuthHeader =
+    req.url.includes('/auth/login') ||
+    req.url.includes('/auth/refresh') ||
+    req.url.includes('/auth/register');
   const authed =
-    token && !req.url.includes('/auth/login') && !req.url.includes('/auth/refresh')
+    token && !skipAuthHeader
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : req;
 
@@ -17,7 +21,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       if (!(err instanceof HttpErrorResponse) || err.status !== 401) {
         return throwError(() => err);
       }
-      if (req.url.includes('/auth/login') || req.url.includes('/auth/refresh')) {
+      if (
+        req.url.includes('/auth/login') ||
+        req.url.includes('/auth/refresh') ||
+        req.url.includes('/auth/logout')
+      ) {
         return throwError(() => err);
       }
       if (req.headers.has('X-Auth-Retry')) {

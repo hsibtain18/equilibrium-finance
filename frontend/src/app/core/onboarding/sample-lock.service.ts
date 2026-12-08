@@ -21,8 +21,9 @@ export class SampleLockService {
       map((ob) => !ob.sample_data_active),
       tap((ok) => this.locked.set(!ok)),
       catchError(() => {
-        this.locked.set(false);
-        return of(true);
+        // Fail closed: treat unknown status as locked so the UI does not invite writes.
+        this.locked.set(true);
+        return of(false);
       }),
     );
   }

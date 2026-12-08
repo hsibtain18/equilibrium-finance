@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, shareReplay, tap, throwError } from 'rxjs';
+import { Observable, catchError, finalize, of, shareReplay, tap, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
 import { RegisterResponse, SocialProviderPublic, TokenResponse, UserPublic } from './auth.models';
@@ -87,12 +87,31 @@ export class AuthService {
   }
 
   logout(): void {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem(REFRESH_KEY);
-    this.accessToken.set(null);
-    this.userSignal.set(null);
-    this.refreshInFlight = null;
-    void this.router.navigateByUrl('/auth/login');
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    const access = this.accessToken();
+    const clearLocal = () => {
+      localStorage.removeItem(ACCESS_KEY);
+      localStorage.removeItem(REFRESH_KEY);
+      this.accessToken.set(null);
+      this.userSignal.set(null);
+      this.refreshInFlight = null;
+      void this.router.navigateByUrl('/auth/login');
+    };
+
+    if (!refresh && !access) {
+      clearLocal();
+      return;
+    }
+
+    const headers: Record<string, string> = {};
+    if (access) headers['Authorization'] = `Bearer ${access}`;
+    this.http
+      .post(`${API_BASE_URL}/auth/logout`, { refresh_token: refresh }, { headers })
+      .pipe(
+        catchError(() => of(null)),
+        finalize(() => clearLocal()),
+      )
+      .subscribe();
   }
 
   getAccessToken(): string | null {
