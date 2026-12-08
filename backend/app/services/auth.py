@@ -70,7 +70,11 @@ def register_user(
 def authenticate_user(db: Session, *, email: str, password: str) -> tuple[User, TokenResponse]:
     normalized = normalize_email(email)
     user = db.scalar(select(User).where(User.email == normalized))
-    if user is None or not verify_password(password, user.password_hash):
+    if (
+        user is None
+        or user.password_hash is None
+        or not verify_password(password, user.password_hash)
+    ):
         raise AuthError("Invalid email or password", status_code=401)
     if not user.is_active:
         raise AuthError("Account is disabled", status_code=403)

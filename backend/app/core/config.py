@@ -38,6 +38,9 @@ class Settings(BaseSettings):
         alias="DATABASE_URL",
     )
 
+    # Protects POST/PATCH /auth/social-providers (not for end users)
+    admin_api_key: str = Field(default="", alias="ADMIN_API_KEY")
+
     @field_validator("database_url", mode="before")
     @classmethod
     def _normalize_db_url(cls, value: object) -> object:
