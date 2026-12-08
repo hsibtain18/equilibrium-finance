@@ -34,6 +34,11 @@ h1 {
   font-size: 22px;
 }
 
+.links {
+  display: flex;
+  gap: 0.85rem;
+}
+
 .ghost {
   color: var(--eq-secondary);
   font-weight: 600;

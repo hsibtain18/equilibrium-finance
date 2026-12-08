@@ -150,6 +150,31 @@ export interface SavingsPublic {
   created_at: string;
 }
 
+export interface RecurringPublic {
+  id: string;
+  account_id: string;
+  account_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  txn_type: string;
+  amount: string | number;
+  currency_code: string;
+  note: string | null;
+  merchant: string | null;
+  frequency: string;
+  interval: number;
+  start_on: string;
+  end_on: string | null;
+  next_run_on: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface RecurringRunResult {
+  created: number;
+  rules_processed: number;
+}
+
 export interface NotificationPublic {
   id: string;
   title: string;

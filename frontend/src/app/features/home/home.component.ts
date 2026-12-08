@@ -140,18 +140,29 @@ export class HomeComponent implements OnInit {
           this.loading.set(false);
           return;
         }
-        this.ledger.getHomeSummary().subscribe({
-          next: (summary) => {
-            this.summary.set(summary);
-            this.loading.set(false);
-          },
-          error: () => {
-            this.error.set('Could not load ledger summary.');
-            this.loading.set(false);
-          },
-        });
-        this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
-        this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
+        const loadDashboard = () => {
+          this.ledger.getHomeSummary().subscribe({
+            next: (summary) => {
+              this.summary.set(summary);
+              this.loading.set(false);
+            },
+            error: () => {
+              this.error.set('Could not load ledger summary.');
+              this.loading.set(false);
+            },
+          });
+          this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
+          this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
+        };
+        if (ob.sample_data_active) {
+          loadDashboard();
+        } else {
+          // Post any due recurring rules, then refresh the home ledger.
+          this.ledger.runDueRecurring().subscribe({
+            next: () => loadDashboard(),
+            error: () => loadDashboard(),
+          });
+        }
       },
       error: () => {
         this.error.set('Could not load onboarding status.');

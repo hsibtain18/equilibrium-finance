@@ -17,6 +17,8 @@ import {
   OfflineDraftPublic,
   OnboardingStatus,
   PersonPublic,
+  RecurringPublic,
+  RecurringRunResult,
   SavingsPublic,
   SettingsPublic,
   TransactionEditPublic,
@@ -353,6 +355,64 @@ export class LedgerService {
       `${API_BASE_URL}/savings/${id}/contribute`,
       { amount },
       { headers: this.authHeaders() },
+    );
+  }
+
+  listRecurring(): Observable<RecurringPublic[]> {
+    return this.http.get<RecurringPublic[]>(`${API_BASE_URL}/recurring`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  createRecurring(payload: {
+    account_id: string;
+    category_id?: string | null;
+    txn_type?: 'expense' | 'income';
+    amount: number | string;
+    note?: string | null;
+    merchant?: string | null;
+    frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+    interval?: number;
+    start_on: string;
+    end_on?: string | null;
+  }): Observable<RecurringPublic> {
+    return this.http.post<RecurringPublic>(`${API_BASE_URL}/recurring`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  updateRecurring(
+    id: string,
+    payload: Partial<{
+      account_id: string;
+      category_id: string | null;
+      amount: number | string;
+      note: string | null;
+      merchant: string | null;
+      frequency: 'daily' | 'weekly' | 'monthly' | 'yearly';
+      interval: number;
+      end_on: string | null;
+      is_active: boolean;
+    }>,
+  ): Observable<RecurringPublic> {
+    return this.http.patch<RecurringPublic>(`${API_BASE_URL}/recurring/${id}`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  deleteRecurring(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/recurring/${id}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  runDueRecurring(asOf?: string): Observable<RecurringRunResult> {
+    let params = new HttpParams();
+    if (asOf) params = params.set('as_of', asOf);
+    return this.http.post<RecurringRunResult>(
+      `${API_BASE_URL}/recurring/run-due`,
+      {},
+      { headers: this.authHeaders(), params },
     );
   }
 

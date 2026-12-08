@@ -79,6 +79,7 @@ describe('HomeComponent', () => {
               }),
             listBudgets: () => of([]),
             listSavings: () => of([]),
+            runDueRecurring: () => of({ created: 0, rules_processed: 0 }),
           },
         },
         { provide: ThemeService, useValue: { mode: () => 'dark', toggle: () => undefined } },
