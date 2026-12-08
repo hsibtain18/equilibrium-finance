@@ -154,13 +154,19 @@ export class HomeComponent implements OnInit {
           this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
           this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
         };
-        if (ob.sample_data_active) {
-          loadDashboard();
-        } else {
-          // Post any due recurring rules, then refresh the home ledger.
+        // Don't block the dashboard on recurring catch-up (can be slow on Neon).
+        loadDashboard();
+        if (!ob.sample_data_active) {
           this.ledger.runDueRecurring().subscribe({
-            next: () => loadDashboard(),
-            error: () => loadDashboard(),
+            next: (res) => {
+              if (res.created > 0) {
+                this.ledger.getHomeSummary().subscribe({
+                  next: (summary) => this.summary.set(summary),
+                  error: () => undefined,
+                });
+              }
+            },
+            error: () => undefined,
           });
         }
       },

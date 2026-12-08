@@ -123,6 +123,36 @@ def test_logout_revokes_refresh_token() -> None:
     assert refreshed.status_code == 401
 
 
+def test_logout_with_refresh_only_revokes_all_user_tokens() -> None:
+    """Expired access tokens must still wipe the refresh family via the refresh row."""
+    reset_rate_limits_for_tests()
+    email = f"logout2-{uuid4().hex[:8]}@example.com"
+    password = "CorrectHorseBattery!"
+    client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "full_name": "Logout Two"},
+    )
+    first = client.post("/api/v1/auth/login", json={"email": email, "password": password}).json()
+    second = client.post("/api/v1/auth/login", json={"email": email, "password": password}).json()
+
+    out = client.post(
+        "/api/v1/auth/logout",
+        json={"refresh_token": first["refresh_token"]},
+    )
+    assert out.status_code == 204
+
+    assert (
+        client.post("/api/v1/auth/refresh", json={"refresh_token": first["refresh_token"]}).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/refresh", json={"refresh_token": second["refresh_token"]}
+        ).status_code
+        == 401
+    )
+
+
 def test_xff_does_not_bypass_email_rate_limit() -> None:
     reset_rate_limits_for_tests()
     email = f"xff-{uuid4().hex[:8]}@example.com"

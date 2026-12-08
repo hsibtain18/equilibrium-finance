@@ -44,10 +44,15 @@ describe('AuthService', () => {
     });
   });
 
-  it('clears session on logout after revoking refresh', () => {
+  it('clears session on logout after revoking refresh', (done) => {
+    // Valid JWT shape so persistTokens can store eq_user_id from sub.
+    const access =
+      'eyJhbGciOiJIUzI1NiJ9.' +
+      btoa(JSON.stringify({ sub: 'user-1', type: 'access' })) +
+      '.sig';
     service.login('demo@example.com', 'secret').subscribe();
     http.expectOne(`${API_BASE_URL}/auth/login`).flush({
-      access_token: 'access',
+      access_token: access,
       refresh_token: 'refresh',
       token_type: 'bearer',
     });
@@ -57,9 +62,13 @@ describe('AuthService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ refresh_token: 'refresh' });
     req.flush(null, { status: 204, statusText: 'No Content' });
-    expect(service.getAccessToken()).toBeNull();
-    expect(localStorage.getItem('eq_access_token')).toBeNull();
-    expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');
+
+    setTimeout(() => {
+      expect(service.getAccessToken()).toBeNull();
+      expect(localStorage.getItem('eq_access_token')).toBeNull();
+      expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');
+      done();
+    }, 50);
   });
 
   it('refreshes session tokens', () => {

@@ -68,14 +68,16 @@ def rotate_refresh_token(db: Session, refresh_token: str) -> TokenResponse:
     return issue_tokens(db, user)
 
 
-def revoke_refresh_token(db: Session, refresh_token: str) -> None:
+def revoke_refresh_token(db: Session, refresh_token: str) -> RefreshToken | None:
+    """Revoke one refresh token; return the row (even if already revoked) for user lookup."""
     token_hash = hash_refresh_token(refresh_token)
     row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
     if row is None:
-        return
+        return None
     if row.revoked_at is None:
         row.revoked_at = datetime.now(UTC)
         db.commit()
+    return row
 
 
 def revoke_all_refresh_tokens(db: Session, user_id) -> None:
@@ -90,6 +92,22 @@ def revoke_all_refresh_tokens(db: Session, user_id) -> None:
         row.revoked_at = now
     if rows:
         db.commit()
+
+
+def logout_session(db: Session, *, refresh_token: str | None, user_id=None) -> None:
+    """
+    Revoke the presented refresh token and all tokens for that user.
+
+    Prefer user_id from a valid access token; otherwise derive user from the refresh row
+    so expired access tokens still wipe the whole refresh family.
+    """
+    owner_id = user_id
+    if refresh_token:
+        row = revoke_refresh_token(db, refresh_token)
+        if owner_id is None and row is not None:
+            owner_id = row.user_id
+    if owner_id is not None:
+        revoke_all_refresh_tokens(db, owner_id)
 
 
 def register_user(

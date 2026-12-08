@@ -52,13 +52,30 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() in {"production", "prod"}
+
+    @property
     def cors_origins(self) -> list[str]:
         return [part.strip() for part in self.cors_origins_csv.split(",") if part.strip()]
+
+    def assert_secure_for_runtime(self) -> None:
+        """Refuse to boot production (or any non-dev) with the default JWT secret."""
+        weak = self.secret_key.strip() in {"", "dev-only-change-me", "change-me-to-a-long-random-string"}
+        if weak and (self.is_production or self.app_env.strip().lower() not in {"development", "dev", "test"}):
+            raise RuntimeError(
+                "SECRET_KEY is missing or still the insecure default. "
+                "Set a long random SECRET_KEY before starting the API."
+            )
+        if self.is_production and weak:
+            raise RuntimeError("SECRET_KEY must be set for production.")
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    cfg = Settings()
+    cfg.assert_secure_for_runtime()
+    return cfg
 
 
 settings = get_settings()

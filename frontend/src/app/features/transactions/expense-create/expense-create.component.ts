@@ -51,7 +51,11 @@ export class ExpenseCreateComponent implements OnInit {
         }
         this.loadFormData();
       },
-      error: () => this.loadFormData(),
+      error: () => {
+        // Fail closed: unknown sample-lock status → send home instead of inviting writes.
+        this.error.set('Could not verify ledger status. Try again from Home.');
+        void this.router.navigateByUrl('/home');
+      },
     });
   }
 

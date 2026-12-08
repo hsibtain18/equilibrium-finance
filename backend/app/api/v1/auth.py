@@ -18,9 +18,8 @@ from app.schemas.auth import (
 from app.services.auth import (
     AuthError,
     authenticate_user,
+    logout_session,
     register_user,
-    revoke_all_refresh_tokens,
-    revoke_refresh_token,
     rotate_refresh_token,
 )
 from app.services.rate_limit import (
@@ -97,14 +96,13 @@ def logout(
     db: Session = Depends(get_db),
     credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
 ) -> None:
-    if payload.refresh_token:
-        revoke_refresh_token(db, payload.refresh_token)
+    user_id = None
     if credentials is not None:
         try:
-            user = get_current_user(credentials, db)
+            user_id = get_current_user(credentials, db).id
         except HTTPException:
-            return
-        revoke_all_refresh_tokens(db, user.id)
+            user_id = None
+    logout_session(db, refresh_token=payload.refresh_token, user_id=user_id)
 
 
 @router.get("/me", response_model=UserPublic)

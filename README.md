@@ -42,8 +42,10 @@ npm run cap:ios           # open Xcode (macOS)
 ```
 
 - Dev API from Android emulator uses `http://10.0.2.2:8000/api/v1` (`environment.native.ts`).
-- Override on device: `localStorage.setItem('eq_api_base_url', 'http://YOUR_LAN_IP:8000/api/v1')`.
+- Optional LAN override (allowlisted prefixes only): `localStorage.setItem('eq_api_base_url', 'http://192.168.x.x:8000/api/v1')`.
 - Keep the FastAPI server running and allow LAN/cleartext for local native testing.
+- Production builds use `environment.prod.ts` (HTTPS API) and do not prefill demo credentials.
+- Set a strong `SECRET_KEY` whenever `APP_ENV` is not `development`/`test` — the API refuses weak defaults.
 - Native plugins wired: StatusBar, SplashScreen, Keyboard, App back-button, Network → offline sync.
 - Android project is ready (`frontend/android`). iOS project is scaffolded (`frontend/ios`); run `pod install` inside `frontend/ios/App` after selecting full Xcode (`xcode-select -s /Applications/Xcode.app`).
 

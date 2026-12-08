@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { RouterOutlet } from '@angular/router';
+import { IonApp } from '@ionic/angular/standalone';
 
 import { CapacitorInitService } from './core/native/capacitor-init.service';
 import { ThemeService } from './core/theme/theme.service';
@@ -7,10 +8,10 @@ import { ThemeService } from './core/theme/theme.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [IonApp, IonRouterOutlet],
+  imports: [IonApp, RouterOutlet],
   template: `
     <ion-app>
-      <ion-router-outlet />
+      <router-outlet />
     </ion-app>
   `,
   styles: [
@@ -23,6 +24,7 @@ import { ThemeService } from './core/theme/theme.service';
   ],
 })
 export class AppComponent implements OnInit {
+  // Boots theme CSS vars on first paint.
   private readonly theme = inject(ThemeService);
   private readonly native = inject(CapacitorInitService);
 

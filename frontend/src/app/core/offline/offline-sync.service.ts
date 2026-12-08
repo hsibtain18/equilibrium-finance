@@ -1,11 +1,13 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, from, of } from 'rxjs';
+import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
 import { LedgerService } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
 import {
   LocalOfflineDraft,
+  clearAllLocalDrafts,
+  clearLocalDraftsForUser,
   deleteLocalDraft,
   enqueueLocalDraft,
   listLocalDrafts,
@@ -33,8 +35,12 @@ export class OfflineSyncService {
   }
 
   enqueueExpenseDraft(payload: Record<string, unknown>): Observable<LocalOfflineDraft> {
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      return throwError(() => new Error('Sign in before queuing offline drafts'));
+    }
     const payload_json = JSON.stringify({ kind: 'expense', ...payload });
-    return from(enqueueLocalDraft(payload_json)).pipe(
+    return from(enqueueLocalDraft(userId, payload_json)).pipe(
       tap(() => {
         void this.refreshLocalCount();
         if (typeof navigator !== 'undefined' && navigator.onLine && this.auth.getAccessToken()) {
@@ -45,11 +51,27 @@ export class OfflineSyncService {
   }
 
   listLocal(): Observable<LocalOfflineDraft[]> {
-    return from(listLocalDrafts()).pipe(tap((rows) => this.localPending.set(rows.length)));
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      this.localPending.set(0);
+      return of([]);
+    }
+    return from(listLocalDrafts(userId)).pipe(tap((rows) => this.localPending.set(rows.length)));
+  }
+
+  clearOnLogout(): Observable<void> {
+    const userId = this.auth.getUserId();
+    return from(
+      userId ? clearLocalDraftsForUser(userId) : clearAllLocalDrafts(),
+    ).pipe(
+      tap(() => this.localPending.set(0)),
+      catchError(() => of(undefined)),
+      map(() => undefined),
+    );
   }
 
   syncNow(): Observable<{ pushed: number; total: number; local_pushed: number }> {
-    if (!this.auth.getAccessToken()) {
+    if (!this.auth.getAccessToken() || !this.auth.getUserId()) {
       return of({ pushed: 0, total: 0, local_pushed: 0 });
     }
     return from(this.flushLocalDrafts()).pipe(
@@ -60,9 +82,7 @@ export class OfflineSyncService {
             total: res.total + local_pushed,
             local_pushed,
           })),
-          catchError(() =>
-            of({ pushed: local_pushed, total: local_pushed, local_pushed }),
-          ),
+          catchError(() => of({ pushed: local_pushed, total: local_pushed, local_pushed })),
         ),
       ),
       tap((res) => {
@@ -77,7 +97,12 @@ export class OfflineSyncService {
 
   private async refreshLocalCount(): Promise<void> {
     try {
-      const rows = await listLocalDrafts();
+      const userId = this.auth.getUserId();
+      if (!userId) {
+        this.localPending.set(0);
+        return;
+      }
+      const rows = await listLocalDrafts(userId);
       this.localPending.set(rows.length);
     } catch {
       this.localPending.set(0);
@@ -85,10 +110,12 @@ export class OfflineSyncService {
   }
 
   private async flushLocalDrafts(): Promise<number> {
+    const userId = this.auth.getUserId();
+    if (!userId) return 0;
     let pushed = 0;
     let drafts: LocalOfflineDraft[] = [];
     try {
-      drafts = await listLocalDrafts();
+      drafts = await listLocalDrafts(userId);
     } catch {
       return 0;
     }

@@ -2,6 +2,7 @@
 
 export interface LocalOfflineDraft {
   id: string;
+  user_id: string;
   payload_json: string;
   created_at: string;
   status: 'queued' | 'failed';
@@ -9,7 +10,7 @@ export interface LocalOfflineDraft {
 }
 
 const DB_NAME = 'eq-finance-offline';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE = 'drafts';
 
 function openDb(): Promise<IDBDatabase> {
@@ -22,7 +23,14 @@ function openDb(): Promise<IDBDatabase> {
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE)) {
-        db.createObjectStore(STORE, { keyPath: 'id' });
+        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex('by_user', 'user_id', { unique: false });
+      } else {
+        const tx = req.transaction;
+        const store = tx?.objectStore(STORE);
+        if (store && !store.indexNames.contains('by_user')) {
+          store.createIndex('by_user', 'user_id', { unique: false });
+        }
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -38,10 +46,15 @@ function txDone(tx: IDBTransaction): Promise<void> {
   });
 }
 
-export async function enqueueLocalDraft(payload_json: string): Promise<LocalOfflineDraft> {
+export async function enqueueLocalDraft(
+  user_id: string,
+  payload_json: string,
+): Promise<LocalOfflineDraft> {
+  if (!user_id) throw new Error('user_id required for offline drafts');
   JSON.parse(payload_json); // validate
   const draft: LocalOfflineDraft = {
     id: crypto.randomUUID(),
+    user_id,
     payload_json,
     created_at: new Date().toISOString(),
     status: 'queued',
@@ -55,14 +68,25 @@ export async function enqueueLocalDraft(payload_json: string): Promise<LocalOffl
   return draft;
 }
 
-export async function listLocalDrafts(): Promise<LocalOfflineDraft[]> {
+export async function listLocalDrafts(user_id: string): Promise<LocalOfflineDraft[]> {
   const db = await openDb();
   const tx = db.transaction(STORE, 'readonly');
-  const req = tx.objectStore(STORE).getAll();
-  const rows = await new Promise<LocalOfflineDraft[]>((resolve, reject) => {
-    req.onsuccess = () => resolve((req.result as LocalOfflineDraft[]) ?? []);
-    req.onerror = () => reject(req.error ?? new Error('IndexedDB list failed'));
-  });
+  const store = tx.objectStore(STORE);
+  let rows: LocalOfflineDraft[];
+  if (store.indexNames.contains('by_user')) {
+    const req = store.index('by_user').getAll(user_id);
+    rows = await new Promise<LocalOfflineDraft[]>((resolve, reject) => {
+      req.onsuccess = () => resolve((req.result as LocalOfflineDraft[]) ?? []);
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB list failed'));
+    });
+  } else {
+    const req = store.getAll();
+    const all = await new Promise<LocalOfflineDraft[]>((resolve, reject) => {
+      req.onsuccess = () => resolve((req.result as LocalOfflineDraft[]) ?? []);
+      req.onerror = () => reject(req.error ?? new Error('IndexedDB list failed'));
+    });
+    rows = all.filter((r) => r.user_id === user_id);
+  }
   await txDone(tx);
   db.close();
   return rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -72,6 +96,27 @@ export async function deleteLocalDraft(id: string): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE, 'readwrite');
   tx.objectStore(STORE).delete(id);
+  await txDone(tx);
+  db.close();
+}
+
+export async function clearLocalDraftsForUser(user_id: string): Promise<void> {
+  const rows = await listLocalDrafts(user_id);
+  if (!rows.length) return;
+  const db = await openDb();
+  const tx = db.transaction(STORE, 'readwrite');
+  const store = tx.objectStore(STORE);
+  for (const row of rows) {
+    store.delete(row.id);
+  }
+  await txDone(tx);
+  db.close();
+}
+
+export async function clearAllLocalDrafts(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE, 'readwrite');
+  tx.objectStore(STORE).clear();
   await txDone(tx);
   db.close();
 }

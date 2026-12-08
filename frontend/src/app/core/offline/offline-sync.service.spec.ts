@@ -15,7 +15,10 @@ describe('OfflineSyncService', () => {
       providers: [
         OfflineSyncService,
         { provide: LedgerService, useValue: ledger },
-        { provide: AuthService, useValue: { getAccessToken: () => 'tok' } },
+        {
+          provide: AuthService,
+          useValue: { getAccessToken: () => 'tok', getUserId: () => 'user-1' },
+        },
       ],
     });
     service = TestBed.inject(OfflineSyncService);

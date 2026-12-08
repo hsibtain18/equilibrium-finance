@@ -5,9 +5,9 @@ const config: CapacitorConfig = {
   appName: 'Equilibrium',
   webDir: 'dist/frontend/browser',
   server: {
-    // Allow cleartext to local API during native development (Android).
+    // https scheme for the WebView; cleartext only for local/dev API hosts (see Android network_security_config).
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: true, // required for emulator → host loopback; production API must be HTTPS
   },
   plugins: {
     SplashScreen: {
