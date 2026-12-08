@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -41,6 +43,29 @@ def issue_tokens(db: Session, user: User) -> TokenResponse:
         access_token=create_access_token(subject=user.id),
         refresh_token=refresh_plain,
     )
+
+
+def rotate_refresh_token(db: Session, refresh_token: str) -> TokenResponse:
+    token_hash = hash_refresh_token(refresh_token)
+    row = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    now = datetime.now(UTC)
+    if row is None or row.revoked_at is not None:
+        raise AuthError("Invalid refresh token", status_code=401)
+    expires = row.expires_at
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=UTC)
+    if expires <= now:
+        row.revoked_at = now
+        db.commit()
+        raise AuthError("Refresh token expired", status_code=401)
+
+    user = db.get(User, row.user_id)
+    if user is None or not user.is_active:
+        raise AuthError("Account is disabled", status_code=403)
+
+    row.revoked_at = now
+    db.flush()
+    return issue_tokens(db, user)
 
 
 def register_user(

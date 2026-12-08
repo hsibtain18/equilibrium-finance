@@ -53,6 +53,23 @@ describe('AuthService', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');
   });
 
+  it('refreshes session tokens', () => {
+    localStorage.setItem('eq_refresh_token', 'old-refresh');
+    service.refreshSession().subscribe((tokens) => {
+      expect(tokens.access_token).toBe('new-access');
+      expect(service.getAccessToken()).toBe('new-access');
+      expect(localStorage.getItem('eq_refresh_token')).toBe('new-refresh');
+    });
+    const req = http.expectOne(`${API_BASE_URL}/auth/refresh`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ refresh_token: 'old-refresh' });
+    req.flush({
+      access_token: 'new-access',
+      refresh_token: 'new-refresh',
+      token_type: 'bearer',
+    });
+  });
+
   it('loads social providers and posts social login', () => {
     service.listSocialProviders().subscribe((rows) => {
       expect(rows.length).toBe(1);

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, shareReplay, tap, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
 import { RegisterResponse, SocialProviderPublic, TokenResponse, UserPublic } from './auth.models';
@@ -16,6 +16,7 @@ export class AuthService {
 
   private readonly accessToken = signal<string | null>(localStorage.getItem(ACCESS_KEY));
   private readonly userSignal = signal<UserPublic | null>(null);
+  private refreshInFlight: Observable<TokenResponse> | null = null;
 
   readonly isAuthenticated = computed(() => !!this.accessToken());
   readonly currentUser = this.userSignal.asReadonly();
@@ -54,6 +55,29 @@ export class AuthService {
       );
   }
 
+  refreshSession(): Observable<TokenResponse> {
+    const refresh = localStorage.getItem(REFRESH_KEY);
+    if (!refresh) {
+      return throwError(() => new Error('No refresh token'));
+    }
+    if (!this.refreshInFlight) {
+      this.refreshInFlight = this.http
+        .post<TokenResponse>(`${API_BASE_URL}/auth/refresh`, { refresh_token: refresh })
+        .pipe(
+          tap((tokens) => this.persistTokens(tokens)),
+          catchError((err) => {
+            this.refreshInFlight = null;
+            return throwError(() => err);
+          }),
+          tap(() => {
+            this.refreshInFlight = null;
+          }),
+          shareReplay(1),
+        );
+    }
+    return this.refreshInFlight;
+  }
+
   loadMe(): Observable<UserPublic> {
     return this.http
       .get<UserPublic>(`${API_BASE_URL}/auth/me`, {
@@ -67,11 +91,16 @@ export class AuthService {
     localStorage.removeItem(REFRESH_KEY);
     this.accessToken.set(null);
     this.userSignal.set(null);
+    this.refreshInFlight = null;
     void this.router.navigateByUrl('/auth/login');
   }
 
   getAccessToken(): string | null {
     return this.accessToken();
+  }
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem(REFRESH_KEY);
   }
 
   private persistTokens(tokens: TokenResponse): void {
