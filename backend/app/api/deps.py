@@ -29,3 +29,18 @@ def get_current_user(
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Invalid or expired token")
     return user
+
+
+def require_ledger_writable(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """Reject create/edit while sample data is active."""
+    from app.services.auth import AuthError
+    from app.services.sample_data import assert_ledger_writable
+
+    try:
+        assert_ledger_writable(db, current_user)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return current_user

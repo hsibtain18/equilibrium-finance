@@ -100,14 +100,14 @@
         {{ summary.recent_transactions.length }} recent txns
       </p>
       <div class="hero-actions">
-        <a routerLink="/expenses/new" class="eq-cta-primary">
+        <button type="button" class="eq-cta-primary" (click)="requestAlteration('/expenses/new')">
           <span class="material-symbols-outlined">add_circle</span>
           Log expense
-        </a>
-        <a routerLink="/transfers/new" class="eq-cta-secondary">
+        </button>
+        <button type="button" class="eq-cta-secondary" (click)="requestAlteration('/transfers/new')">
           <span class="material-symbols-outlined" style="color: var(--eq-secondary)">send</span>
           Transfer
-        </a>
+        </button>
       </div>
     </article>
 
@@ -199,13 +199,13 @@
   @if (showClearPrompt()) {
     <div class="overlay" role="dialog" aria-modal="true">
       <article class="tutorial eq-card">
-        <h3>Clear sample data?</h3>
+        <h3>Clear sample data first</h3>
         <p>
-          You just added a real transaction. Please clear sample data — this is just sample data
-          meant for exploring the app.
+          Sample data is view-only. Clear it first, then you can add or edit transactions and
+          other ledger items.
         </p>
         <div class="tutorial-actions">
-          <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">Keep for now</button>
+          <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">Cancel</button>
           <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="clearSample()">
             Clear sample data
           </button>

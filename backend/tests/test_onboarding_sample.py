@@ -36,9 +36,9 @@ def test_first_login_empty_then_populate_and_clear_pk_sample() -> None:
     assert len(home.json()["accounts"]) >= 3
     assert any(a["name"] == "HBL Current" for a in home.json()["accounts"])
 
-    # Real expense while sample is active
+    # Mutations are blocked while sample is active
     account_id = home.json()["accounts"][0]["id"]
-    expense = client.post(
+    blocked = client.post(
         "/api/v1/transactions/expenses",
         headers=headers,
         json={
@@ -48,12 +48,33 @@ def test_first_login_empty_then_populate_and_clear_pk_sample() -> None:
             "note": "Real chai",
         },
     )
-    assert expense.status_code == 201, expense.text
-    assert client.get("/api/v1/onboarding/status", headers=headers).json()["show_sample_clear_prompt"] is True
+    assert blocked.status_code == 409, blocked.text
+    assert "Clear sample data first" in blocked.json()["detail"]
 
     cleared = client.post("/api/v1/onboarding/sample-data/clear", headers=headers)
     assert cleared.status_code == 200
     assert cleared.json()["sample_data_active"] is False
+
+    # After clear, adding works (may need an account again)
+    recreate = client.post(
+        "/api/v1/onboarding/sample-data/populate",
+        headers=headers,
+        json={"country_code": "PK"},
+    )
+    assert recreate.status_code == 200
+    client.post("/api/v1/onboarding/sample-data/clear", headers=headers)
+    account = create_account(headers, name="Real Cash")
+    expense = client.post(
+        "/api/v1/transactions/expenses",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "amount": "100.00",
+            "occurred_on": date.today().isoformat(),
+            "note": "Real chai",
+        },
+    )
+    assert expense.status_code == 201, expense.text
 
 
 def test_reset_first_login_wipes_ledger() -> None:

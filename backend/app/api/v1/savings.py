@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import SavingsContribute, SavingsCreate, SavingsPublic
@@ -25,7 +25,7 @@ def get_savings(
 def post_savings(
     payload: SavingsCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> SavingsPublic:
     goal = create_savings(db, current_user.id, payload)
     items = list_savings(db, current_user.id)
@@ -40,7 +40,7 @@ def post_contribute(
     goal_id: UUID,
     payload: SavingsContribute,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> SavingsPublic:
     try:
         goal = contribute_savings(db, current_user.id, goal_id, payload)

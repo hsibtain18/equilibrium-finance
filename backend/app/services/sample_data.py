@@ -24,6 +24,18 @@ from app.services.gaps import get_or_create_settings
 
 SUPPORTED_SAMPLE_COUNTRIES = {"PK"}
 
+SAMPLE_LOCK_MESSAGE = (
+    "Clear sample data first, then you can add or edit. "
+    "Sample data is for exploring only."
+)
+
+
+def assert_ledger_writable(db: Session, user: User) -> None:
+    """Block mutations while Pakistan (or other) sample pack is active."""
+    settings = get_or_create_settings(db, user)
+    if settings.sample_data_active:
+        raise AuthError(SAMPLE_LOCK_MESSAGE, status_code=409)
+
 
 def onboarding_status(db: Session, user: User) -> OnboardingStatus:
     settings = get_or_create_settings(db, user)

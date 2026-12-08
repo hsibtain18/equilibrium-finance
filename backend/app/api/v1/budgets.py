@@ -3,7 +3,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import BudgetCreate, BudgetPublic
@@ -28,7 +28,7 @@ def get_budgets(
 def post_budget(
     payload: BudgetCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> BudgetPublic:
     try:
         budget = create_budget(db, current_user.id, payload)

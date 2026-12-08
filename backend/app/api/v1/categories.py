@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ledger import CategoryCreate, CategoryPublic
@@ -27,7 +27,7 @@ def get_categories(
 def post_category(
     payload: CategoryCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> CategoryPublic:
     try:
         category = create_category(db, current_user.id, payload)

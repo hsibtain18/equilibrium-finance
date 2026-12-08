@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ledger import TransactionPublic
@@ -17,7 +17,7 @@ router = APIRouter(prefix="/transfers", tags=["transfers"])
 def post_transfer(
     payload: TransferCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> TransactionPublic:
     try:
         txn = create_transfer(db, current_user.id, payload)

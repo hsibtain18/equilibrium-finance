@@ -43,6 +43,19 @@ export class ExpenseCreateComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
+        }
+        this.loadFormData();
+      },
+      error: () => this.loadFormData(),
+    });
+  }
+
+  private loadFormData(): void {
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
@@ -164,35 +177,15 @@ export class ExpenseCreateComponent implements OnInit {
       .subscribe({
         next: (txn) => {
           const file = this.receiptFile();
-          const goHome = () => {
-            this.ledger.getOnboardingStatus().subscribe({
-              next: (ob) => {
-                this.submitting.set(false);
-                void this.router.navigateByUrl(ob.sample_data_active ? '/home?clearSample=1' : '/home');
-              },
-              error: () => {
-                this.submitting.set(false);
-                void this.router.navigateByUrl('/home');
-              },
-            });
-          };
           if (!file) {
-            goHome();
+            this.submitting.set(false);
+            void this.router.navigateByUrl('/home');
             return;
           }
           this.ledger.uploadReceipt(txn.id, file).subscribe({
             next: () => {
-              this.ledger.getOnboardingStatus().subscribe({
-                next: (ob) => {
-                  this.submitting.set(false);
-                  const q = ob.sample_data_active ? '?clearSample=1' : '';
-                  void this.router.navigateByUrl(ob.sample_data_active ? `/home${q}` : `/transactions/${txn.id}`);
-                },
-                error: () => {
-                  this.submitting.set(false);
-                  void this.router.navigateByUrl(`/transactions/${txn.id}`);
-                },
-              });
+              this.submitting.set(false);
+              void this.router.navigateByUrl(`/transactions/${txn.id}`);
             },
             error: (err) => {
               this.submitting.set(false);
@@ -202,7 +195,12 @@ export class ExpenseCreateComponent implements OnInit {
         },
         error: (err) => {
           this.submitting.set(false);
-          this.error.set(err?.error?.detail ?? 'Could not save expense.');
+          const detail = err?.error?.detail ?? 'Could not save expense.';
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
+          this.error.set(detail);
         },
       });
   }

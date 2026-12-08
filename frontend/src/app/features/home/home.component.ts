@@ -104,7 +104,9 @@ export class HomeComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.route.snapshot.queryParamMap.get('clearSample') === '1') {
+    const lock = this.route.snapshot.queryParamMap.get('sampleLock');
+    const clear = this.route.snapshot.queryParamMap.get('clearSample');
+    if (lock === '1' || clear === '1') {
       this.showClearPrompt.set(true);
       void this.router.navigate([], { queryParams: {}, replaceUrl: true });
     }
@@ -214,6 +216,14 @@ export class HomeComponent implements OnInit {
 
   dismissClearPrompt(): void {
     this.showClearPrompt.set(false);
+  }
+
+  requestAlteration(path: string): void {
+    if (this.onboarding()?.sample_data_active) {
+      this.showClearPrompt.set(true);
+      return;
+    }
+    void this.router.navigateByUrl(path);
   }
 
   toggleHide(): void {

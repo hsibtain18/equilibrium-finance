@@ -30,15 +30,26 @@ export class TransferCreateComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.ledger.listAccounts().subscribe({
-      next: (accounts) => {
-        this.accounts.set(accounts);
-        if (accounts.length >= 2) {
-          this.form.patchValue({
-            from_account_id: accounts[0].id,
-            to_account_id: accounts[1].id,
-          });
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+          return;
         }
+        this.ledger.listAccounts().subscribe({
+          next: (accounts) => {
+            this.accounts.set(accounts);
+            if (accounts.length >= 2) {
+              this.form.patchValue({
+                from_account_id: accounts[0].id,
+                to_account_id: accounts[1].id,
+              });
+            }
+          },
+        });
+      },
+      error: () => {
+        this.ledger.listAccounts().subscribe({ next: (a) => this.accounts.set(a) });
       },
     });
   }
@@ -61,21 +72,15 @@ export class TransferCreateComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.ledger.getOnboardingStatus().subscribe({
-            next: (ob) => {
-              this.submitting.set(false);
-              void this.router.navigateByUrl(
-                ob.sample_data_active ? '/home?clearSample=1' : '/accounts',
-              );
-            },
-            error: () => {
-              this.submitting.set(false);
-              void this.router.navigateByUrl('/accounts');
-            },
-          });
+          this.submitting.set(false);
+          void this.router.navigateByUrl('/accounts');
         },
         error: (err) => {
           this.submitting.set(false);
+          if (err?.status === 409) {
+            void this.router.navigateByUrl('/home?sampleLock=1');
+            return;
+          }
           this.error.set(err?.error?.detail ?? 'Could not transfer.');
         },
       });
