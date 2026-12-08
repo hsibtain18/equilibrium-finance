@@ -65,6 +65,18 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/social-providers \
 
 Disable with `PATCH /api/v1/auth/social-providers/google` and `{ "enabled": false }`.
 
+## AI text → transaction (feasibility)
+
+**Verdict: feasible as a thin v1**, not a full AI product yet.
+
+Recommended shape later:
+1. Client sends a short free-text line (`"Nayatel 3500 yesterday"` / `"Careem lunch 850 split with Ali"`).
+2. Backend calls a small LLM (or a constrained parser) with a **JSON schema** matching `TransactionCreate` / expense+split fields (amount, date, merchant, account hint, category hint, optional people).
+3. API returns a **draft proposal** the user confirms; only then call the existing create-expense / split endpoints.
+4. Guardrails: no auto-post without confirm, hard amount/date validation, sample-data write lock still applies, keep prompts + logs out of PII-heavy paths, rate-limit the parse endpoint.
+
+Not needed for v1 locked gaps: streaming chat UI, receipt OCR, multi-turn agent, or embedding search. Ionic / Capacitor and real web-push stay after local offline queue.
+
 ## Remote
 
 ```text
