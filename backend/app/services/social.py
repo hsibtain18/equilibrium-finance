@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.social import SocialAccount, SocialProvider
+from app.models.user import User
+from app.schemas.auth import TokenResponse
+from app.schemas.social import (
+    SocialProviderAdmin,
+    SocialProviderPatch,
+    SocialProviderPublic,
+    SocialProviderUpsert,
+)
+from app.services.auth import AuthError, issue_tokens, normalize_email
+
+
+def _admin_view(row: SocialProvider) -> SocialProviderAdmin:
+    return SocialProviderAdmin(
+        id=row.id,
+        provider_key=row.provider_key,
+        display_name=row.display_name,
+        client_id=row.client_id,
+        has_secret=bool(row.client_secret),
+        icon=row.icon,
+        enabled=row.enabled,
+        sort_order=row.sort_order,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+def list_public_providers(db: Session) -> list[SocialProviderPublic]:
+    rows = db.scalars(
+        select(SocialProvider)
+        .where(SocialProvider.enabled.is_(True))
+        .order_by(SocialProvider.sort_order.asc(), SocialProvider.display_name.asc())
+    ).all()
+    return [
+        SocialProviderPublic(
+            provider_key=r.provider_key,
+            display_name=r.display_name,
+            client_id=r.client_id,
+            icon=r.icon,
+            sort_order=r.sort_order,
+        )
+        for r in rows
+    ]
+
+
+def list_admin_providers(db: Session) -> list[SocialProviderAdmin]:
+    rows = db.scalars(
+        select(SocialProvider).order_by(SocialProvider.sort_order.asc(), SocialProvider.display_name.asc())
+    ).all()
+    return [_admin_view(r) for r in rows]
+
+
+def upsert_provider(db: Session, payload: SocialProviderUpsert) -> SocialProviderAdmin:
+    key = payload.provider_key.strip().lower()
+    row = db.scalar(select(SocialProvider).where(SocialProvider.provider_key == key))
+    if row is None:
+        row = SocialProvider(
+            provider_key=key,
+            display_name=payload.display_name.strip(),
+            client_id=payload.client_id.strip(),
+            client_secret=payload.client_secret.strip() if payload.client_secret else None,
+            icon=(payload.icon or key).strip(),
+            enabled=payload.enabled,
+            sort_order=payload.sort_order,
+        )
+        db.add(row)
+    else:
+        row.display_name = payload.display_name.strip()
+        row.client_id = payload.client_id.strip()
+        if payload.client_secret is not None:
+            row.client_secret = payload.client_secret.strip() or None
+        row.icon = (payload.icon or key).strip()
+        row.enabled = payload.enabled
+        row.sort_order = payload.sort_order
+    db.commit()
+    db.refresh(row)
+    return _admin_view(row)
+
+
+def patch_provider(db: Session, provider_key: str, payload: SocialProviderPatch) -> SocialProviderAdmin:
+    key = provider_key.strip().lower()
+    row = db.scalar(select(SocialProvider).where(SocialProvider.provider_key == key))
+    if row is None:
+        raise AuthError("Social provider not found", status_code=404)
+    if payload.display_name is not None:
+        row.display_name = payload.display_name.strip()
+    if payload.client_id is not None:
+        row.client_id = payload.client_id.strip()
+    if payload.client_secret is not None:
+        row.client_secret = payload.client_secret.strip() or None
+    if payload.icon is not None:
+        row.icon = payload.icon.strip()
+    if payload.enabled is not None:
+        row.enabled = payload.enabled
+    if payload.sort_order is not None:
+        row.sort_order = payload.sort_order
+    db.commit()
+    db.refresh(row)
+    return _admin_view(row)
+
+
+def get_enabled_provider(db: Session, provider_key: str) -> SocialProvider:
+    key = provider_key.strip().lower()
+    row = db.scalar(
+        select(SocialProvider).where(
+            SocialProvider.provider_key == key, SocialProvider.enabled.is_(True)
+        )
+    )
+    if row is None:
+        raise AuthError("Social provider is not enabled", status_code=404)
+    return row
+
+
+def _verify_google_id_token(id_token: str, client_id: str) -> dict:
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token as google_id_token
+    except ImportError as exc:  # pragma: no cover
+        raise AuthError("Google auth library missing on server", status_code=500) from exc
+
+    try:
+        info = google_id_token.verify_oauth2_token(
+            id_token,
+            google_requests.Request(),
+            audience=client_id,
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise AuthError("Invalid Google ID token", status_code=401) from exc
+
+    if info.get("iss") not in {"accounts.google.com", "https://accounts.google.com"}:
+        raise AuthError("Invalid Google token issuer", status_code=401)
+    if not info.get("email"):
+        raise AuthError("Google account email is required", status_code=400)
+    if not info.get("email_verified", False):
+        raise AuthError("Google email is not verified", status_code=400)
+    if not info.get("sub"):
+        raise AuthError("Google subject missing", status_code=400)
+    return info
+
+
+def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, TokenResponse]:
+    key = provider.strip().lower()
+    cfg = get_enabled_provider(db, key)
+
+    if key == "google":
+        claims = _verify_google_id_token(id_token, cfg.client_id)
+    else:
+        raise AuthError(f"Provider '{key}' login is not implemented yet", status_code=501)
+
+    subject = str(claims["sub"])
+    email = normalize_email(str(claims["email"]))
+    full_name = (claims.get("name") or "").strip() or None
+
+    link = db.scalar(
+        select(SocialAccount).where(
+            SocialAccount.provider_key == key, SocialAccount.provider_subject == subject
+        )
+    )
+    if link is not None:
+        user = db.scalar(select(User).where(User.id == link.user_id))
+        if user is None or not user.is_active:
+            raise AuthError("Account is disabled", status_code=403)
+        return user, issue_tokens(db, user)
+
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, password_hash=None, full_name=full_name)
+        db.add(user)
+        db.flush()
+    else:
+        if not user.is_active:
+            raise AuthError("Account is disabled", status_code=403)
+        existing_for_user = db.scalar(
+            select(SocialAccount).where(
+                SocialAccount.user_id == user.id, SocialAccount.provider_key == key
+            )
+        )
+        if existing_for_user is not None:
+            if existing_for_user.provider_subject != subject:
+                raise AuthError(
+                    "This email is already linked to a different social account",
+                    status_code=409,
+                )
+        elif user.password_hash:
+            # Never silently link Google to a password account — that lets an
+            # unverified email squatter keep password access after the real owner
+            # signs in with Google.
+            raise AuthError(
+                "An account with this email already exists. Sign in with email and password.",
+                status_code=409,
+            )
+
+    existing_for_user = db.scalar(
+        select(SocialAccount).where(
+            SocialAccount.user_id == user.id, SocialAccount.provider_key == key
+        )
+    )
+    if existing_for_user is None:
+        db.add(
+            SocialAccount(
+                user_id=user.id,
+                provider_key=key,
+                provider_subject=subject,
+                email=email,
+            )
+        )
+        db.flush()
+
+    tokens = issue_tokens(db, user)
+    db.refresh(user)
+    return user, tokens

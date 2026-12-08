@@ -54,6 +54,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'expenses/ai',
+        loadComponent: () =>
+          import('./features/transactions/ai-expense/ai-expense.component').then(
+            (m) => m.AiExpenseComponent,
+          ),
+      },
+      {
         path: 'transactions',
         loadComponent: () =>
           import('./features/transactions/transactions-list/transactions-list.component').then(
@@ -102,6 +109,11 @@ export const routes: Routes = [
         path: 'budgets',
         loadComponent: () =>
           import('./features/budgets/budgets.component').then((m) => m.BudgetsComponent),
+      },
+      {
+        path: 'recurring',
+        loadComponent: () =>
+          import('./features/recurring/recurring.component').then((m) => m.RecurringComponent),
       },
       {
         path: 'settings',

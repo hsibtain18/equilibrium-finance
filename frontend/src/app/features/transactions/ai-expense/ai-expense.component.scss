@@ -1,0 +1,145 @@
+.page {
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 0.85rem var(--eq-margin) 6rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+}
+
+h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+}
+
+.icon-btn,
+.spacer {
+  width: 44px;
+  height: 44px;
+}
+
+.icon-btn {
+  border: 0;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--eq-on-surface);
+  background: var(--eq-surface-container);
+  text-decoration: none;
+}
+
+.type-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: var(--eq-surface-container);
+
+  button,
+  a {
+    min-height: 36px;
+    border: 0;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--eq-on-surface-variant);
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .active {
+    background: var(--eq-surface-container-lowest);
+    color: var(--eq-on-surface);
+    box-shadow: var(--eq-shadow-card);
+  }
+}
+
+.status {
+  margin: 0;
+  font-size: 13px;
+  color: var(--eq-on-surface-variant);
+}
+
+.status.ok {
+  color: var(--eq-secondary, #2f6f4e);
+}
+
+.status.warn {
+  color: #9a6700;
+}
+
+.error {
+  margin: 0;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.stack {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.amount-card,
+.field-card,
+.meta {
+  padding: 1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.amount-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+
+  input {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    font-size: 2rem;
+    font-weight: 700;
+    width: 100%;
+  }
+
+  .pkr {
+    color: var(--eq-on-surface-variant);
+    font-size: 13px;
+  }
+}
+
+.field-card input,
+.field-card select,
+.field-card textarea {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--eq-on-surface-variant);
+}
+
+.meta p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 0.6rem;
+}

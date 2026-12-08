@@ -1,12 +1,31 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { BudgetPublic, HomeSummary, SavingsPublic } from '../../core/api/ledger.models';
+import { BudgetPublic, HomeSummary, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
+
+const TUTORIAL_STEPS = [
+  {
+    title: 'Welcome to Equilibrium',
+    body: 'Track personal spending, shared trips, and IOUs in one PKR ledger built for Pakistan first.',
+  },
+  {
+    title: 'Accounts & expenses',
+    body: 'Add HBL, JazzCash, cash, or credit — then log expenses, income, and transfers between your own accounts.',
+  },
+  {
+    title: 'Friends, trips & budgets',
+    body: 'Split with friends, settle IOUs, run a Murree-style trip ledger, and keep monthly budgets on track.',
+  },
+  {
+    title: 'Try sample data',
+    body: 'Start empty, or populate Pakistan sample data to explore. Clear it anytime before you keep real transactions.',
+  },
+];
 
 @Component({
   selector: 'app-home',
@@ -18,15 +37,23 @@ import { ThemeService } from '../../core/theme/theme.service';
 export class HomeComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly ledger = inject(LedgerService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   readonly theme = inject(ThemeService);
 
   readonly user = signal<UserPublic | null>(null);
   readonly summary = signal<HomeSummary | null>(null);
   readonly budgets = signal<BudgetPublic[]>([]);
   readonly savings = signal<SavingsPublic[]>([]);
+  readonly onboarding = signal<OnboardingStatus | null>(null);
   readonly loading = signal(true);
+  readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly hideBalances = signal(false);
+  readonly tutorialStep = signal(0);
+  readonly showClearPrompt = signal(false);
+
+  readonly tutorialSteps = TUTORIAL_STEPS;
 
   readonly greeting = computed(() => {
     const hour = new Date().getHours();
@@ -61,7 +88,29 @@ export class HomeComponent implements OnInit {
 
   readonly topGoal = computed(() => this.savings()[0] ?? null);
 
+  readonly showTutorial = computed(() => {
+    const ob = this.onboarding();
+    return !!ob && !ob.tutorial_completed;
+  });
+
+  readonly showEmpty = computed(() => {
+    const ob = this.onboarding();
+    return !!ob && ob.tutorial_completed && ob.is_empty && !ob.sample_data_active;
+  });
+
+  readonly showDashboard = computed(() => {
+    const ob = this.onboarding();
+    return !!ob && ob.tutorial_completed && !ob.is_empty;
+  });
+
   ngOnInit(): void {
+    const lock = this.route.snapshot.queryParamMap.get('sampleLock');
+    const clear = this.route.snapshot.queryParamMap.get('clearSample');
+    if (lock === '1' || clear === '1') {
+      this.showClearPrompt.set(true);
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
+
     this.auth.loadMe().subscribe({
       next: (user) => {
         this.user.set(user);
@@ -69,18 +118,7 @@ export class HomeComponent implements OnInit {
           next: (s) => this.hideBalances.set(s.hide_balances),
           error: () => undefined,
         });
-        this.ledger.getHomeSummary().subscribe({
-          next: (summary) => {
-            this.summary.set(summary);
-            this.loading.set(false);
-          },
-          error: () => {
-            this.error.set('Could not load ledger summary.');
-            this.loading.set(false);
-          },
-        });
-        this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
-        this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
+        this.reload();
       },
       error: () => {
         this.error.set('Session expired. Please sign in again.');
@@ -88,6 +126,121 @@ export class HomeComponent implements OnInit {
         this.auth.logout();
       },
     });
+  }
+
+  reload(): void {
+    this.loading.set(true);
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        this.onboarding.set(ob);
+        if (ob.is_empty) {
+          this.summary.set(null);
+          this.budgets.set([]);
+          this.savings.set([]);
+          this.loading.set(false);
+          return;
+        }
+        const loadDashboard = () => {
+          this.ledger.getHomeSummary().subscribe({
+            next: (summary) => {
+              this.summary.set(summary);
+              this.loading.set(false);
+            },
+            error: () => {
+              this.error.set('Could not load ledger summary.');
+              this.loading.set(false);
+            },
+          });
+          this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
+          this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
+        };
+        // Don't block the dashboard on recurring catch-up (can be slow on Neon).
+        loadDashboard();
+        if (!ob.sample_data_active) {
+          this.ledger.runDueRecurring().subscribe({
+            next: (res) => {
+              if (res.created > 0) {
+                this.ledger.getHomeSummary().subscribe({
+                  next: (summary) => this.summary.set(summary),
+                  error: () => undefined,
+                });
+              }
+            },
+            error: () => undefined,
+          });
+        }
+      },
+      error: () => {
+        this.error.set('Could not load onboarding status.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  nextTutorial(): void {
+    if (this.tutorialStep() < this.tutorialSteps.length - 1) {
+      this.tutorialStep.update((s) => s + 1);
+      return;
+    }
+    this.finishTutorial();
+  }
+
+  finishTutorial(): void {
+    this.busy.set(true);
+    this.ledger.completeTutorial().subscribe({
+      next: (ob) => {
+        this.onboarding.set(ob);
+        this.busy.set(false);
+      },
+      error: () => {
+        this.busy.set(false);
+        this.error.set('Could not save tutorial progress.');
+      },
+    });
+  }
+
+  populateSample(): void {
+    this.busy.set(true);
+    this.error.set(null);
+    this.ledger.populateSampleData('PK').subscribe({
+      next: (ob) => {
+        this.onboarding.set(ob);
+        this.busy.set(false);
+        this.reload();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.error.set(err?.error?.detail ?? 'Could not populate sample data.');
+      },
+    });
+  }
+
+  clearSample(): void {
+    this.busy.set(true);
+    this.ledger.clearSampleData().subscribe({
+      next: (ob) => {
+        this.onboarding.set(ob);
+        this.showClearPrompt.set(false);
+        this.busy.set(false);
+        this.reload();
+      },
+      error: () => {
+        this.busy.set(false);
+        this.error.set('Could not clear sample data.');
+      },
+    });
+  }
+
+  dismissClearPrompt(): void {
+    this.showClearPrompt.set(false);
+  }
+
+  requestAlteration(path: string): void {
+    if (this.onboarding()?.sample_data_active) {
+      this.showClearPrompt.set(true);
+      return;
+    }
+    void this.router.navigateByUrl(path);
   }
 
   toggleHide(): void {

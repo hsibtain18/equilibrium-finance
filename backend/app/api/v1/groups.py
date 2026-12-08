@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import GroupCreate, GroupDetailPublic, GroupPublic, GroupSettle
@@ -26,7 +26,7 @@ def get_groups(
 def post_group(
     payload: GroupCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> GroupPublic:
     try:
         group = create_group(db, current_user.id, payload)
@@ -56,7 +56,7 @@ def post_group_settle(
     group_id: UUID,
     payload: GroupSettle,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_ledger_writable),
 ) -> GroupDetailPublic:
     try:
         return settle_group(db, current_user.id, group_id, payload.note)

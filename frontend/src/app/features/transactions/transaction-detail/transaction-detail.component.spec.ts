@@ -16,7 +16,19 @@ describe('TransactionDetailComponent', () => {
       'updateTransaction',
       'uploadReceipt',
       'receiptAbsoluteUrl',
+      'getOnboardingStatus',
     ]);
+    ledger.getOnboardingStatus.and.returnValue(
+      of({
+        tutorial_completed: true,
+        sample_data_active: false,
+        sample_country_code: null,
+        has_accounts: true,
+        has_transactions: true,
+        is_empty: false,
+        show_sample_clear_prompt: false,
+      }),
+    );
     ledger.getTransaction.and.returnValue(
       of({
         id: 't1',

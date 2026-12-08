@@ -1,0 +1,120 @@
+<section class="page">
+  <header class="topbar">
+    <a routerLink="/home" class="icon-btn" aria-label="Back">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>AI expense</h1>
+    <span class="spacer"></span>
+  </header>
+
+  <div class="type-pills">
+    <a routerLink="/expenses/new">Expense</a>
+    <button type="button" class="active">AI text</button>
+    <a routerLink="/transfers/new">Transfer</a>
+  </div>
+
+  <p class="status" [class.ok]="aiStatus()?.llm_reachable" [class.warn]="aiStatus() && !aiStatus()?.llm_reachable">
+    {{ statusLabel() }}
+  </p>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (step() === 'compose') {
+    <form class="stack" [formGroup]="compose" (ngSubmit)="parse()">
+      <article class="eq-card field-card">
+        <p class="eq-label">Describe the transaction</p>
+        <textarea
+          formControlName="text"
+          rows="4"
+          placeholder="e.g. Nayatel 3500 yesterday · Careem lunch 850 from JazzCash"
+        ></textarea>
+        <p class="hint">
+          Only transaction or split lines (amount, merchant, who paid). Not general chat.
+          Parsed locally; nothing is saved until you confirm.
+        </p>
+      </article>
+      <button type="submit" class="eq-cta-primary" [disabled]="parsing() || compose.invalid">
+        {{ parsing() ? 'Parsing…' : 'Parse draft' }}
+      </button>
+    </form>
+  } @else {
+    @if (draftMeta(); as meta) {
+      <div class="meta eq-card">
+        <p>
+          Source: <strong>{{ meta.source }}</strong>
+          @if (meta.model) {
+            · {{ meta.model }}
+          }
+          · confidence {{ meta.confidence | number: '1.0-2' }}
+        </p>
+        @for (warning of meta.warnings; track warning) {
+          <p class="hint">{{ warning }}</p>
+        }
+      </div>
+    }
+
+    <form class="stack" [formGroup]="form" (ngSubmit)="confirm()">
+      <article class="eq-card amount-card">
+        <p class="eq-label">Amount</p>
+        <div class="amount-row">
+          <span>Rs</span>
+          <input formControlName="amount" type="number" min="0.01" step="0.01" />
+          <span class="pkr">PKR</span>
+        </div>
+      </article>
+
+      <div class="eq-card field-card">
+        <span class="eq-label">Type</span>
+        <select formControlName="txn_type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+      </div>
+
+      <label class="eq-card field-card">
+        <span class="eq-label">Merchant</span>
+        <input formControlName="merchant" placeholder="Optional" />
+      </label>
+
+      <div class="eq-card field-card">
+        <span class="eq-label">Category</span>
+        <select formControlName="category_id">
+          <option value="">Uncategorized</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }} ({{ category.kind }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="eq-card field-card">
+        <span class="eq-label">Account</span>
+        <select formControlName="account_id">
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ account.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="eq-card field-card">
+        <span class="eq-label">Date</span>
+        <input formControlName="occurred_on" type="date" />
+      </div>
+
+      <label class="eq-card field-card">
+        <span class="eq-label">Note</span>
+        <input formControlName="note" placeholder="Optional" />
+      </label>
+
+      <div class="actions">
+        <button type="button" class="eq-cta-secondary" (click)="backToCompose()" [disabled]="submitting()">
+          Edit text
+        </button>
+        <button type="submit" class="eq-cta-primary" [disabled]="submitting() || form.invalid">
+          {{ submitting() ? 'Saving…' : 'Confirm & save' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

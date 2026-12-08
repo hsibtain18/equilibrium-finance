@@ -35,9 +35,15 @@ h1 {
   gap: 0.65rem;
 }
 
-.block h2 {
+.block h2,
+.block .sub {
   margin: 0;
   font-size: 15px;
+}
+
+.block .sub {
+  font-size: 13px;
+  color: var(--eq-on-surface-variant);
 }
 
 .field {

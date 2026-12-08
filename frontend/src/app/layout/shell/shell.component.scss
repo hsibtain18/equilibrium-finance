@@ -1,70 +1,56 @@
 .shell {
   min-height: 100dvh;
   background: var(--eq-background);
+  display: flex;
+  flex-direction: column;
 }
 
 .content {
-  min-height: 100dvh;
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  flex: 1;
+  min-height: 0;
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
-.bottom-nav {
+.shell-tab-bar {
   position: fixed;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
   width: min(430px, 100%);
-  height: calc(4rem + env(safe-area-inset-bottom));
-  padding: 0 var(--eq-margin) env(safe-area-inset-bottom);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--eq-nav-blur);
+  --background: var(--eq-nav-blur);
+  --border: 0;
   backdrop-filter: blur(18px);
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.28);
+  padding-bottom: env(safe-area-inset-bottom);
+  height: calc(56px + env(safe-area-inset-bottom));
   z-index: 40;
 }
 
-.bottom-nav a {
-  flex: 1;
-  min-width: 44px;
-  min-height: 44px;
-  display: grid;
-  justify-items: center;
-  gap: 0.15rem;
-  color: var(--eq-on-surface-variant);
-  font-size: 11px;
-  font-weight: 500;
+ion-tab-button {
+  --color: var(--eq-on-surface-variant);
+  --color-selected: var(--eq-secondary);
 }
 
-.bottom-nav a .material-symbols-outlined {
-  font-size: 22px;
+ion-tab-button.tab-selected {
+  --color: var(--eq-secondary);
 }
 
-.bottom-nav a.active {
-  color: var(--eq-secondary);
+.fab-spacer {
+  pointer-events: none;
+  opacity: 0;
 }
 
-.fab-slot {
-  width: 3.5rem;
-  display: grid;
-  place-items: center;
-  margin-top: -1.25rem;
+.shell-fab {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: 50;
 }
 
-.fab {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 999px;
-  background: var(--eq-primary-container);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  box-shadow: var(--eq-shadow-fab);
-  flex: none !important;
-}
-
-.fab .material-symbols-outlined {
-  font-size: 26px;
-  color: #fff;
+.shell-fab ion-fab-button {
+  --background: var(--eq-primary-container);
+  --color: #fff;
+  --box-shadow: var(--eq-shadow-fab);
 }

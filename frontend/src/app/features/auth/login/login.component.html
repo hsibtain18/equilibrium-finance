@@ -64,17 +64,16 @@
     }
 
     <button class="cta" type="submit" [disabled]="submitting()">
-      <span>{{ submitting() ? 'Signing in…' : 'Sign In' }}</span>
+      <span>{{ submitting() ? 'Signing in… (can take a few seconds)' : 'Sign In' }}</span>
       <span class="material-symbols-outlined">arrow_forward</span>
     </button>
   </form>
 
-  <div class="divider"><span>or continue with</span></div>
-
-  <div class="socials">
-    <button type="button" class="social" disabled>Apple</button>
-    <button type="button" class="social" disabled>Google</button>
-  </div>
+  <app-social-buttons
+    [busy]="submitting()"
+    (signedIn)="onSocialSignedIn()"
+    (errorChange)="error.set($event)"
+  />
 
   <p class="switch">
     New here?

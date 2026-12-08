@@ -1,0 +1,127 @@
+import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
+import { LedgerService } from '../../core/api/ledger.service';
+
+@Component({
+  selector: 'app-recurring',
+  standalone: true,
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, TitleCasePipe],
+  templateUrl: './recurring.component.html',
+  styleUrl: './recurring.component.scss',
+})
+export class RecurringComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly ledger = inject(LedgerService);
+  private readonly router = inject(Router);
+
+  readonly rules = signal<RecurringPublic[]>([]);
+  readonly accounts = signal<AccountPublic[]>([]);
+  readonly categories = signal<CategoryPublic[]>([]);
+  readonly error = signal<string | null>(null);
+  readonly notice = signal<string | null>(null);
+  readonly busy = signal(false);
+
+  readonly form = this.fb.nonNullable.group({
+    account_id: ['', Validators.required],
+    category_id: [''],
+    txn_type: ['expense' as 'expense' | 'income', Validators.required],
+    amount: [1000, [Validators.required, Validators.min(1)]],
+    merchant: [''],
+    note: [''],
+    frequency: ['monthly' as 'daily' | 'weekly' | 'monthly' | 'yearly', Validators.required],
+    interval: [1, [Validators.required, Validators.min(1), Validators.max(24)]],
+    start_on: [new Date().toISOString().slice(0, 10), Validators.required],
+  });
+
+  ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => {
+        if (ob.sample_data_active) {
+          void this.router.navigateByUrl('/home?sampleLock=1');
+        }
+      },
+    });
+    this.ledger.listAccounts().subscribe((a) => {
+      this.accounts.set(a);
+      if (a.length) this.form.patchValue({ account_id: a[0].id });
+    });
+    this.ledger.listCategories('expense').subscribe((c) => this.categories.set(c));
+    this.reload();
+  }
+
+  reload(): void {
+    this.ledger.listRecurring().subscribe({
+      next: (rows) => this.rules.set(rows),
+      error: () => this.error.set('Could not load recurring rules.'),
+    });
+  }
+
+  save(): void {
+    if (this.form.invalid) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const v = this.form.getRawValue();
+    this.ledger
+      .createRecurring({
+        account_id: v.account_id,
+        category_id: v.category_id || null,
+        txn_type: v.txn_type,
+        amount: v.amount,
+        merchant: v.merchant || null,
+        note: v.note || null,
+        frequency: v.frequency,
+        interval: v.interval,
+        start_on: v.start_on,
+      })
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.form.patchValue({ merchant: '', note: '', amount: 1000 });
+          this.reload();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.error.set(err?.error?.detail ?? 'Could not create recurring rule.');
+        },
+      });
+  }
+
+  toggleActive(rule: RecurringPublic): void {
+    this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.error.set(err?.error?.detail ?? 'Update failed'),
+    });
+  }
+
+  remove(rule: RecurringPublic): void {
+    if (!confirm(`Delete recurring “${rule.merchant || rule.note || rule.frequency}”?`)) return;
+    this.ledger.deleteRecurring(rule.id).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.error.set(err?.error?.detail ?? 'Delete failed'),
+    });
+  }
+
+  runDue(): void {
+    this.busy.set(true);
+    this.notice.set(null);
+    this.ledger.runDueRecurring().subscribe({
+      next: (res) => {
+        this.busy.set(false);
+        this.notice.set(
+          res.created
+            ? `Posted ${res.created} due transaction${res.created === 1 ? '' : 's'}.`
+            : 'Nothing due right now.',
+        );
+        this.reload();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.error.set(err?.error?.detail ?? 'Run due failed');
+      },
+    });
+  }
+}

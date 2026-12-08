@@ -21,6 +21,9 @@ class UserSettings(Base):
     display_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
     city: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    tutorial_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    sample_data_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    sample_country_code: Mapped[str | None] = mapped_column(String(2), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
