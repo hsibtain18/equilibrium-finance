@@ -19,6 +19,7 @@ describe('HomeComponent', () => {
           provide: AuthService,
           useValue: {
             loadMe: () => of({ id: 'u1', email: 'demo@example.com', full_name: 'Demo User' }),
+            logout: () => undefined,
           },
         },
         {
@@ -56,6 +57,26 @@ describe('HomeComponent', () => {
                 city: null,
                 email: 'demo@example.com',
               }),
+            getOnboardingStatus: () =>
+              of({
+                tutorial_completed: false,
+                sample_data_active: false,
+                sample_country_code: null,
+                has_accounts: false,
+                has_transactions: false,
+                is_empty: true,
+                show_sample_clear_prompt: false,
+              }),
+            completeTutorial: () =>
+              of({
+                tutorial_completed: true,
+                sample_data_active: false,
+                sample_country_code: null,
+                has_accounts: false,
+                has_transactions: false,
+                is_empty: true,
+                show_sample_clear_prompt: false,
+              }),
             listBudgets: () => of([]),
             listSavings: () => of([]),
           },
@@ -68,10 +89,9 @@ describe('HomeComponent', () => {
     fixture.detectChanges();
   });
 
-  it('renders spendable amount after load', () => {
+  it('shows first-login tutorial instead of ledger data', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent || '';
-    expect(text).toContain('Good');
-    expect(text).toContain('Demo');
-    expect(text).toContain('Spendable');
+    expect(text).toContain('Welcome to Equilibrium');
+    expect(text).toContain('Tutorial');
   });
 });

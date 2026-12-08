@@ -43,16 +43,61 @@
     <p class="muted">Loading your ledger…</p>
   } @else if (error()) {
     <p class="error">{{ error() }}</p>
-  } @else if (summary()) {
+  }
+
+  @if (showTutorial()) {
+    <div class="overlay" role="dialog" aria-modal="true">
+      <article class="tutorial eq-card">
+        <p class="eq-label">Tutorial {{ tutorialStep() + 1 }} / {{ tutorialSteps.length }}</p>
+        <h3>{{ tutorialSteps[tutorialStep()].title }}</h3>
+        <p>{{ tutorialSteps[tutorialStep()].body }}</p>
+        <div class="tutorial-actions">
+          <button type="button" class="eq-cta-secondary" [disabled]="busy()" (click)="finishTutorial()">
+            Skip
+          </button>
+          <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="nextTutorial()">
+            {{ tutorialStep() === tutorialSteps.length - 1 ? 'Get started' : 'Next' }}
+          </button>
+        </div>
+      </article>
+    </div>
+  }
+
+  @if (showEmpty()) {
+    <article class="empty eq-card">
+      <span class="material-symbols-outlined hero-ico">travel_explore</span>
+      <h3>Your ledger is empty</h3>
+      <p>
+        Start fresh with your own accounts, or populate Pakistan sample data
+        (HBL, JazzCash, Imtiaz, Murree trip) to explore the app.
+      </p>
+      <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="populateSample()">
+        Populate sample data
+      </button>
+      <a routerLink="/accounts/new" class="eq-cta-secondary">Add your first account</a>
+    </article>
+  }
+
+  @if (showDashboard() && onboarding()?.sample_data_active) {
+    <div class="sample-banner">
+      <div>
+        <strong>Pakistan sample data</strong>
+        <p>This is demo content only — clear it when you start tracking real money.</p>
+      </div>
+      <button type="button" class="link" [disabled]="busy()" (click)="clearSample()">Clear sample</button>
+    </div>
+  }
+
+  @if (showDashboard() && summary(); as summary) {
     <article class="hero eq-card">
       <div class="hero-top">
         <p class="eq-label">Spendable today</p>
         <span class="eq-pill safe"><span class="dot"></span> Safe pace</span>
       </div>
-      <p class="spendable">{{ masked(summary()!.spendable_today, summary()!.currency_code) }}</p>
+      <p class="spendable">{{ masked(summary.spendable_today, summary.currency_code) }}</p>
       <p class="hero-sub">
-        Across {{ summary()!.accounts.length }} accounts ·
-        {{ summary()!.recent_transactions.length }} recent txns
+        Across {{ summary.accounts.length }} accounts ·
+        {{ summary.recent_transactions.length }} recent txns
       </p>
       <div class="hero-actions">
         <a routerLink="/expenses/new" class="eq-cta-primary">
@@ -70,12 +115,12 @@
       <div class="block-head">
         <h3 class="eq-label">Linked balances</h3>
         <a routerLink="/accounts" class="see-all">
-          See all ({{ summary()!.accounts.length }})
+          See all ({{ summary.accounts.length }})
           <span class="material-symbols-outlined">arrow_forward</span>
         </a>
       </div>
       <div class="scroller">
-        @for (account of summary()!.accounts; track account.id) {
+        @for (account of summary.accounts; track account.id) {
           <article class="account-chip eq-card">
             <div class="chip-top">
               <span class="dot" [class.neg]="amountNumber(account.balance) < 0"></span>
@@ -128,7 +173,7 @@
         <a routerLink="/transactions" class="history">History</a>
       </div>
       <ul class="txn-list eq-card">
-        @for (txn of summary()!.recent_transactions; track txn.id) {
+        @for (txn of summary.recent_transactions; track txn.id) {
           <li>
             <div class="txn-ico">
               <span class="material-symbols-outlined">{{ txnIcon(txn.txn_type, txn.category_name) }}</span>
@@ -149,5 +194,23 @@
         }
       </ul>
     </section>
+  }
+
+  @if (showClearPrompt()) {
+    <div class="overlay" role="dialog" aria-modal="true">
+      <article class="tutorial eq-card">
+        <h3>Clear sample data?</h3>
+        <p>
+          You just added a real transaction. Please clear sample data — this is just sample data
+          meant for exploring the app.
+        </p>
+        <div class="tutorial-actions">
+          <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">Keep for now</button>
+          <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="clearSample()">
+            Clear sample data
+          </button>
+        </div>
+      </article>
+    </div>
   }
 </section>

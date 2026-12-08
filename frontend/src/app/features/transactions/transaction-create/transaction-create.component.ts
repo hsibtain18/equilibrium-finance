@@ -74,8 +74,16 @@ export class TransactionCreateComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.submitting.set(false);
-          void this.router.navigateByUrl('/home');
+          this.ledger.getOnboardingStatus().subscribe({
+            next: (ob) => {
+              this.submitting.set(false);
+              void this.router.navigateByUrl(ob.sample_data_active ? '/home?clearSample=1' : '/home');
+            },
+            error: () => {
+              this.submitting.set(false);
+              void this.router.navigateByUrl('/home');
+            },
+          });
         },
         error: (err) => {
           this.submitting.set(false);

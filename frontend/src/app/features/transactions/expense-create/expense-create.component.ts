@@ -164,15 +164,35 @@ export class ExpenseCreateComponent implements OnInit {
       .subscribe({
         next: (txn) => {
           const file = this.receiptFile();
+          const goHome = () => {
+            this.ledger.getOnboardingStatus().subscribe({
+              next: (ob) => {
+                this.submitting.set(false);
+                void this.router.navigateByUrl(ob.sample_data_active ? '/home?clearSample=1' : '/home');
+              },
+              error: () => {
+                this.submitting.set(false);
+                void this.router.navigateByUrl('/home');
+              },
+            });
+          };
           if (!file) {
-            this.submitting.set(false);
-            void this.router.navigateByUrl('/home');
+            goHome();
             return;
           }
           this.ledger.uploadReceipt(txn.id, file).subscribe({
             next: () => {
-              this.submitting.set(false);
-              void this.router.navigateByUrl(`/transactions/${txn.id}`);
+              this.ledger.getOnboardingStatus().subscribe({
+                next: (ob) => {
+                  this.submitting.set(false);
+                  const q = ob.sample_data_active ? '?clearSample=1' : '';
+                  void this.router.navigateByUrl(ob.sample_data_active ? `/home${q}` : `/transactions/${txn.id}`);
+                },
+                error: () => {
+                  this.submitting.set(false);
+                  void this.router.navigateByUrl(`/transactions/${txn.id}`);
+                },
+              });
             },
             error: (err) => {
               this.submitting.set(false);

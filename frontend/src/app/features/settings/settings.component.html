@@ -102,5 +102,13 @@
     </ul>
   </div>
 
+  <div class="eq-card block">
+    <h2>First-login preview</h2>
+    <p class="hint">Clears this account’s ledger and shows the tutorial + empty state again.</p>
+    <button type="button" class="eq-cta-secondary" (click)="resetFirstLogin()">
+      Reset to first login
+    </button>
+  </div>
+
   <button type="button" class="eq-cta-secondary signout" (click)="logout()">Sign out</button>
 </section>

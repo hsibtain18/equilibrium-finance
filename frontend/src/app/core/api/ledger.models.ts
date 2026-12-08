@@ -106,6 +106,16 @@ export interface SettingsPublic {
   email: string | null;
 }
 
+export interface OnboardingStatus {
+  tutorial_completed: boolean;
+  sample_data_active: boolean;
+  sample_country_code: string | null;
+  has_accounts: boolean;
+  has_transactions: boolean;
+  is_empty: boolean;
+  show_sample_clear_prompt: boolean;
+}
+
 export interface InvitePublic {
   id: string;
   person_id: string;

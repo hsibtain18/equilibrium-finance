@@ -61,8 +61,18 @@ export class TransferCreateComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.submitting.set(false);
-          void this.router.navigateByUrl('/accounts');
+          this.ledger.getOnboardingStatus().subscribe({
+            next: (ob) => {
+              this.submitting.set(false);
+              void this.router.navigateByUrl(
+                ob.sample_data_active ? '/home?clearSample=1' : '/accounts',
+              );
+            },
+            error: () => {
+              this.submitting.set(false);
+              void this.router.navigateByUrl('/accounts');
+            },
+          });
         },
         error: (err) => {
           this.submitting.set(false);

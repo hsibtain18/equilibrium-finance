@@ -131,6 +131,17 @@ export class SettingsComponent implements OnInit {
     this.ledger.markNotificationRead(id).subscribe({ next: () => this.reload() });
   }
 
+  resetFirstLogin(): void {
+    if (!confirm('Clear your ledger and restart the first-login tutorial?')) return;
+    this.ledger.resetFirstLogin().subscribe({
+      next: () => {
+        this.message.set('Reset to first login — open Home for the tutorial');
+        this.reload();
+      },
+      error: () => this.error.set('Could not reset first login'),
+    });
+  }
+
   logout(): void {
     this.auth.logout();
   }

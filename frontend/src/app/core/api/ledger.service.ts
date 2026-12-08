@@ -15,6 +15,7 @@ import {
   IouPublic,
   NotificationPublic,
   OfflineDraftPublic,
+  OnboardingStatus,
   PersonPublic,
   SavingsPublic,
   SettingsPublic,
@@ -402,6 +403,44 @@ export class LedgerService {
         enabled: opts.enabled ?? true,
         keys_json: opts.keys_json ?? null,
       },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getOnboardingStatus(): Observable<OnboardingStatus> {
+    return this.http.get<OnboardingStatus>(`${API_BASE_URL}/onboarding/status`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  completeTutorial(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/tutorial/complete`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  populateSampleData(countryCode = 'PK'): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/sample-data/populate`,
+      { country_code: countryCode },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  clearSampleData(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/sample-data/clear`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  resetFirstLogin(): Observable<OnboardingStatus> {
+    return this.http.post<OnboardingStatus>(
+      `${API_BASE_URL}/onboarding/reset-first-login`,
+      {},
       { headers: this.authHeaders() },
     );
   }

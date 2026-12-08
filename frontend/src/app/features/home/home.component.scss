@@ -290,3 +290,75 @@
 .error {
   color: var(--eq-error);
 }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: color-mix(in srgb, var(--eq-on-surface) 45%, transparent);
+}
+
+.tutorial,
+.empty {
+  width: min(100%, 390px);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0;
+    color: var(--eq-on-surface-variant);
+    line-height: 1.45;
+  }
+}
+
+.tutorial-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.empty {
+  text-align: center;
+  margin-top: 0.5rem;
+}
+
+.hero-ico {
+  font-size: 2rem;
+  color: var(--eq-primary);
+  justify-self: center;
+}
+
+.sample-banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--eq-primary-container) 22%, var(--eq-surface-lowest));
+  margin-bottom: 0.85rem;
+
+  p {
+    margin: 0.15rem 0 0;
+    font-size: 12px;
+    color: var(--eq-on-surface-variant);
+  }
+
+  .link {
+    border: 0;
+    background: transparent;
+    color: var(--eq-primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+}
