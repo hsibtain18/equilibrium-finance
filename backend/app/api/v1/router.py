@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     accounts,
+    ai,
     auth,
     budgets,
     categories,
@@ -39,4 +40,5 @@ api_router.include_router(settings.router)
 api_router.include_router(onboarding.router)
 api_router.include_router(receipts.router)
 api_router.include_router(recurring.router)
+api_router.include_router(ai.router)
 api_router.include_router(home.router)

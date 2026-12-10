@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
     trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
 
+    # Local LLM (Ollama) for AI text → expense draft. Keep on the same host as FastAPI.
+    llm_enabled: bool = Field(default=True, alias="LLM_ENABLED")
+    llm_base_url: str = Field(default="http://127.0.0.1:11434", alias="LLM_BASE_URL")
+    # Lightest Ollama model that still handles short PKR expense → JSON reliably.
+    llm_model: str = Field(default="qwen2.5:1.5b", alias="LLM_MODEL")
+    llm_timeout_seconds: float = Field(default=45.0, alias="LLM_TIMEOUT_SECONDS")
+    llm_fallback_heuristic: bool = Field(default=True, alias="LLM_FALLBACK_HEURISTIC")
+
     @field_validator("database_url", mode="before")
     @classmethod
     def _normalize_db_url(cls, value: object) -> object:
