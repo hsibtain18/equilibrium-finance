@@ -116,8 +116,12 @@
 .hero-actions {
   margin-top: 1rem;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 0.65rem;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+
+  @media (min-width: 380px) {
+    grid-template-columns: 1.1fr 1fr 1fr;
+  }
 }
 
 .hero-actions a {
@@ -360,5 +364,59 @@
     color: var(--eq-primary);
     font-weight: 600;
     white-space: nowrap;
+  }
+}
+
+.nudges {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.nudge {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  border-left: 4px solid var(--eq-secondary, #2f6f4e);
+
+  &[data-severity='warn'] {
+    border-left-color: #d97706;
+  }
+
+  &[data-severity='critical'] {
+    border-left-color: #b42318;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .nudge-title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .nudge-body {
+    font-size: 13px;
+    color: var(--eq-on-surface-variant);
+  }
+
+  a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--eq-primary);
+  }
+}
+
+.nudge-close {
+  border: 0;
+  background: transparent;
+  color: var(--eq-on-surface-variant);
+  cursor: pointer;
+  padding: 0;
+
+  .material-symbols-outlined {
+    font-size: 18px;
   }
 }

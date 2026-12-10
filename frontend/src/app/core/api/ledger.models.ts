@@ -197,3 +197,84 @@ export interface TransactionEditPublic {
   edited_by: string;
   created_at: string;
 }
+
+export type AiDraftKind = 'expense' | 'income' | 'transfer' | 'iou';
+
+export interface PersonRef {
+  person_id: string | null;
+  name: string;
+}
+
+export interface AiDraft {
+  kind: AiDraftKind;
+  amount: string | number | null;
+  occurred_on: string;
+  merchant: string | null;
+  note: string | null;
+  account_id: string | null;
+  account_hint: string | null;
+  to_account_id: string | null;
+  to_account_hint: string | null;
+  category_id: string | null;
+  category_hint: string | null;
+  split_with: PersonRef[];
+  split_mode: 'equal' | null;
+  person: PersonRef | null;
+  iou_direction: 'they_owe' | 'i_owe' | null;
+  memory_applied: boolean;
+  confidence: number;
+  warnings: string[];
+  source_text: string | null;
+}
+
+export interface ParseExpenseResponse {
+  drafts: AiDraft[];
+  source: 'llm' | 'heuristic' | string;
+  raw_text: string;
+  model: string | null;
+}
+
+export interface AiStatus {
+  enabled: boolean;
+  llm_reachable: boolean;
+  model: string;
+  base_url: string;
+  fallback_heuristic: boolean;
+}
+
+export interface MerchantMemoryPublic {
+  id: string;
+  merchant_display: string;
+  category_id: string | null;
+  category_name: string | null;
+  account_id: string | null;
+  account_name: string | null;
+  use_count: number;
+  updated_at: string;
+}
+
+export interface AskRow {
+  label: string;
+  amount: string | number;
+  detail: string | null;
+}
+
+export interface AskResponse {
+  intent: string;
+  answer: string;
+  period_label: string | null;
+  date_from: string | null;
+  date_to: string | null;
+  total: string | number | null;
+  rows: AskRow[];
+  source: 'rules' | 'llm' | string;
+}
+
+export interface NudgePublic {
+  id: string;
+  kind: 'budget' | 'recurring' | 'iou' | 'pace' | 'quiet' | string;
+  severity: 'info' | 'warn' | 'critical';
+  title: string;
+  body: string;
+  action_url: string | null;
+}

@@ -2,7 +2,9 @@ import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { BudgetPublic, HomeSummary, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
+import { catchError, of } from 'rxjs';
+
+import { BudgetPublic, HomeSummary, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
@@ -54,6 +56,13 @@ export class HomeComponent implements OnInit {
   readonly showClearPrompt = signal(false);
 
   readonly tutorialSteps = TUTORIAL_STEPS;
+
+  readonly nudges = signal<NudgePublic[]>([]);
+  private readonly dismissedNudges = signal<string[]>(this.readDismissed());
+  readonly visibleNudges = computed(() => {
+    const dismissed = new Set(this.dismissedNudges());
+    return this.nudges().filter((n) => !dismissed.has(n.id)).slice(0, 3);
+  });
 
   readonly greeting = computed(() => {
     const hour = new Date().getHours();
@@ -153,6 +162,10 @@ export class HomeComponent implements OnInit {
           });
           this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
           this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
+          this.ledger
+            .getAiNudges()
+            .pipe(catchError(() => of([] as NudgePublic[])))
+            .subscribe((n) => this.nudges.set(n));
         };
         // Don't block the dashboard on recurring catch-up (can be slow on Neon).
         loadDashboard();
@@ -249,6 +262,41 @@ export class HomeComponent implements OnInit {
     this.ledger.updateSettings({ hide_balances: next }).subscribe({
       error: () => undefined,
     });
+  }
+
+  dismissNudge(id: string): void {
+    const next = [...this.dismissedNudges(), id].slice(-50);
+    this.dismissedNudges.set(next);
+    try {
+      sessionStorage.setItem('eq.dismissedNudges', JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+  }
+
+  nudgeIcon(kind: string): string {
+    switch (kind) {
+      case 'budget':
+        return 'savings';
+      case 'recurring':
+        return 'event_repeat';
+      case 'iou':
+        return 'handshake';
+      case 'pace':
+        return 'trending_up';
+      default:
+        return 'auto_awesome';
+    }
+  }
+
+  private readDismissed(): string[] {
+    try {
+      const raw = sessionStorage.getItem('eq.dismissedNudges');
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
   }
 
   amountNumber(value: string | number): number {

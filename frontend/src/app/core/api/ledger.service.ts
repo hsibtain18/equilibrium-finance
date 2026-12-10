@@ -6,6 +6,8 @@ import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
+  AiStatus,
+  AskResponse,
   BudgetPublic,
   CategoryPublic,
   GroupDetailPublic,
@@ -13,9 +15,12 @@ import {
   HomeSummary,
   InvitePublic,
   IouPublic,
+  MerchantMemoryPublic,
   NotificationPublic,
+  NudgePublic,
   OfflineDraftPublic,
   OnboardingStatus,
+  ParseExpenseResponse,
   PersonPublic,
   RecurringPublic,
   RecurringRunResult,
@@ -465,6 +470,52 @@ export class LedgerService {
       },
       { headers: this.authHeaders() },
     );
+  }
+
+  getAiStatus(): Observable<AiStatus> {
+    return this.http.get<AiStatus>(`${API_BASE_URL}/ai/status`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  parseExpenseText(text: string): Observable<ParseExpenseResponse> {
+    return this.http.post<ParseExpenseResponse>(
+      `${API_BASE_URL}/ai/parse`,
+      { text },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  learnMerchant(payload: {
+    merchant: string;
+    category_id?: string | null;
+    account_id?: string | null;
+  }): Observable<MerchantMemoryPublic> {
+    return this.http.post<MerchantMemoryPublic>(`${API_BASE_URL}/ai/learn`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listMerchantMemory(): Observable<MerchantMemoryPublic[]> {
+    return this.http.get<MerchantMemoryPublic[]>(`${API_BASE_URL}/ai/memory`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  deleteMerchantMemory(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/ai/memory/${id}`, { headers: this.authHeaders() });
+  }
+
+  askLedger(question: string): Observable<AskResponse> {
+    return this.http.post<AskResponse>(
+      `${API_BASE_URL}/ai/ask`,
+      { question },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getAiNudges(): Observable<NudgePublic[]> {
+    return this.http.get<NudgePublic[]>(`${API_BASE_URL}/ai/nudges`, { headers: this.authHeaders() });
   }
 
   getOnboardingStatus(): Observable<OnboardingStatus> {

@@ -29,6 +29,29 @@ In another terminal:
 cd frontend && npm install && npm start
 ```
 
+## Merge bundle on Linux Mint → Android
+
+After copying `equilibrium-finance-YYYY-MM-DD.zip` to your home machine:
+
+```bash
+chmod +x scripts/merge-bundle-and-android.sh
+./scripts/merge-bundle-and-android.sh ~/Downloads/equilibrium-finance-2026-12-08.zip ~/equilibrium-finance
+```
+
+What it does:
+1. Merges the zip into `~/equilibrium-finance` (keeps existing `.env`, skips overwriting `node_modules` / `.venv`)
+2. Prints what is **not installed** (Node, JDK, Android SDK/Studio, adb, …) with install hints
+3. Runs `npm install` in `frontend/`
+4. Runs Capacitor `cap:sync` (Ionic/Angular native build → `android/`) and optionally `assembleDebug`
+
+Useful flags:
+```bash
+SKIP_ANDROID=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip   # merge + npm only
+OPEN_STUDIO=1  ./scripts/merge-bundle-and-android.sh ./bundle.zip   # also open Android Studio
+```
+
+LLM model config (after merge): edit `~/equilibrium-finance/.env` → `LLM_MODEL`, `LLM_BASE_URL`, etc.
+
 ## Ionic + Capacitor (native)
 
 The Angular app is wrapped with Ionic (`ion-app`, Ionic tab bar/FAB) and Capacitor 7 for iOS/Android.
@@ -85,17 +108,51 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/social-providers \
 
 Disable with `PATCH /api/v1/auth/social-providers/google` and `{ "enabled": false }`.
 
-## AI text → transaction (feasibility)
+## AI text → transaction (local / offline)
 
-**Verdict: feasible as a thin v1**, not a full AI product yet.
+Thin **parse → confirm → create** flow. FastAPI calls a **local Ollama** model on the same host; if Ollama is down, a deterministic heuristic parser still returns a draft. Nothing is posted until the user confirms in the app.
 
-Recommended shape later:
-1. Client sends a short free-text line (`"Nayatel 3500 yesterday"` / `"Careem lunch 850 split with Ali"`).
-2. Backend calls a small LLM (or a constrained parser) with a **JSON schema** matching `TransactionCreate` / expense+split fields (amount, date, merchant, account hint, category hint, optional people).
-3. API returns a **draft proposal** the user confirms; only then call the existing create-expense / split endpoints.
-4. Guardrails: no auto-post without confirm, hard amount/date validation, sample-data write lock still applies, keep prompts + logs out of PII-heavy paths, rate-limit the parse endpoint.
+### Setup (home E2E)
 
-Not needed for v1 locked gaps: streaming chat UI, receipt OCR, multi-turn agent, or embedding search. Ionic / Capacitor and real web-push stay after local offline queue.
+```bash
+# Install + pull a small instruct model (once)
+ollama serve   # if not already running
+ollama pull qwen2.5:1.5b   # lightest default that still handles expense → JSON
+
+# API env (see .env.example)
+LLM_ENABLED=true
+LLM_BASE_URL=http://127.0.0.1:11434
+LLM_MODEL=qwen2.5:1.5b
+LLM_FALLBACK_HEURISTIC=true
+```
+
+### Endpoints / UI
+
+- `GET /api/v1/ai/status` — LLM reachability + config
+- `POST /api/v1/ai/parse` (alias `/ai/parse-expense`) `{ "text": "lunch 850 cash and uber 300" }` → `{ drafts: [...] }`, never saved
+  - kinds: `expense`, `income`, `transfer` (own accounts), `iou` (`they_owe` / `i_owe`); expenses may carry `split_with` people (equal split)
+  - several items per line (`;`, `,`, newline, `and`, `aur`, `phir`, `then`)
+  - Roman Urdu: `aaj`, `kal`, `parson`, `3 din pehle`, `hazar`, `lakh`, `se … mein`, `udhaar`, `dene hain`
+  - "Ali paid … split with me and Sara" becomes an IOU for your share
+- `POST /api/v1/ai/learn` `{ merchant, category_id?, account_id? }` — merchant memory (the app calls it after each confirmed expense/income); `GET /ai/memory`, `DELETE /ai/memory/{id}`
+- `POST /api/v1/ai/ask` `{ "question": "How much did I spend on food last month?" }` — rules (or the LLM, only to pick the intent) map to a fixed query; **every number comes from SQL**. Intents: spend/income totals (by category or merchant), top categories/merchants, balances, who owes me / whom I owe, budget status.
+- `GET /api/v1/ai/nudges` — rule-based cards on Home: budget ≥80% or over, spending pace vs last month, bills due in 3 days, IOUs open 14+ days, nothing logged for 3+ days.
+- App: **Home → AI text** or `/expenses/ai` → *AI log* tab (edit every draft, Confirm all) or *Ask* tab.
+
+Guardrails: auth required, per-user rate limit on parse/ask, off-topic text rejected (422), no auto-post, sample-data write lock still applies on confirm.
+
+### Accuracy eval
+
+`backend/tests/ai_eval/cases.json` holds 60 labelled sentences (English, Roman Urdu, multi-item, splits, transfers, IOUs, off-topic).
+
+```bash
+cd backend
+.venv/bin/python -m pytest tests/test_ai_eval.py   # offline parser must stay at 100%
+.venv/bin/python scripts/ai_eval.py -v             # live Ollama model (LLM + rule merge)
+.venv/bin/python scripts/ai_eval.py --offline -v   # rules only
+```
+
+Run the live eval after changing `LLM_MODEL` to compare models.
 
 ## Remote
 

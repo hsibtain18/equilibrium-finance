@@ -50,6 +50,65 @@ describe('LedgerService', () => {
     });
   });
 
+  it('posts AI parse text and returns drafts', () => {
+    service.parseExpenseText('Nayatel 3500 yesterday').subscribe((res) => {
+      expect(res.source).toBe('heuristic');
+      expect(res.drafts[0].amount).toBe('3500.00');
+    });
+    const req = http.expectOne(`${API_BASE_URL}/ai/parse`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ text: 'Nayatel 3500 yesterday' });
+    expect(req.request.headers.get('Authorization')).toBe('Bearer test-token');
+    req.flush({
+      source: 'heuristic',
+      raw_text: 'Nayatel 3500 yesterday',
+      model: null,
+      drafts: [{ kind: 'expense', amount: '3500.00', occurred_on: '2026-03-07', split_with: [], warnings: [] }],
+    });
+  });
+
+  it('calls AI learn, memory, ask and nudges endpoints', () => {
+    service.learnMerchant({ merchant: 'Imtiaz', category_id: 'c1' }).subscribe();
+    const learn = http.expectOne(`${API_BASE_URL}/ai/learn`);
+    expect(learn.request.method).toBe('POST');
+    expect(learn.request.body).toEqual({ merchant: 'Imtiaz', category_id: 'c1' });
+    learn.flush({});
+
+    service.listMerchantMemory().subscribe();
+    http.expectOne(`${API_BASE_URL}/ai/memory`).flush([]);
+
+    service.deleteMerchantMemory('m1').subscribe();
+    const del = http.expectOne(`${API_BASE_URL}/ai/memory/m1`);
+    expect(del.request.method).toBe('DELETE');
+    del.flush(null);
+
+    service.askLedger('Who owes me?').subscribe((res) => expect(res.intent).toBe('owed_to_me'));
+    const ask = http.expectOne(`${API_BASE_URL}/ai/ask`);
+    expect(ask.request.body).toEqual({ question: 'Who owes me?' });
+    ask.flush({ intent: 'owed_to_me', answer: 'x', rows: [], source: 'rules' });
+
+    service.getAiNudges().subscribe((n) => expect(n.length).toBe(1));
+    const nudges = http.expectOne(`${API_BASE_URL}/ai/nudges`);
+    expect(nudges.request.method).toBe('GET');
+    nudges.flush([{ id: 'quiet', kind: 'quiet', severity: 'info', title: 't', body: 'b', action_url: null }]);
+  });
+
+  it('loads AI status', () => {
+    service.getAiStatus().subscribe((status) => {
+      expect(status.model).toBe('qwen2.5:1.5b');
+      expect(status.fallback_heuristic).toBeTrue();
+    });
+    const req = http.expectOne(`${API_BASE_URL}/ai/status`);
+    expect(req.request.method).toBe('GET');
+    req.flush({
+      enabled: true,
+      llm_reachable: false,
+      model: 'qwen2.5:1.5b',
+      base_url: 'http://127.0.0.1:11434',
+      fallback_heuristic: true,
+    });
+  });
+
   it('posts rich expense payload', () => {
     service
       .createRichExpense({

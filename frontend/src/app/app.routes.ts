@@ -54,6 +54,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'expenses/ai',
+        loadComponent: () =>
+          import('./features/transactions/ai-expense/ai-expense.component').then(
+            (m) => m.AiExpenseComponent,
+          ),
+      },
+      {
         path: 'transactions',
         loadComponent: () =>
           import('./features/transactions/transactions-list/transactions-list.component').then(

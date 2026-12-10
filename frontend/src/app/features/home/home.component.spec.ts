@@ -79,6 +79,7 @@ describe('HomeComponent', () => {
               }),
             listBudgets: () => of([]),
             listSavings: () => of([]),
+            getAiNudges: () => of([]),
             runDueRecurring: () => of({ created: 0, rules_processed: 0 }),
           },
         },
