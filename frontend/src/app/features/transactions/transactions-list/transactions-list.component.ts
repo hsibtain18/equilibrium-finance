@@ -1,14 +1,36 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 
+type TypeFilter = '' | 'expense' | 'income' | 'transfer';
+
+interface DayGroup {
+  key: string;
+  label: string;
+  rows: TransactionPublic[];
+}
+
+const CATEGORY_ICONS: [RegExp, string][] = [
+  [/food|dining|restaurant|cafe|coffee/i, 'restaurant'],
+  [/grocer|mart|super/i, 'shopping_cart'],
+  [/transport|commute|ride|careem|uber|rickshaw/i, 'directions_car'],
+  [/fuel|petrol/i, 'local_gas_station'],
+  [/util|electric|bill|gas|water|internet/i, 'bolt'],
+  [/rent|home|house/i, 'home'],
+  [/health|medic|pharma/i, 'medical_services'],
+  [/shop|cloth/i, 'shopping_bag'],
+  [/salary|payroll|income/i, 'account_balance'],
+  [/travel|trip/i, 'luggage'],
+];
+
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -21,13 +43,44 @@ export class TransactionsListComponent implements OnInit {
   readonly categories = signal<CategoryPublic[]>([]);
   readonly edits = signal<{ id: string; summary: string; at: string }[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(true);
+  readonly showFilters = signal(false);
+
+  readonly typeChips: { value: TypeFilter; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'expense', label: 'Expenses' },
+    { value: 'income', label: 'Income' },
+    { value: 'transfer', label: 'Transfers' },
+  ];
 
   readonly filters = this.fb.nonNullable.group({
     q: [''],
-    txn_type: [''],
+    txn_type: ['' as TypeFilter],
     account_id: [''],
     category_id: [''],
     tag: [''],
+  });
+
+  readonly netFlow = computed(() =>
+    this.rows().reduce((sum, r) => {
+      const amt = Number(r.amount) || 0;
+      if (r.txn_type === 'income') return sum + amt;
+      if (r.txn_type === 'expense') return sum - amt;
+      return sum;
+    }, 0),
+  );
+
+  readonly currency = computed(() => this.rows()[0]?.currency_code ?? 'PKR');
+
+  readonly groups = computed<DayGroup[]>(() => {
+    const map = new Map<string, TransactionPublic[]>();
+    for (const r of this.rows()) {
+      const key = r.occurred_on;
+      const list = map.get(key);
+      if (list) list.push(r);
+      else map.set(key, [r]);
+    }
+    return [...map.entries()].map(([key, rows]) => ({ key, label: this.dayLabel(key), rows }));
   });
 
   ngOnInit(): void {
@@ -36,8 +89,30 @@ export class TransactionsListComponent implements OnInit {
     this.search();
   }
 
+  activeFilterCount(): number {
+    const v = this.filters.getRawValue();
+    return [v.account_id, v.category_id, v.tag].filter(Boolean).length;
+  }
+
+  setType(value: TypeFilter): void {
+    this.filters.patchValue({ txn_type: value });
+    this.search();
+  }
+
+  clearQuery(): void {
+    this.filters.patchValue({ q: '' });
+    this.search();
+  }
+
+  resetFilters(): void {
+    this.filters.patchValue({ account_id: '', category_id: '', tag: '' });
+    this.search();
+  }
+
   search(): void {
     const value = this.filters.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
     this.ledger
       .listTransactions({
         q: value.q || undefined,
@@ -48,8 +123,14 @@ export class TransactionsListComponent implements OnInit {
         limit: 100,
       })
       .subscribe({
-        next: (rows) => this.rows.set(rows),
-        error: () => this.error.set('Could not load transactions.'),
+        next: (rows) => {
+          this.rows.set(rows);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('Could not load transactions.');
+        },
       });
   }
 
@@ -81,5 +162,28 @@ export class TransactionsListComponent implements OnInit {
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
       next: () => this.search(),
     });
+  }
+
+  signed(row: TransactionPublic): number {
+    const amt = Number(row.amount) || 0;
+    return row.txn_type === 'income' ? amt : -amt;
+  }
+
+  iconFor(row: TransactionPublic): string {
+    if (row.txn_type === 'transfer') return 'swap_horiz';
+    if (row.txn_type === 'income') return 'south_west';
+    const hay = `${row.category_name ?? ''} ${row.merchant ?? ''}`;
+    return CATEGORY_ICONS.find(([re]) => re.test(hay))?.[1] ?? 'receipt_long';
+  }
+
+  private dayLabel(iso: string): string {
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 }

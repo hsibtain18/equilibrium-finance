@@ -1,54 +1,105 @@
 <section class="page">
-  <header>
-    <a routerLink="/home" class="back" aria-label="Back">
+  <header class="topbar">
+    <a routerLink="/home" class="icon-btn back" aria-label="Back">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
     <h1>Trips & groups</h1>
   </header>
 
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Trip status">
+      <button type="button" role="tab" [class.on]="tab() === 'active'" [attr.aria-selected]="tab() === 'active'" (click)="tab.set('active')">
+        Active ({{ activeGroups().length }})
+      </button>
+      <button type="button" role="tab" [class.on]="tab() === 'past'" [attr.aria-selected]="tab() === 'past'" (click)="tab.set('past')">
+        Past ({{ pastGroups().length }})
+      </button>
+    </div>
+    <button type="button" class="new-btn" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+      <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
+      {{ showForm() ? 'Close' : 'New trip' }}
+    </button>
+  </div>
+
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 
-  <form class="card" [formGroup]="form" (ngSubmit)="create()">
-    <label class="field">
-      <span>Name</span>
-      <input formControlName="name" placeholder="Murree trip" />
-    </label>
-    <label class="field">
-      <span>Type</span>
-      <select formControlName="group_type">
-        <option value="trip">Trip</option>
-        <option value="household">Household</option>
-        <option value="group">Group</option>
-      </select>
-    </label>
-    <div class="members">
-      <span>Members</span>
-      @for (p of people(); track p.id) {
-        <label class="check">
-          <input
-            type="checkbox"
-            [checked]="selected().includes(p.id)"
-            (change)="togglePerson(p.id, $any($event.target).checked)"
-          />
-          {{ p.display_name }}
+  @if (showForm()) {
+    <form class="eq-card form" [formGroup]="form" (ngSubmit)="create()">
+      <h2>New trip or group</h2>
+      <div class="two">
+        <label class="field">
+          <span>Name</span>
+          <input formControlName="name" placeholder="e.g. Murree weekend" />
         </label>
-      }
-    </div>
-    <button class="cta" type="submit">Create</button>
-  </form>
+        <label class="field">
+          <span>Type</span>
+          <select formControlName="group_type">
+            <option value="trip">Trip</option>
+            <option value="household">Household</option>
+            <option value="group">Group</option>
+          </select>
+        </label>
+      </div>
+      <div class="field">
+        <span>Members</span>
+        @if (people().length) {
+          <div class="member-chips">
+            @for (p of people(); track p.id) {
+              <label class="member" [class.on]="selected().includes(p.id)">
+                <input
+                  type="checkbox"
+                  [checked]="selected().includes(p.id)"
+                  (change)="togglePerson(p.id, $any($event.target).checked)"
+                />
+                <span class="mini-avatar">{{ initials(p.display_name) }}</span>
+                {{ p.display_name }}
+              </label>
+            }
+          </div>
+        } @else {
+          <p class="muted">No people yet. <a routerLink="/friends">Add friends first</a>, or create the trip and add them later.</p>
+        }
+      </div>
+      <button class="eq-cta-primary" type="submit">Create trip</button>
+    </form>
+  }
 
   <ul class="list">
-    @for (g of groups(); track g.id) {
+    @for (g of visible(); track g.id) {
       <li>
-        <a [routerLink]="['/groups', g.id]">
-          <strong>{{ g.name }}</strong>
-          <div class="meta">{{ g.group_type }} · {{ g.member_count }} members · {{ g.status }}</div>
+        <a class="eq-card trip" [routerLink]="['/groups', g.id]">
+          <div class="trip-top">
+            <span class="ico"><span class="material-symbols-outlined">{{ typeIcon(g.group_type) }}</span></span>
+            <div class="trip-name">
+              <strong>{{ g.name }}</strong>
+              <span class="muted">
+                <span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'mediumDate' }}
+                · <span class="material-symbols-outlined">group</span> {{ g.member_count }}
+                {{ g.member_count === 1 ? 'member' : 'members' }}
+              </span>
+            </div>
+            <span class="status" [class.active]="g.status === 'active'">
+              <span class="dot"></span>{{ g.status === 'active' ? 'Active' : g.status }}
+            </span>
+          </div>
+          <div class="trip-foot">
+            <span class="type">{{ g.group_type }}</span>
+            <span class="open">Open ledger <span class="material-symbols-outlined">arrow_forward</span></span>
+          </div>
         </a>
       </li>
     } @empty {
-      <li class="empty">No trips yet.</li>
+      @if (!loading()) {
+        <li class="eq-card empty">
+          <span class="material-symbols-outlined">luggage</span>
+          <p>{{ tab() === 'active' ? 'No active trips. Start one to split costs with friends.' : 'No past trips yet.' }}</p>
+          @if (tab() === 'active' && !showForm()) {
+            <button type="button" class="eq-cta-primary" (click)="showForm.set(true)">Create a trip</button>
+          }
+        </li>
+      }
     }
   </ul>
 </section>

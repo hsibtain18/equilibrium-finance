@@ -8,28 +8,34 @@
       </div>
     </div>
     @if (net(); as n) {
-      <span class="eq-pill" [class.safe]="n >= 0" [class.warn]="n < 0">
+      <span class="eq-pill net" [class.safe]="n >= 0" [class.warn]="n < 0">
+        <span class="material-symbols-outlined">{{ n >= 0 ? 'trending_up' : 'trending_down' }}</span>
         Net {{ n >= 0 ? '+' : '' }}{{ n | currency: 'PKR':'symbol-narrow':'1.0-0' }}
       </span>
     }
   </header>
-  <p class="sub">Social balance & settlements</p>
 
   @if (message()) {
-    <p class="ok">{{ message() }}</p>
+    <p class="ok" role="status">{{ message() }}</p>
   }
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 
   <div class="summary">
     <article class="eq-card">
-      <p class="muted">Owed to you</p>
+      <div class="sum-head">
+        <p class="muted">Owed to you</p>
+        <span class="sum-ico pos"><span class="material-symbols-outlined">south_west</span></span>
+      </div>
       <p class="pos">+{{ owedToYou() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
       <p class="muted">{{ theyOweCount() }} open</p>
     </article>
     <article class="eq-card">
-      <p class="muted">You owe</p>
+      <div class="sum-head">
+        <p class="muted">You owe</p>
+        <span class="sum-ico"><span class="material-symbols-outlined">north_east</span></span>
+      </div>
       <p class="neg">-{{ youOwe() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
       <p class="muted">{{ iOweCount() }} open</p>
     </article>
@@ -45,109 +51,176 @@
   }
 
   <div class="actions">
-    <a routerLink="/friends/add" class="eq-cta-primary">Add friend</a>
-    <button type="button" class="eq-cta-secondary" (click)="focusIou()">Record IOU</button>
-    <a routerLink="/groups" class="eq-cta-secondary">Trips</a>
+    <a routerLink="/friends/add" class="eq-cta-primary">
+      <span class="material-symbols-outlined">person_add</span> Add friend
+    </a>
+    <button type="button" class="eq-cta-secondary" (click)="focusIou()">
+      <span class="material-symbols-outlined">handshake</span> Record IOU
+    </button>
+    <a routerLink="/groups" class="eq-cta-secondary">
+      <span class="material-symbols-outlined">luggage</span> Trips
+    </a>
   </div>
 
-  <h2 class="eq-label">Active ledger</h2>
-  <ul class="ledger">
-    @for (iou of ious(); track iou.id) {
-      <li class="eq-card">
-        <div class="row">
-          <div class="avatar">{{ initials(iou.person_name) }}</div>
-          <div class="mid">
-            <p class="title">
-              {{ iou.person_name }}
-              <span class="eq-pill" [class.safe]="iou.direction === 'they_owe'" [class.warn]="iou.direction === 'i_owe'">
-                {{ iou.direction === 'they_owe' ? 'Owes' : 'You owe' }}
-              </span>
-            </p>
-            <p class="muted">{{ iou.note || 'Standalone IOU' }} · {{ iou.status }}</p>
+  <section class="ledger-col">
+    <div class="chips" role="tablist" aria-label="Filter IOUs">
+      <button type="button" role="tab" class="chip" [class.active]="filter() === 'all'" (click)="filter.set('all')">
+        All ({{ ious().length }})
+      </button>
+      <button type="button" role="tab" class="chip" [class.active]="filter() === 'they_owe'" (click)="filter.set('they_owe')">
+        Owe you ({{ theyOweCount() }})
+      </button>
+      <button type="button" role="tab" class="chip" [class.active]="filter() === 'i_owe'" (click)="filter.set('i_owe')">
+        You owe ({{ iOweCount() }})
+      </button>
+      <button type="button" role="tab" class="chip" [class.active]="filter() === 'settled'" (click)="filter.set('settled')">
+        Settled ({{ settledCount() }})
+      </button>
+    </div>
+
+    <div class="section-head">
+      <h2 class="eq-label">Active ledger</h2>
+      <span class="muted">Sorted by recent</span>
+    </div>
+    <ul class="ledger">
+      @for (iou of filteredIous(); track iou.id) {
+        <li class="eq-card" [class.settled]="iou.status !== 'open'">
+          <div class="row">
+            <div class="avatar">{{ initials(iou.person_name) }}</div>
+            <div class="mid">
+              <p class="title">
+                {{ iou.person_name }}
+                @if (iou.status !== 'open') {
+                  <span class="eq-pill">Settled</span>
+                } @else {
+                  <span class="eq-pill" [class.safe]="iou.direction === 'they_owe'" [class.warn]="iou.direction === 'i_owe'">
+                    {{ iou.direction === 'they_owe' ? 'Owes' : 'You owe' }}
+                  </span>
+                }
+              </p>
+              <p class="muted">{{ iou.note || 'Standalone IOU' }}</p>
+            </div>
+            <div class="right">
+              <p class="amt" [class.pos]="iou.direction === 'they_owe'" [class.neg]="iou.direction === 'i_owe'">
+                {{ iou.direction === 'they_owe' ? '+' : '-' }}{{ iou.remaining_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}
+              </p>
+              @if (iou.status === 'open') {
+                <button type="button" class="pill-action" [class.primary]="iou.direction === 'i_owe'" (click)="settle(iou)">
+                  {{ iou.direction === 'i_owe' ? 'Pay now' : 'Settle' }}
+                </button>
+              }
+            </div>
           </div>
-          <div class="right">
-            <p class="amt" [class.pos]="iou.direction === 'they_owe'" [class.neg]="iou.direction === 'i_owe'">
-              {{ iou.direction === 'they_owe' ? '+' : '-' }}{{ iou.remaining_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}
-            </p>
-            @if (iou.status === 'open') {
-              <button type="button" class="link" (click)="settle(iou)">Settle</button>
+        </li>
+      } @empty {
+        <li class="empty eq-card">
+          <span class="material-symbols-outlined">handshake</span>
+          <p>{{ ious().length ? 'Nothing in this filter.' : 'No IOUs yet. Record one when someone covers you.' }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="side-col">
+    @if (showIouForm()) {
+      <form id="iou-form" class="eq-card form" [formGroup]="iouForm" (ngSubmit)="addIou()">
+        <div class="form-head">
+          <h3>Record IOU</h3>
+          <button type="button" class="icon-btn" (click)="showIouForm.set(false)" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <label class="field">
+          <span>Person</span>
+          <select formControlName="person_id">
+            @for (p of people(); track p.id) {
+              <option [value]="p.id">{{ p.display_name }}</option>
+            }
+          </select>
+        </label>
+        <div class="seg" role="radiogroup" aria-label="Direction">
+          <label [class.on]="iouForm.controls.direction.value === 'they_owe'">
+            <input type="radio" formControlName="direction" value="they_owe" /> They owe me
+          </label>
+          <label [class.on]="iouForm.controls.direction.value === 'i_owe'">
+            <input type="radio" formControlName="direction" value="i_owe" /> I owe them
+          </label>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Amount (PKR)</span>
+            <input formControlName="amount" type="number" min="0.01" step="0.01" inputmode="decimal" />
+          </label>
+          <label class="field">
+            <span>Note</span>
+            <input formControlName="note" placeholder="e.g. Dinner" />
+          </label>
+        </div>
+        <button class="eq-cta-primary" type="submit">Save IOU</button>
+      </form>
+    }
+
+    <div class="section-head">
+      <h2 class="eq-label">People</h2>
+      <button type="button" class="text-btn" (click)="showPersonForm.set(!showPersonForm())">
+        <span class="material-symbols-outlined">add</span> Add person
+      </button>
+    </div>
+
+    @if (showPersonForm()) {
+      <form class="eq-card form" [formGroup]="personForm" (ngSubmit)="addPerson()">
+        <p class="muted">For people not on the app. To connect with a registered user, use Add friend.</p>
+        <label class="field">
+          <span>Name</span>
+          <input formControlName="display_name" placeholder="Name only is fine" />
+        </label>
+        <div class="two">
+          <label class="field">
+            <span>Email</span>
+            <input formControlName="email" type="email" placeholder="Optional" />
+          </label>
+          <label class="field">
+            <span>Phone</span>
+            <input formControlName="phone" placeholder="Optional" inputmode="tel" />
+          </label>
+        </div>
+        <label class="check">
+          <input type="checkbox" formControlName="invite" />
+          Send them an invitation
+        </label>
+        <div class="two">
+          <button type="button" class="eq-cta-secondary" (click)="showPersonForm.set(false)">Cancel</button>
+          <button class="eq-cta-primary" type="submit">Save person</button>
+        </div>
+      </form>
+    }
+
+    <ul class="ledger people">
+      @for (p of people(); track p.id) {
+        <li class="eq-card">
+          <div class="row">
+            <div class="avatar">{{ initials(p.display_name) }}</div>
+            <div class="mid">
+              <p class="title">
+                {{ p.display_name }}
+                @if (p.status === 'on_app') {
+                  <span class="eq-pill safe">On app</span>
+                } @else if (p.status === 'invited') {
+                  <span class="eq-pill invited">Invited</span>
+                }
+              </p>
+              <p class="muted">{{ p.email || p.phone || 'No contact' }}</p>
+            </div>
+            @if ((p.email || p.phone) && p.status !== 'on_app') {
+              <button type="button" class="pill-action" (click)="invite(p)">
+                {{ p.status === 'invited' ? 'Resend' : 'Invite' }}
+              </button>
             }
           </div>
-        </div>
-      </li>
-    } @empty {
-      <li class="empty eq-card">No IOUs yet.</li>
-    }
-  </ul>
-
-  <h2 class="eq-label">People</h2>
-  <ul class="ledger">
-    @for (p of people(); track p.id) {
-      <li class="eq-card">
-        <div class="row">
-          <div class="avatar">{{ initials(p.display_name) }}</div>
-          <div class="mid">
-            <p class="title">{{ p.display_name }}</p>
-            <p class="muted">{{ p.status }} · {{ p.email || p.phone || 'No contact' }}</p>
-          </div>
-          <div class="right">
-            @if (p.email || p.phone) {
-              <button type="button" class="link" (click)="invite(p)">Invite</button>
-            }
-          </div>
-        </div>
-      </li>
-    } @empty {
-      <li class="empty eq-card">No people yet.</li>
-    }
-  </ul>
-
-  <form class="eq-card form" [formGroup]="personForm" (ngSubmit)="addPerson()">
-    <h3>Add person</h3>
-    <label class="field">
-      <span>Name</span>
-      <input formControlName="display_name" placeholder="Name only OK" />
-    </label>
-    <label class="field">
-      <span>Email</span>
-      <input formControlName="email" type="email" placeholder="Optional invite" />
-    </label>
-    <label class="field">
-      <span>Phone</span>
-      <input formControlName="phone" placeholder="Optional" />
-    </label>
-    <label class="check">
-      <input type="checkbox" formControlName="invite" />
-      Invite by email/phone
-    </label>
-    <button class="eq-cta-primary" type="submit">Save person</button>
-  </form>
-
-  <form id="iou-form" class="eq-card form" [formGroup]="iouForm" (ngSubmit)="addIou()">
-    <h3>Standalone IOU</h3>
-    <label class="field">
-      <span>Person</span>
-      <select formControlName="person_id">
-        @for (p of people(); track p.id) {
-          <option [value]="p.id">{{ p.display_name }}</option>
-        }
-      </select>
-    </label>
-    <label class="field">
-      <span>Direction</span>
-      <select formControlName="direction">
-        <option value="they_owe">They owe me</option>
-        <option value="i_owe">I owe them</option>
-      </select>
-    </label>
-    <label class="field">
-      <span>Amount</span>
-      <input formControlName="amount" type="number" min="0.01" step="0.01" />
-    </label>
-    <label class="field">
-      <span>Note</span>
-      <input formControlName="note" />
-    </label>
-    <button class="eq-cta-primary" type="submit">Record IOU</button>
-  </form>
+        </li>
+      } @empty {
+        <li class="empty eq-card"><p>No people yet.</p></li>
+      }
+    </ul>
+  </section>
 </section>

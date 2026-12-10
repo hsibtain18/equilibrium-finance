@@ -57,4 +57,15 @@ export class GroupDetailComponent implements OnInit {
   amountNumber(value: string | number): number {
     return typeof value === 'number' ? value : Number(value);
   }
+
+  initials(name: string): string {
+    return (
+      name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
+  }
 }

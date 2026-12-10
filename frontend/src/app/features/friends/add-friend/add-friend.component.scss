@@ -1,5 +1,5 @@
 .page {
-  max-width: 430px;
+  max-width: var(--eq-form-max);
   margin: 0 auto;
   padding: 0.85rem var(--eq-margin) 1.5rem;
   display: grid;

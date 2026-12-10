@@ -54,6 +54,11 @@ export class TransferCreateComponent implements OnInit {
     });
   }
 
+  swap(): void {
+    const { from_account_id, to_account_id } = this.form.getRawValue();
+    this.form.patchValue({ from_account_id: to_account_id, to_account_id: from_account_id });
+  }
+
   submit(): void {
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();

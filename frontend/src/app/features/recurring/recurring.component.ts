@@ -1,7 +1,7 @@
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
@@ -9,7 +9,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, TitleCasePipe],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
@@ -24,6 +24,7 @@ export class RecurringComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly showForm = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     account_id: ['', Validators.required],
@@ -81,6 +82,7 @@ export class RecurringComponent implements OnInit {
         next: () => {
           this.busy.set(false);
           this.form.patchValue({ merchant: '', note: '', amount: 1000 });
+          this.showForm.set(false);
           this.reload();
         },
         error: (err) => {

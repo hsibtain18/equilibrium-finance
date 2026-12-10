@@ -1,5 +1,5 @@
 .home {
-  max-width: 430px;
+  max-width: var(--eq-page-max);
   margin: 0 auto;
   padding: 0.85rem var(--eq-margin) 1.5rem;
   display: grid;
@@ -116,11 +116,23 @@
 .hero-actions {
   margin-top: 1rem;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
 
-  @media (min-width: 380px) {
-    grid-template-columns: 1.1fr 1fr 1fr;
+  button {
+    white-space: nowrap;
+  }
+
+  button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 480px) {
+    grid-template-columns: 1.2fr 1fr 1fr;
+
+    button:first-child {
+      grid-column: auto;
+    }
   }
 }
 
@@ -418,5 +430,81 @@
 
   .material-symbols-outlined {
     font-size: 18px;
+  }
+}
+
+/* Desktop dashboard: hero + insights, balances grid, transactions beside budget/goal */
+@media (min-width: 1024px) {
+  .home {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+  }
+
+  .home > :not(.hero):not(.nudges):not(.budget-card):not(.goal-card):not(.txns) {
+    grid-column: 1 / -1;
+  }
+
+  .topbar .logo,
+  .topbar .top-actions .avatar {
+    display: none;
+  }
+
+  .sample-banner {
+    margin-bottom: 0;
+  }
+
+  .hero {
+    grid-column: 1;
+    padding: 1.75rem;
+  }
+
+  .spendable {
+    font-size: 44px;
+  }
+
+  .hero-actions {
+    max-width: 560px;
+  }
+
+  .nudges {
+    grid-column: 2;
+    align-self: stretch;
+    align-content: start;
+  }
+
+  .scroller {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    overflow: visible;
+  }
+
+  .account-chip {
+    width: auto;
+  }
+
+  .budget-card,
+  .goal-card {
+    grid-column: 2;
+  }
+
+  .txns {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+
+  .txn-list li {
+    padding: 0.9rem 0.25rem;
+  }
+
+  .tutorial,
+  .empty {
+    width: min(100%, 440px);
+  }
+
+  .empty {
+    justify-self: center;
   }
 }

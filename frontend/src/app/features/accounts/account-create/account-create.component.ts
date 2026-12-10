@@ -19,10 +19,10 @@ export class AccountCreateComponent implements OnInit {
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly types = [
-    { value: 'bank', label: 'Bank' },
-    { value: 'cash', label: 'Cash' },
-    { value: 'wallet', label: 'Wallet' },
-    { value: 'credit', label: 'Credit' },
+    { value: 'bank', label: 'Bank', icon: 'account_balance' },
+    { value: 'cash', label: 'Cash', icon: 'payments' },
+    { value: 'wallet', label: 'Wallet', icon: 'account_balance_wallet' },
+    { value: 'credit', label: 'Credit', icon: 'credit_card' },
   ] as const;
 
   readonly form = this.fb.nonNullable.group({

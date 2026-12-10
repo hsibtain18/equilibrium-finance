@@ -1,71 +1,100 @@
 <section class="page">
-  <header>
-    <a routerLink="/groups" class="back" aria-label="Back">
+  <header class="topbar">
+    <a routerLink="/groups" class="icon-btn" aria-label="Back to trips">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
-    <h1>{{ detail()?.name || 'Trip' }}</h1>
+    <div class="title">
+      <h1>{{ detail()?.name || 'Trip' }}</h1>
+      @if (detail(); as g) {
+        <p class="muted">
+          <span class="cap">{{ g.group_type }}</span> · {{ g.members.length }}
+          {{ g.members.length === 1 ? 'member' : 'members' }}
+        </p>
+      }
+    </div>
+    @if (detail(); as g) {
+      <span class="status" [class.active]="g.status === 'active'"><span class="dot"></span>{{ g.status }}</span>
+    }
   </header>
 
   @if (message()) {
-    <p class="ok">{{ message() }}</p>
+    <p class="ok" role="status">{{ message() }}</p>
   }
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 
   @if (detail(); as g) {
-    <div class="meta-bar">{{ g.group_type }} · {{ g.status }} · {{ g.members.length }} members</div>
-
-    <div class="card">
-      <h2>Balances</h2>
-      <ul class="list">
-        @for (b of g.balances; track b.display_name + (b.person_id || b.user_id || '')) {
+    <section class="eq-card expenses">
+      <div class="card-head">
+        <h2>Expenses</h2>
+        <a class="add-btn" routerLink="/expenses/new">
+          <span class="material-symbols-outlined">add</span> Add expense
+        </a>
+      </div>
+      <ul class="rows">
+        @for (e of g.expenses; track e.id) {
           <li>
-            <strong>{{ b.display_name }}</strong>
-            <span [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
-              {{ amountNumber(b.net_amount) | currency: 'PKR':'symbol-narrow':'1.0-0' }}
+            <a class="row" [routerLink]="['/transactions', e.id]">
+              <span class="ico"><span class="material-symbols-outlined">receipt_long</span></span>
+              <span class="body">
+                <span class="name">{{ e.merchant || e.note || e.txn_type }}</span>
+                <span class="muted">{{ e.occurred_on }}</span>
+              </span>
+              <span class="amt">{{ amountNumber(e.amount) | currency: e.currency_code : 'symbol-narrow' : '1.0-0' }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty">No expenses on this trip yet.</li>
+        }
+      </ul>
+    </section>
+
+    <section class="eq-card balances">
+      <div class="card-head">
+        <h2>Who owes whom</h2>
+      </div>
+      <ul class="rows">
+        @for (b of g.balances; track b.display_name + (b.person_id || b.user_id || '')) {
+          <li class="bal">
+            <span class="avatar">{{ initials(b.display_name) }}</span>
+            <span class="body">
+              <span class="name">{{ b.display_name }}</span>
+              <span class="muted">
+                {{ amountNumber(b.net_amount) > 0 ? 'Is owed' : amountNumber(b.net_amount) < 0 ? 'Owes' : 'Settled' }}
+              </span>
+            </span>
+            <span class="amt" [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
+              {{ amountNumber(b.net_amount) > 0 ? '+' : '' }}{{ amountNumber(b.net_amount) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
             </span>
           </li>
         } @empty {
-          <li class="empty">No split balances yet — add a group expense.</li>
+          <li class="empty">No split balances yet. Add a group expense.</li>
         }
       </ul>
       @if (g.status !== 'settled') {
-        <button class="cta" type="button" [disabled]="settling()" (click)="settle()">
+        <button class="eq-cta-primary" type="button" [disabled]="settling()" (click)="settle()">
+          <span class="material-symbols-outlined">check_circle</span>
           Settle trip
         </button>
       }
-    </div>
+    </section>
 
-    <div class="card">
-      <h2>Members</h2>
-      <ul class="list">
+    <section class="eq-card members">
+      <div class="card-head">
+        <h2>Members</h2>
+      </div>
+      <div class="chips">
         @for (m of g.members; track m.id) {
-          <li>
-            <strong>{{ m.display_name || 'Member' }}</strong>
-            <span class="meta">{{ m.role }}</span>
-          </li>
+          <span class="chip">
+            <span class="avatar sm">{{ initials(m.display_name || 'Member') }}</span>
+            {{ m.display_name || 'Member' }}
+            @if (m.role !== 'member') {
+              <span class="role">{{ m.role }}</span>
+            }
+          </span>
         }
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>Expenses</h2>
-      <ul class="list">
-        @for (e of g.expenses; track e.id) {
-          <li>
-            <a [routerLink]="['/transactions', e.id]">
-              <strong>{{ e.merchant || e.note || e.txn_type }}</strong>
-            </a>
-            <div class="meta">
-              {{ e.occurred_on }} · {{ e.amount }} {{ e.currency_code }}
-            </div>
-          </li>
-        } @empty {
-          <li class="empty">No expenses on this trip.</li>
-        }
-      </ul>
-      <a class="cta linkish" routerLink="/expenses/new">Add expense</a>
-    </div>
+      </div>
+    </section>
   }
 </section>

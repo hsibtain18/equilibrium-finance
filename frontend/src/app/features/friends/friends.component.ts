@@ -22,6 +22,20 @@ export class FriendsComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly pendingRequests = signal(0);
+  readonly filter = signal<'all' | 'they_owe' | 'i_owe' | 'settled'>('all');
+  readonly showPersonForm = signal(false);
+  readonly showIouForm = signal(false);
+
+  readonly filteredIous = computed(() => {
+    const f = this.filter();
+    return this.ious().filter((i) => {
+      if (f === 'all') return true;
+      if (f === 'settled') return i.status !== 'open';
+      return i.direction === f && i.status === 'open';
+    });
+  });
+
+  readonly settledCount = computed(() => this.ious().filter((i) => i.status !== 'open').length);
 
   readonly owedToYou = computed(() =>
     this.ious()
@@ -92,6 +106,7 @@ export class FriendsComponent implements OnInit {
         next: () => {
           this.personForm.reset({ display_name: '', email: '', phone: '', invite: false });
           this.message.set('Person saved');
+          this.showPersonForm.set(false);
           this.reload();
         },
         error: (err) => this.error.set(err?.error?.detail ?? 'Could not add person'),
@@ -114,6 +129,7 @@ export class FriendsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set('IOU recorded');
+          this.showIouForm.set(false);
           this.reload();
         },
         error: (err) => this.error.set(err?.error?.detail ?? 'Could not create IOU'),
@@ -159,6 +175,7 @@ export class FriendsComponent implements OnInit {
   }
 
   focusIou(): void {
-    document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.showIouForm.set(true);
+    setTimeout(() => document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 }

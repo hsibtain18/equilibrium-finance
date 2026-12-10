@@ -24,58 +24,61 @@
       <p class="hint">Tap to adjust · Split evenly or customize below</p>
     </article>
 
-    <label class="eq-card field-card">
-      <span class="eq-label">Merchant or recipient</span>
-      <div class="inline">
-        <span class="material-symbols-outlined">storefront</span>
-        <input formControlName="merchant" placeholder="Optional" />
-      </div>
-    </label>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Category</span>
-      <select formControlName="category_id">
-        <option value="">Uncategorized</option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Paid via account</span>
-      <select formControlName="account_id">
-        @for (account of accounts(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Date</span>
-      <input formControlName="occurred_on" type="date" />
-    </div>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Trip / group</span>
-      <select formControlName="group_id">
-        <option value="">None</option>
-        @for (g of groups(); track g.id) {
-          <option [value]="g.id">{{ g.name }}</option>
-        }
-      </select>
-    </div>
-
-    <label class="eq-card field-card">
-      <span class="eq-label">Notes & tags</span>
-      <input formControlName="note" placeholder="Note" />
-      <input formControlName="tags" placeholder="tags,comma,separated" />
-      <input formControlName="receipt_url" placeholder="Receipt URL (optional)" />
-      <label class="file-pick">
-        <span>{{ receiptFile()?.name || 'Attach receipt image/PDF' }}</span>
-        <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
+    <article class="eq-card field-card details">
+      <label class="field wide">
+        <span class="eq-label">Merchant or recipient</span>
+        <span class="inline">
+          <span class="material-symbols-outlined">storefront</span>
+          <input formControlName="merchant" placeholder="Optional" />
+        </span>
       </label>
-    </label>
+
+      <label class="field">
+        <span class="eq-label">Category</span>
+        <select formControlName="category_id">
+          <option value="">Uncategorized</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="eq-label">Paid via account</span>
+        <select formControlName="account_id">
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ account.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span class="eq-label">Date</span>
+        <input formControlName="occurred_on" type="date" />
+      </label>
+
+      <label class="field">
+        <span class="eq-label">Trip / group</span>
+        <select formControlName="group_id">
+          <option value="">None</option>
+          @for (g of groups(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="field wide">
+        <span class="eq-label">Notes & tags</span>
+        <input formControlName="note" placeholder="Note" aria-label="Note" />
+        <input formControlName="tags" placeholder="tags,comma,separated" aria-label="Tags" />
+        <input formControlName="receipt_url" placeholder="Receipt URL (optional)" aria-label="Receipt URL" />
+        <label class="file-pick">
+          <span class="material-symbols-outlined">attach_file</span>
+          <span>{{ receiptFile()?.name || 'Attach receipt image/PDF' }}</span>
+          <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
+        </label>
+      </div>
+    </article>
 
     <article class="eq-card split-card">
       <div class="split-head">

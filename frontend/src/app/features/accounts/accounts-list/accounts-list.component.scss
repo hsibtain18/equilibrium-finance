@@ -1,5 +1,5 @@
 .page {
-  max-width: 430px;
+  max-width: var(--eq-page-max);
   margin: 0 auto;
   padding: 0.85rem var(--eq-margin) 1.5rem;
   display: grid;
@@ -164,4 +164,43 @@ h2 {
 
 .error {
   color: var(--eq-error);
+}
+
+@media (min-width: 1024px) {
+  .page {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    column-gap: 1.5rem;
+    padding-top: 1.5rem;
+  }
+
+  .topbar,
+  .trust,
+  .muted,
+  .error {
+    grid-column: 1 / -1;
+  }
+
+  .topbar .logo,
+  .topbar .avatar {
+    display: none;
+  }
+
+  .total {
+    grid-column: 1;
+    grid-row: span 2;
+    position: sticky;
+    top: 1.5rem;
+    padding: 1.5rem;
+  }
+
+  .block-head,
+  .list {
+    grid-column: 2;
+  }
+
+  .list {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  }
 }

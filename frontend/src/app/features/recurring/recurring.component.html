@@ -2,94 +2,121 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo"><span class="material-symbols-outlined">event_repeat</span></div>
-      <h1>Recurring</h1>
+      <div>
+        <h1>Recurring</h1>
+        <p class="meta">Bills and income that repeat</p>
+      </div>
     </div>
-    <a routerLink="/budgets" class="ghost">Activity</a>
+    <button type="button" class="ghost-btn" [disabled]="busy()" (click)="runDue()">
+      <span class="material-symbols-outlined">bolt</span>
+      Post due now
+    </button>
   </header>
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
   @if (notice()) {
-    <p class="notice">{{ notice() }}</p>
+    <p class="notice" role="status">{{ notice() }}</p>
   }
 
-  <div class="actions">
-    <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="runDue()">
-      Post due now
-    </button>
-  </div>
+  <section class="rules">
+    <div class="section-head">
+      <h2 class="eq-label">Your rules ({{ rules().length }})</h2>
+      <button type="button" class="add-toggle" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+        <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
+        {{ showForm() ? 'Close' : 'New recurring' }}
+      </button>
+    </div>
+    <ul class="list">
+      @for (r of rules(); track r.id) {
+        <li class="eq-card rule" [class.paused]="!r.is_active">
+          <div class="row">
+            <span class="ico" [class.in]="r.txn_type === 'income'">
+              <span class="material-symbols-outlined">{{ r.txn_type === 'income' ? 'south_west' : 'event_repeat' }}</span>
+            </span>
+            <div class="mid">
+              <strong>{{ r.merchant || r.note || (r.frequency | titlecase) }}</strong>
+              <p class="meta">
+                Every {{ r.interval > 1 ? r.interval + ' ' : '' }}{{ r.frequency }}{{ r.interval > 1 ? 's' : '' }}
+                @if (r.account_name) {
+                  · {{ r.account_name }}
+                }
+              </p>
+            </div>
+            <div class="right">
+              <strong [class.in-amt]="r.txn_type === 'income'">
+                {{ r.amount | currency: r.currency_code : 'symbol-narrow' : '1.0-0' }}
+              </strong>
+              <p class="meta">
+                @if (r.is_active) {
+                  Next {{ r.next_run_on | date: 'd MMM' }}
+                } @else {
+                  Paused
+                }
+              </p>
+            </div>
+          </div>
+          <div class="buttons">
+            <button type="button" class="pill" (click)="toggleActive(r)">
+              <span class="material-symbols-outlined">{{ r.is_active ? 'pause' : 'play_arrow' }}</span>
+              {{ r.is_active ? 'Pause' : 'Resume' }}
+            </button>
+            <button type="button" class="pill danger" (click)="remove(r)">
+              <span class="material-symbols-outlined">delete</span>
+              Delete
+            </button>
+          </div>
+        </li>
+      } @empty {
+        <li class="empty eq-card">
+          <span class="material-symbols-outlined">event_repeat</span>
+          <p>No recurring bills yet. Add rent, internet or salary so they post themselves.</p>
+        </li>
+      }
+    </ul>
+  </section>
 
-  <h2 class="eq-label">Your rules</h2>
-  <ul class="list">
-    @for (r of rules(); track r.id) {
-      <li class="eq-card" [class.paused]="!r.is_active">
-        <div class="row">
-          <strong>{{ r.merchant || r.note || (r.frequency | titlecase) }}</strong>
-          <span>{{ r.amount | currency: r.currency_code:'symbol-narrow':'1.0-0' }}</span>
-        </div>
-        <div class="meta">
-          {{ r.txn_type | titlecase }} · every {{ r.interval > 1 ? r.interval + ' ' : ''
-          }}{{ r.frequency }}{{ r.interval > 1 ? 's' : '' }}
-          · next {{ r.next_run_on | date: 'mediumDate' }}
-          @if (r.account_name) {
-            · {{ r.account_name }}
-          }
-          @if (!r.is_active) {
-            · paused
-          }
-        </div>
-        <div class="row buttons">
-          <button type="button" class="link" (click)="toggleActive(r)">
-            {{ r.is_active ? 'Pause' : 'Resume' }}
-          </button>
-          <button type="button" class="link danger" (click)="remove(r)">Delete</button>
-        </div>
-      </li>
-    } @empty {
-      <li class="empty eq-card">No recurring expenses yet.</li>
-    }
-  </ul>
-
-  <form class="eq-card form" [formGroup]="form" (ngSubmit)="save()">
+  <form class="eq-card form" [class.open]="showForm()" [formGroup]="form" (ngSubmit)="save()">
     <h3>New recurring</h3>
-    <label class="field">
-      <span>Account</span>
-      <select formControlName="account_id">
-        @for (a of accounts(); track a.id) {
-          <option [value]="a.id">{{ a.name }}</option>
-        }
-      </select>
-    </label>
-    <label class="field">
-      <span>Type</span>
-      <select formControlName="txn_type">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-    </label>
-    <label class="field">
-      <span>Category</span>
-      <select formControlName="category_id">
-        <option value="">None</option>
-        @for (c of categories(); track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
-        }
-      </select>
-    </label>
-    <label class="field">
-      <span>Amount (PKR)</span>
-      <input formControlName="amount" type="number" min="1" />
-    </label>
-    <label class="field">
-      <span>Merchant</span>
-      <input formControlName="merchant" placeholder="Nayatel, Careem…" />
-    </label>
-    <label class="field">
-      <span>Note</span>
-      <input formControlName="note" />
-    </label>
+    <div class="seg" role="radiogroup" aria-label="Type">
+      <label [class.on]="form.controls.txn_type.value === 'expense'">
+        <input type="radio" formControlName="txn_type" value="expense" /> Expense
+      </label>
+      <label [class.on]="form.controls.txn_type.value === 'income'">
+        <input type="radio" formControlName="txn_type" value="income" /> Income
+      </label>
+    </div>
     <div class="split">
+      <label class="field">
+        <span>Merchant</span>
+        <input formControlName="merchant" placeholder="Nayatel, K-Electric…" />
+      </label>
+      <label class="field">
+        <span>Amount (PKR)</span>
+        <input formControlName="amount" type="number" min="1" inputmode="numeric" />
+      </label>
+    </div>
+    <div class="split even">
+      <label class="field">
+        <span>Account</span>
+        <select formControlName="account_id">
+          @for (a of accounts(); track a.id) {
+            <option [value]="a.id">{{ a.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Category</span>
+        <select formControlName="category_id">
+          <option value="">None</option>
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="split three">
       <label class="field">
         <span>Frequency</span>
         <select formControlName="frequency">
@@ -101,12 +128,16 @@
       </label>
       <label class="field">
         <span>Every</span>
-        <input formControlName="interval" type="number" min="1" max="24" />
+        <input formControlName="interval" type="number" min="1" max="24" inputmode="numeric" />
+      </label>
+      <label class="field">
+        <span>Starts on</span>
+        <input formControlName="start_on" type="date" />
       </label>
     </div>
     <label class="field">
-      <span>Starts on</span>
-      <input formControlName="start_on" type="date" />
+      <span>Note</span>
+      <input formControlName="note" placeholder="Optional" />
     </label>
     <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid">
       Add recurring

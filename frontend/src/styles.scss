@@ -78,6 +78,47 @@
   --eq-surface-high: var(--eq-surface-container-high);
 }
 
+/* Responsive layout tokens. Phones keep the Stitch single column; wider screens
+   get a side menu (see shell) and wider content. */
+:root {
+  --eq-side-width: 0px;
+  --eq-page-max: 430px;   /* dashboards and lists */
+  --eq-form-max: 430px;   /* forms and detail screens */
+}
+
+@media (min-width: 768px) {
+  :root {
+    --eq-side-width: 80px;
+    --eq-page-max: 900px;
+    --eq-form-max: 640px;
+    --eq-margin: 1.5rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --eq-side-width: 256px;
+    --eq-page-max: 1160px;
+    --eq-form-max: 720px;
+    --eq-margin: 2rem;
+  }
+}
+
+/* Page roots are CSS grids; without this a horizontal scroller (balances, chips)
+   stretches the implicit column past the screen edge on phones. */
+.page,
+.home {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Map Ionic tokens onto Equilibrium palette */
 :root {
   --ion-font-family: Inter, system-ui, sans-serif;

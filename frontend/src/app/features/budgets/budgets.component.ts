@@ -1,10 +1,22 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+
+const CATEGORY_ICONS: [RegExp, string][] = [
+  [/food|dining|restaurant|cafe/i, 'restaurant'],
+  [/grocer/i, 'shopping_basket'],
+  [/transport|commute|fuel|ride/i, 'directions_car'],
+  [/util|electric|bill|internet/i, 'bolt'],
+  [/rent|home/i, 'home'],
+  [/health|medic/i, 'medical_services'],
+  [/shop|cloth/i, 'shopping_bag'],
+  [/entertain|tech|subscri/i, 'devices'],
+  [/travel|trip/i, 'luggage'],
+];
 
 @Component({
   selector: 'app-budgets',
@@ -22,8 +34,31 @@ export class BudgetsComponent implements OnInit {
   readonly savings = signal<SavingsPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(true);
+  readonly showBudgetForm = signal(false);
+  readonly showGoalForm = signal(false);
 
   private readonly now = new Date();
+  readonly monthLabel = this.now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  private readonly daysInMonth = new Date(this.now.getFullYear(), this.now.getMonth() + 1, 0).getDate();
+  readonly daysLeft = this.daysInMonth - this.now.getDate() + 1;
+
+  readonly totals = computed(() => {
+    const list = this.budgets();
+    const limit = list.reduce((s, b) => s + Number(b.limit_amount), 0);
+    const spent = list.reduce((s, b) => s + Number(b.spent_amount), 0);
+    const left = limit - spent;
+    const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+    const elapsed = Math.max(1, this.now.getDate());
+    return {
+      limit,
+      spent,
+      left,
+      pct,
+      dailyAllowed: Math.max(0, left) / Math.max(1, this.daysLeft),
+      avgBurn: spent / elapsed,
+    };
+  });
 
   readonly budgetForm = this.fb.nonNullable.group({
     category_id: ['', Validators.required],
@@ -47,7 +82,13 @@ export class BudgetsComponent implements OnInit {
   }
 
   reload(): void {
-    this.ledger.listBudgets().subscribe((b) => this.budgets.set(b));
+    this.ledger.listBudgets().subscribe({
+      next: (b) => {
+        this.budgets.set(b);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
     this.ledger.listSavings().subscribe((s) => this.savings.set(s));
   }
 
@@ -55,7 +96,10 @@ export class BudgetsComponent implements OnInit {
     if (this.budgetForm.invalid) return;
     const v = this.budgetForm.getRawValue();
     this.ledger.createBudget(v).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.showBudgetForm.set(false);
+        this.reload();
+      },
       error: (err) => this.error.set(err?.error?.detail ?? 'Budget failed'),
     });
   }
@@ -66,6 +110,7 @@ export class BudgetsComponent implements OnInit {
     this.ledger.createSavings(v).subscribe({
       next: () => {
         this.savingsForm.reset({ name: '', target_amount: 100000, current_amount: 0 });
+        this.showGoalForm.set(false);
         this.reload();
       },
       error: (err) => this.error.set(err?.error?.detail ?? 'Savings failed'),
@@ -79,5 +124,19 @@ export class BudgetsComponent implements OnInit {
       next: () => this.reload(),
       error: (err) => this.error.set(err?.error?.detail ?? 'Contribute failed'),
     });
+  }
+
+  status(b: BudgetPublic): 'ok' | 'near' | 'over' {
+    if (b.progress_pct > 100) return 'over';
+    if (b.progress_pct >= 80) return 'near';
+    return 'ok';
+  }
+
+  remaining(b: BudgetPublic): number {
+    return Number(b.limit_amount) - Number(b.spent_amount);
+  }
+
+  iconFor(name: string | null): string {
+    return CATEGORY_ICONS.find(([re]) => re.test(name ?? ''))?.[1] ?? 'category';
   }
 }

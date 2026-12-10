@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -34,6 +34,21 @@ export class SettingsComponent implements OnInit {
   readonly localDrafts = signal<{ id: string; created_at: string; status: string }[]>([]);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly editing = signal(false);
+
+  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.is_read).length);
+
+  initials(): string {
+    const s = this.settings();
+    const source = (s?.display_name || s?.email || '?').trim();
+    return (
+      source
+        .split(/[\s@.]+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
+  }
 
   readonly profileForm = this.fb.nonNullable.group({
     display_name: [''],
@@ -79,6 +94,7 @@ export class SettingsComponent implements OnInit {
         next: (s) => {
           this.settings.set(s);
           this.message.set('Profile saved');
+          this.editing.set(false);
           this.auth.loadMe().subscribe();
         },
         error: (err) => this.error.set(err?.error?.detail ?? 'Could not save settings'),

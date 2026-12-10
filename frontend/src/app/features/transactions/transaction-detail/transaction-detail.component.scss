@@ -1,5 +1,5 @@
 .page {
-  max-width: 430px;
+  max-width: var(--eq-form-max);
   margin: 0 auto;
   padding: 1rem var(--eq-margin) 5rem;
 }
@@ -67,7 +67,7 @@ header {
   border: 0;
   border-radius: 0.5rem;
   background: var(--eq-primary-container);
-  color: var(--eq-on-primary);
+  color: #fff;
 }
 
 .upload {

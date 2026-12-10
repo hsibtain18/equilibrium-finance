@@ -1,4 +1,50 @@
 <div class="shell">
+  <nav class="side-nav" aria-label="Main menu">
+    <a routerLink="/home" class="brand" aria-label="Equilibrium home">
+      <span class="brand-mark"><span class="material-symbols-outlined">balance</span></span>
+      <span class="brand-text">
+        <strong>Equilibrium</strong>
+        <small>Finance PK</small>
+      </span>
+    </a>
+
+    <div class="side-actions">
+      <a routerLink="/expenses/new" class="side-cta primary" title="New transaction">
+        <span class="material-symbols-outlined">add</span>
+        <span class="side-label">New transaction</span>
+      </a>
+      <a routerLink="/expenses/ai" class="side-cta" title="AI log">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        <span class="side-label">AI log</span>
+      </a>
+    </div>
+
+    @for (section of sections; track section.title) {
+      <div class="side-section">
+        <p class="side-title">{{ section.title }}</p>
+        @for (item of section.items; track item.path) {
+          <a
+            class="side-link"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            [title]="item.label"
+          >
+            <span class="material-symbols-outlined">{{ item.icon }}</span>
+            <span class="side-label">{{ item.label }}</span>
+          </a>
+        }
+      </div>
+    }
+
+    <div class="side-footer">
+      <a class="side-link" routerLink="/settings" routerLinkActive="active" title="Settings">
+        <span class="material-symbols-outlined">settings</span>
+        <span class="side-label">Settings</span>
+      </a>
+    </div>
+  </nav>
+
   <main class="content">
     <router-outlet />
   </main>

@@ -27,6 +27,13 @@ addIcons({
   settingsOutline,
 });
 
+interface NavItem {
+  path: string;
+  label: string;
+  icon: string;
+  exact?: boolean;
+}
+
 @Component({
   selector: 'app-shell',
   standalone: true,
@@ -46,6 +53,29 @@ addIcons({
 })
 export class ShellComponent implements OnInit {
   private readonly offline = inject(OfflineSyncService);
+
+  readonly sections: { title: string; items: NavItem[] }[] = [
+    {
+      title: 'Overview',
+      items: [
+        { path: '/home', label: 'Home', icon: 'space_dashboard' },
+        { path: '/transactions', label: 'Transactions', icon: 'receipt_long' },
+        { path: '/accounts', label: 'Accounts', icon: 'account_balance_wallet' },
+        { path: '/budgets', label: 'Budgets & activity', icon: 'donut_large' },
+      ],
+    },
+    {
+      title: 'Social',
+      items: [
+        { path: '/friends', label: 'Friends & IOUs', icon: 'group' },
+        { path: '/groups', label: 'Trips & groups', icon: 'luggage' },
+      ],
+    },
+    {
+      title: 'Planning',
+      items: [{ path: '/recurring', label: 'Recurring', icon: 'event_repeat' }],
+    },
+  ];
 
   ngOnInit(): void {
     this.offline.startAutoSync();

@@ -1,71 +1,56 @@
-.page {
-  max-width: 430px;
-  margin: 0 auto;
-  min-height: 100dvh;
-  padding: 1rem var(--eq-margin) 6rem;
-}
+@use '../../../shared/styles/form-page';
 
-header {
-  display: flex;
-  align-items: center;
+.types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  margin-bottom: 1rem;
 
-  h1 {
-    margin: 0;
-    font-size: 22px;
+  @media (min-width: 480px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.back {
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  color: var(--eq-on-surface);
+legend {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--eq-on-surface-variant);
+  padding: 0;
+  margin-bottom: 0.4rem;
 }
 
-.card {
-  background: var(--eq-surface-lowest);
-  border-radius: 1rem;
-  padding: 1.25rem;
-  display: grid;
-  gap: 1rem;
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
-}
-
-.field {
-  display: grid;
-  gap: 0.35rem;
-
-  span {
-    font-size: 12px;
-    font-weight: 500;
-  }
-
-  input,
-  select {
-    border: 0;
-    border-radius: 0.5rem;
-    background: var(--eq-surface-low);
-    padding: 0.8rem 0.9rem;
-    color: var(--eq-on-surface);
-  }
-}
-
-.cta {
-  height: 44px;
-  border: 0;
-  border-radius: 0.5rem;
-  background: var(--eq-primary-container);
-  color: var(--eq-on-primary);
+.type {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--eq-radius-xl);
+  background: var(--eq-surface-container-high);
+  color: var(--eq-on-surface-variant);
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-}
+  outline: 1px solid transparent;
 
-.error {
-  margin: 0;
-  color: var(--eq-error);
-  font-size: 13px;
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .material-symbols-outlined {
+    font-size: 22px;
+  }
+
+  &.on {
+    background: color-mix(in srgb, var(--eq-primary-container) 22%, transparent);
+    outline-color: var(--eq-primary-container);
+    color: var(--eq-on-surface);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--eq-primary);
+  }
 }

@@ -6,30 +6,46 @@
     <h1>Add category</h1>
   </header>
 
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="field">
-      <span>Name</span>
-      <input formControlName="name" placeholder="e.g. Education" />
-    </label>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="eq-card preview">
+      <span class="badge" [class.income]="form.controls.kind.value === 'income'">
+        <span class="material-symbols-outlined">{{ form.controls.icon.value || 'category' }}</span>
+      </span>
+      <div>
+        <strong>{{ form.controls.name.value || 'New category' }}</strong>
+        <small>{{ form.controls.kind.value === 'income' ? 'Income' : 'Expense' }} category</small>
+      </div>
+    </div>
 
-    <label class="field">
-      <span>Kind</span>
-      <select formControlName="kind">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-    </label>
+    <div class="segmented" role="radiogroup" aria-label="Kind">
+      <label [class.on]="form.controls.kind.value === 'expense'">
+        <input type="radio" formControlName="kind" value="expense" />
+        Expense
+      </label>
+      <label [class.on]="form.controls.kind.value === 'income'">
+        <input type="radio" formControlName="kind" value="income" />
+        Income
+      </label>
+    </div>
 
-    <label class="field">
-      <span>Icon key</span>
-      <input formControlName="icon" placeholder="Optional material icon name" />
-    </label>
+    <div class="eq-card fields">
+      <label class="field">
+        <span>Name</span>
+        <input formControlName="name" placeholder="e.g. Education" />
+      </label>
+
+      <label class="field">
+        <span>Icon key</span>
+        <input formControlName="icon" placeholder="Optional material icon name" />
+      </label>
+    </div>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting()">
+      <span class="material-symbols-outlined">check</span>
       {{ submitting() ? 'Saving…' : 'Save category' }}
     </button>
   </form>

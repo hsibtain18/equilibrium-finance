@@ -1,85 +1,177 @@
 <section class="page">
   <header class="topbar">
     <div class="brand">
-      <div class="logo"><span class="material-symbols-outlined">pie_chart</span></div>
-      <h1>Activity</h1>
+      <div class="logo"><span class="material-symbols-outlined">donut_large</span></div>
+      <div>
+        <h1>Budgets</h1>
+        <p class="muted">{{ monthLabel }}</p>
+      </div>
     </div>
-    <div class="links">
-      <a routerLink="/recurring" class="ghost">Recurring</a>
-      <a routerLink="/friends" class="ghost">Friends</a>
-    </div>
+    <button type="button" class="pill-btn" (click)="showBudgetForm.set(!showBudgetForm())" [attr.aria-expanded]="showBudgetForm()">
+      <span class="material-symbols-outlined">tune</span>
+      Adjust caps
+    </button>
   </header>
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 
-  <h2 class="eq-label">Category budgets</h2>
-  <ul class="list">
-    @for (b of budgets(); track b.id) {
-      <li class="eq-card" [class.warn]="b.warning">
-        <div class="row">
-          <strong>{{ b.category_name }}</strong>
-          <span>{{ b.spent_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }} / {{ b.limit_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}</span>
-        </div>
-        <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
-        <div class="meta">
-          {{ b.progress_pct }}%
-          @if (b.warning) {
-            · warning ≥80%
+  <article class="eq-card summary">
+    <div class="summary-top">
+      <p class="eq-label">{{ monthLabel }} budget</p>
+      <span class="eq-pill safe"><span class="dot"></span> {{ daysLeft }} days left</span>
+    </div>
+    <div class="summary-main">
+      <div>
+        <p class="big" [class.neg]="totals().left < 0">
+          {{ totals().left | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+          <span>{{ totals().left < 0 ? 'over' : 'left' }}</span>
+        </p>
+        <p class="muted">
+          {{ totals().spent | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} spent of
+          {{ totals().limit | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+        </p>
+      </div>
+      <div class="ring" [style.--pct]="Math.min(totals().pct, 100)" [class.over]="totals().pct > 100">
+        <span><strong>{{ totals().pct }}%</strong><small>spent</small></span>
+      </div>
+    </div>
+    <div class="burn">
+      <div>
+        <p class="muted">Daily allowance</p>
+        <p class="burn-amt">{{ totals().dailyAllowed | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} / day</p>
+      </div>
+      <div class="right">
+        <p class="muted">Average spend</p>
+        <p class="burn-amt">{{ totals().avgBurn | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} / day</p>
+      </div>
+    </div>
+  </article>
+
+  @if (showBudgetForm()) {
+    <form class="eq-card form" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
+      <h3>Set a category cap</h3>
+      <label class="field">
+        <span>Category</span>
+        <select formControlName="category_id">
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
           }
-        </div>
-      </li>
-    } @empty {
-      <li class="empty eq-card">No budgets this month.</li>
-    }
-  </ul>
+        </select>
+      </label>
+      <label class="field">
+        <span>Monthly limit (PKR)</span>
+        <input formControlName="limit_amount" type="number" min="1" inputmode="numeric" />
+      </label>
+      <div class="form-actions">
+        <button type="button" class="eq-cta-secondary" (click)="showBudgetForm.set(false)">Cancel</button>
+        <button class="eq-cta-primary" type="submit">Save cap</button>
+      </div>
+    </form>
+  }
 
-  <form class="eq-card form" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">
-    <h3>Set budget</h3>
-    <label class="field">
-      <span>Category</span>
-      <select formControlName="category_id">
-        @for (c of categories(); track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
+  <section class="vaults">
+    <div class="section-head">
+      <h2>Category budgets</h2>
+      <span class="muted">{{ budgets().length }} active</span>
+    </div>
+    <ul class="list">
+      @for (b of budgets(); track b.id) {
+        <li class="eq-card vault" [attr.data-status]="status(b)">
+          <div class="vault-top">
+            <span class="ico"><span class="material-symbols-outlined">{{ iconFor(b.category_name) }}</span></span>
+            <div class="vault-name">
+              <strong>{{ b.category_name }}</strong>
+              @if (status(b) === 'near') {
+                <span class="tag near">Near limit</span>
+              } @else if (status(b) === 'over') {
+                <span class="tag over">Over limit</span>
+              }
+            </div>
+            <div class="vault-amt">
+              <strong>{{ b.spent_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</strong>
+              <span class="muted">of {{ b.limit_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+            </div>
+          </div>
+          <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
+          <div class="vault-meta">
+            <span class="muted">{{ b.progress_pct }}% spent</span>
+            <span class="left">
+              @if (remaining(b) >= 0) {
+                {{ remaining(b) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} left
+              } @else {
+                +{{ -remaining(b) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} over
+              }
+            </span>
+          </div>
+        </li>
+      } @empty {
+        @if (!loading()) {
+          <li class="eq-card empty">
+            <span class="material-symbols-outlined">savings</span>
+            <p>No budgets this month yet.</p>
+            <button type="button" class="eq-cta-primary" (click)="showBudgetForm.set(true)">Set your first cap</button>
+          </li>
         }
-      </select>
-    </label>
-    <label class="field">
-      <span>Limit (PKR)</span>
-      <input formControlName="limit_amount" type="number" min="1" />
-    </label>
-    <button class="eq-cta-primary" type="submit">Save budget</button>
-  </form>
+      }
+    </ul>
+  </section>
 
-  <h2 class="eq-label">Savings goals</h2>
-  <ul class="list">
-    @for (s of savings(); track s.id) {
-      <li class="eq-card">
-        <div class="row">
-          <strong>{{ s.name }}</strong>
-          <span>{{ s.current_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }} / {{ s.target_amount | currency: 'PKR':'symbol-narrow':'1.0-0' }}</span>
+  <section class="goals">
+    <div class="section-head">
+      <h2>Savings goals</h2>
+      <button type="button" class="text-btn" (click)="showGoalForm.set(!showGoalForm())">
+        <span class="material-symbols-outlined">add</span> New goal
+      </button>
+    </div>
+
+    @if (showGoalForm()) {
+      <form class="eq-card form" [formGroup]="savingsForm" (ngSubmit)="saveSavings()">
+        <label class="field">
+          <span>Goal name</span>
+          <input formControlName="name" placeholder="e.g. Hunza trip" />
+        </label>
+        <div class="two">
+          <label class="field">
+            <span>Target (PKR)</span>
+            <input formControlName="target_amount" type="number" min="1" inputmode="numeric" />
+          </label>
+          <label class="field">
+            <span>Saved so far</span>
+            <input formControlName="current_amount" type="number" min="0" inputmode="numeric" />
+          </label>
         </div>
-        <div class="bar"><span [style.width.%]="s.progress_pct"></span></div>
-        <button type="button" class="link" (click)="contribute(s.id)">Contribute</button>
-      </li>
+        <div class="form-actions">
+          <button type="button" class="eq-cta-secondary" (click)="showGoalForm.set(false)">Cancel</button>
+          <button class="eq-cta-primary" type="submit">Add goal</button>
+        </div>
+      </form>
     }
-  </ul>
 
-  <form class="eq-card form" [formGroup]="savingsForm" (ngSubmit)="saveSavings()">
-    <h3>New goal</h3>
-    <label class="field">
-      <span>Goal name</span>
-      <input formControlName="name" />
-    </label>
-    <label class="field">
-      <span>Target</span>
-      <input formControlName="target_amount" type="number" min="1" />
-    </label>
-    <label class="field">
-      <span>Current</span>
-      <input formControlName="current_amount" type="number" min="0" />
-    </label>
-    <button class="eq-cta-primary" type="submit">Add goal</button>
-  </form>
+    <ul class="list">
+      @for (s of savings(); track s.id) {
+        <li class="eq-card goal">
+          <div class="ring sm" [style.--pct]="Math.min(s.progress_pct, 100)">
+            <span><strong>{{ s.progress_pct }}%</strong></span>
+          </div>
+          <div class="goal-copy">
+            <strong>{{ s.name }}</strong>
+            <span class="muted">
+              {{ s.current_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} of
+              {{ s.target_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+            </span>
+          </div>
+          <button type="button" class="eq-cta-secondary sm" (click)="contribute(s.id)">Add money</button>
+        </li>
+      } @empty {
+        <li class="eq-card empty"><p>No savings goals yet.</p></li>
+      }
+    </ul>
+  </section>
+
+  <nav class="more">
+    <a routerLink="/recurring"><span class="material-symbols-outlined">event_repeat</span> Recurring payments</a>
+    <a routerLink="/friends"><span class="material-symbols-outlined">group</span> Friends & IOUs</a>
+  </nav>
 </section>
