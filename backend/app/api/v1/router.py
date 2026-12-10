@@ -6,6 +6,7 @@ from app.api.v1 import (
     auth,
     budgets,
     categories,
+    friends,
     groups,
     health,
     home,
@@ -31,6 +32,7 @@ api_router.include_router(categories.router)
 api_router.include_router(transactions.router)
 api_router.include_router(transfers.router)
 api_router.include_router(people.router)
+api_router.include_router(friends.router)
 api_router.include_router(ious.router)
 api_router.include_router(groups.router)
 api_router.include_router(budgets.router)

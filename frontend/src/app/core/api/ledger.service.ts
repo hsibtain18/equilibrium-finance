@@ -10,6 +10,10 @@ import {
   AskResponse,
   BudgetPublic,
   CategoryPublic,
+  FriendRequestPublic,
+  FriendRequestResult,
+  FriendRequestsResponse,
+  FriendSearchResult,
   GroupDetailPublic,
   GroupPublic,
   HomeSummary,
@@ -484,6 +488,47 @@ export class LedgerService {
       { text },
       { headers: this.authHeaders() },
     );
+  }
+
+  searchFriendByEmail(email: string): Observable<FriendSearchResult> {
+    return this.http.get<FriendSearchResult>(`${API_BASE_URL}/friends/search`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('email', email),
+    });
+  }
+
+  sendFriendRequest(email: string, name?: string | null): Observable<FriendRequestResult> {
+    return this.http.post<FriendRequestResult>(
+      `${API_BASE_URL}/friends/requests`,
+      { email, name: name || null },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listFriendRequests(): Observable<FriendRequestsResponse> {
+    return this.http.get<FriendRequestsResponse>(`${API_BASE_URL}/friends/requests`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  acceptFriendRequest(id: string): Observable<FriendRequestResult> {
+    return this.http.post<FriendRequestResult>(
+      `${API_BASE_URL}/friends/requests/${id}/accept`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  declineFriendRequest(id: string): Observable<FriendRequestPublic> {
+    return this.http.post<FriendRequestPublic>(
+      `${API_BASE_URL}/friends/requests/${id}/decline`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  cancelFriendRequest(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/friends/requests/${id}`, { headers: this.authHeaders() });
   }
 
   learnMerchant(payload: {

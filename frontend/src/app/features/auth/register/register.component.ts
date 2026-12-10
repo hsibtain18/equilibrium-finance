@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
@@ -17,6 +17,7 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
@@ -27,6 +28,14 @@ export class RegisterComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(10)]],
   });
+
+  constructor() {
+    // Invite emails link here with ?email=… so the invited address is pre-filled.
+    const invited = this.route.snapshot.queryParamMap.get('email');
+    if (invited && invited.length <= 254) {
+      this.form.patchValue({ email: invited });
+    }
+  }
 
   togglePassword(): void {
     this.showPassword.update((v) => !v);

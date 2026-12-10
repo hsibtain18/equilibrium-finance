@@ -1,0 +1,134 @@
+"""Outgoing email. Never raises: callers get a status string instead.
+
+Statuses: ``sent`` (SMTP accepted it), ``failed`` (SMTP error), ``not_configured`` (SMTP_HOST empty).
+Every message is also appended to an in-memory ``OUTBOX`` so dev/tests can inspect what would be sent.
+"""
+
+from __future__ import annotations
+
+import html
+import logging
+import smtplib
+import ssl
+import threading
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from email.message import EmailMessage
+
+from app.core.config import settings
+
+logger = logging.getLogger("equilibrium.mailer")
+
+SENT = "sent"
+FAILED = "failed"
+NOT_CONFIGURED = "not_configured"
+
+
+@dataclass(frozen=True)
+class Outgoing:
+    to: str
+    subject: str
+    text: str
+    html: str | None = None
+
+
+OUTBOX: deque[Outgoing] = deque(maxlen=200)
+_OUTBOX_LOCK = threading.Lock()
+_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="mailer")
+
+
+def _clean_header(value: str) -> str:
+    return " ".join(value.replace("\r", " ").replace("\n", " ").split())[:200]
+
+
+def smtp_configured() -> bool:
+    return bool(settings.smtp_host.strip())
+
+
+def _deliver(msg: Outgoing) -> str:
+    if not smtp_configured():
+        logger.info("Email not sent (SMTP not configured): to=%s subject=%s", msg.to, msg.subject)
+        return NOT_CONFIGURED
+    email = EmailMessage()
+    email["From"] = _clean_header(settings.smtp_from)
+    email["To"] = _clean_header(msg.to)
+    email["Subject"] = _clean_header(msg.subject)
+    email.set_content(msg.text)
+    if msg.html:
+        email.add_alternative(msg.html, subtype="html")
+    try:
+        if settings.smtp_use_ssl:
+            client: smtplib.SMTP = smtplib.SMTP_SSL(
+                settings.smtp_host,
+                settings.smtp_port,
+                timeout=settings.smtp_timeout_seconds,
+                context=ssl.create_default_context(),
+            )
+        else:
+            client = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout_seconds)
+        with client:
+            if settings.smtp_starttls and not settings.smtp_use_ssl:
+                client.starttls(context=ssl.create_default_context())
+            if settings.smtp_user:
+                client.login(settings.smtp_user, settings.smtp_password)
+            client.send_message(email)
+        return SENT
+    except Exception:  # noqa: BLE001 - mail must never break the request
+        logger.exception("Email delivery failed: to=%s subject=%s", msg.to, msg.subject)
+        return FAILED
+
+
+def send_email(msg: Outgoing) -> str:
+    """Send now (blocks up to SMTP_TIMEOUT_SECONDS) and return the delivery status."""
+    with _OUTBOX_LOCK:
+        OUTBOX.append(msg)
+    return _deliver(msg)
+
+
+def send_email_background(msg: Outgoing) -> None:
+    """Fire-and-forget for notification emails where the caller does not need the status."""
+    with _OUTBOX_LOCK:
+        OUTBOX.append(msg)
+    if smtp_configured():
+        _POOL.submit(_deliver, msg)
+    else:
+        logger.info("Email not sent (SMTP not configured): to=%s subject=%s", msg.to, msg.subject)
+
+
+def clear_outbox_for_tests() -> None:
+    with _OUTBOX_LOCK:
+        OUTBOX.clear()
+
+
+def render_email(
+    heading: str,
+    lines: list[str],
+    *,
+    cta_label: str | None = None,
+    cta_url: str | None = None,
+) -> tuple[str, str]:
+    """Return (plain_text, html). All user-supplied strings are HTML-escaped."""
+    text_parts = [heading, "", *lines]
+    if cta_label and cta_url:
+        text_parts += ["", f"{cta_label}: {cta_url}"]
+    text_parts += ["", "- Equilibrium Finance"]
+
+    body = "".join(f"<p style=\"margin:0 0 12px\">{html.escape(line)}</p>" for line in lines)
+    button = ""
+    if cta_label and cta_url:
+        button = (
+            f"<p style=\"margin:20px 0\"><a href=\"{html.escape(cta_url, quote=True)}\" "
+            "style=\"background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;"
+            f"text-decoration:none;font-weight:600\">{html.escape(cta_label)}</a></p>"
+        )
+    page = (
+        "<div style=\"font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#111\">"
+        f"<h2 style=\"margin:0 0 16px\">{html.escape(heading)}</h2>{body}{button}"
+        "<p style=\"color:#666;font-size:12px\">Equilibrium Finance</p></div>"
+    )
+    return "\n".join(text_parts), page
+
+
+def app_url(path: str) -> str:
+    return settings.app_base_url.rstrip("/") + "/" + path.lstrip("/")

@@ -44,6 +44,19 @@ class Settings(BaseSettings):
     # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
     trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
 
+    # Outgoing email (invites, friend requests, shared-expense alerts). Leave SMTP_HOST empty to
+    # disable delivery: messages are logged + kept in an in-memory outbox and marked not_configured.
+    smtp_host: str = Field(default="", alias="SMTP_HOST")
+    smtp_port: int = Field(default=587, alias="SMTP_PORT")
+    smtp_user: str = Field(default="", alias="SMTP_USER")
+    smtp_password: str = Field(default="", alias="SMTP_PASSWORD")
+    smtp_from: str = Field(default="Equilibrium Finance <no-reply@localhost>", alias="SMTP_FROM")
+    smtp_starttls: bool = Field(default=True, alias="SMTP_STARTTLS")
+    smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
+    smtp_timeout_seconds: float = Field(default=10.0, alias="SMTP_TIMEOUT_SECONDS")
+    # Public URL of the web app; used for links inside emails.
+    app_base_url: str = Field(default="http://localhost:4200", alias="APP_BASE_URL")
+
     # Local LLM (Ollama) for AI text → expense draft. Keep on the same host as FastAPI.
     llm_enabled: bool = Field(default=True, alias="LLM_ENABLED")
     llm_base_url: str = Field(default="http://127.0.0.1:11434", alias="LLM_BASE_URL")

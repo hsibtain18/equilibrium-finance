@@ -149,11 +149,28 @@ def _quiet_nudge(db: Session, user_id: UUID, today: date) -> list[NudgePublic]:
     )]
 
 
+def _friend_request_nudge(db: Session, user_id: UUID) -> list[NudgePublic]:
+    from app.models.user import User
+    from app.services.friends import pending_incoming_count
+
+    user = db.get(User, user_id)
+    count = pending_incoming_count(db, user_id, user.email) if user else 0
+    if not count:
+        return []
+    return [NudgePublic(
+        id=f"friend-requests-{count}", kind="friend", severity="warn",
+        title=f"{count} friend request{'s' if count != 1 else ''} waiting",
+        body="Accept to split expenses and keep IOUs in sync.",
+        action_url="/friends/add?tab=requests",
+    )]
+
+
 def build_nudges(db: Session, user_id: UUID, today: date | None = None, now: datetime | None = None) -> list[NudgePublic]:
     base = today or date.today()
     moment = now or datetime.now(timezone.utc)
     nudges = (
-        _budget_nudges(db, user_id, base)
+        _friend_request_nudge(db, user_id)
+        + _budget_nudges(db, user_id, base)
         + _pace_nudge(db, user_id, base)
         + _recurring_nudges(db, user_id, base)
         + _iou_nudges(db, user_id, moment)

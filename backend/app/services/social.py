@@ -168,6 +168,7 @@ def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, To
         return user, issue_tokens(db, user)
 
     user = db.scalar(select(User).where(User.email == email))
+    is_new_user = user is None
     if user is None:
         user = User(email=email, password_hash=None, full_name=full_name)
         db.add(user)
@@ -213,4 +214,8 @@ def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, To
 
     tokens = issue_tokens(db, user)
     db.refresh(user)
+    if is_new_user:
+        from app.services.friends import claim_requests_for_new_user
+
+        claim_requests_for_new_user(db, user)
     return user, tokens

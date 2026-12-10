@@ -284,6 +284,8 @@ export class HomeComponent implements OnInit {
         return 'handshake';
       case 'pace':
         return 'trending_up';
+      case 'friend':
+        return 'person_add';
       default:
         return 'auto_awesome';
     }

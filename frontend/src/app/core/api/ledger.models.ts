@@ -242,6 +242,39 @@ export interface AiStatus {
   fallback_heuristic: boolean;
 }
 
+export type FriendRelationship = 'none' | 'self' | 'friend' | 'request_sent' | 'request_received';
+
+export interface FriendSearchResult {
+  email: string;
+  found: boolean;
+  name: string | null;
+  relationship: FriendRelationship;
+  request_id: string | null;
+}
+
+export interface FriendRequestPublic {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+  other_name: string;
+  other_email: string;
+  other_on_app: boolean;
+  email_status: 'sent' | 'failed' | 'not_configured' | null;
+  created_at: string;
+}
+
+export interface FriendRequestResult {
+  request: FriendRequestPublic;
+  outcome: 'request_sent' | 'invite_sent' | 'accepted';
+  message: string;
+  invite_link: string | null;
+}
+
+export interface FriendRequestsResponse {
+  incoming: FriendRequestPublic[];
+  outgoing: FriendRequestPublic[];
+}
+
 export interface MerchantMemoryPublic {
   id: string;
   merchant_display: string;

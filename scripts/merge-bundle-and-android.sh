@@ -7,6 +7,10 @@
 #   ./scripts/merge-bundle-and-android.sh ./equilibrium-finance-2026-12-08.zip ~/equilibrium-finance
 #   SKIP_ANDROID=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip   # merge + npm only
 #   OPEN_STUDIO=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip    # also open Android Studio
+#   INSTALL_TOOLS=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip  # also install Java/Android Studio/SDK
+#
+# Order on a fresh Linux Mint box: merge bundle -> install-android-tools-linux-mint.sh
+# (called from here when tools are missing) -> npm install -> backend -> cap sync.
 #
 set -euo pipefail
 
@@ -40,6 +44,9 @@ Env:
   SKIP_BACKEND=1   skip backend venv + alembic upgrade head
   OPEN_STUDIO=1    run: npx cap open android (needs Android Studio)
   KEEP_ENV=1       always keep existing target .env (default: keep if present)
+  INSTALL_TOOLS=1  run scripts/install-android-tools-linux-mint.sh without asking if tools are missing
+  INSTALL_TOOLS=0  never offer to install tools
+  INSTALLER_ARGS   extra flags for the installer, e.g. "--no-studio --with-chrome"
 EOF
 }
 
@@ -206,6 +213,37 @@ else
   ok "All core tools look present"
 fi
 
+# Offer to install what is missing (Java, Android Studio/SDK, Node, ...) now that the
+# bundle is merged. Needs a real terminal for the prompt, or INSTALL_TOOLS=1.
+INSTALLER="${TARGET_REPO}/scripts/install-android-tools-linux-mint.sh"
+[[ -f "${INSTALLER}" ]] || INSTALLER="${SCRIPT_DIR}/install-android-tools-linux-mint.sh"
+if [[ ${#MISSING[@]} -gt 0 && "${INSTALL_TOOLS:-}" != "0" && -f "${INSTALLER}" ]]; then
+  RUN_INSTALLER=0
+  if [[ "${INSTALL_TOOLS:-}" == "1" ]]; then
+    RUN_INSTALLER=1
+  elif [[ -t 0 ]]; then
+    read -r -p "Install the missing tools now (Java, Android Studio + SDK, Node, ...)? [y/N] " reply
+    if [[ "${reply}" =~ ^[Yy]$ ]]; then RUN_INSTALLER=1; fi
+  fi
+  if [[ "${RUN_INSTALLER}" -eq 1 ]]; then
+    info "Running ${INSTALLER}"
+    # INSTALLER_ARGS e.g. "--no-studio --with-chrome"
+    # shellcheck disable=SC2086
+    bash "${INSTALLER}" ${INSTALLER_ARGS:-} || warn "Installer reported problems; continuing with what is available"
+    # pick up ANDROID_HOME / JAVA_HOME / PATH written by the installer
+    export ANDROID_HOME="${ANDROID_HOME:-${HOME}/Android/Sdk}"
+    export ANDROID_SDK_ROOT="${ANDROID_HOME}"
+    export PATH="${PATH}:${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools"
+    if [[ -z "${JAVA_HOME:-}" ]]; then
+      for jh in /usr/lib/jvm/java-21-openjdk-amd64 /usr/lib/jvm/java-17-openjdk-amd64; do
+        [[ -d "${jh}" ]] && { export JAVA_HOME="${jh}"; break; }
+      done
+    fi
+  else
+    info "Skipping installer. Run later: ${INSTALLER}"
+  fi
+fi
+
 # Hard requirements for npm + android sync
 have node || die "Install Node.js before continuing"
 have npm  || die "Install npm before continuing"
@@ -257,6 +295,14 @@ info "=== Capacitor Android export ==="
 
 if [[ -z "${ANDROID_HOME:-}" || ! -d "${ANDROID_HOME}" ]]; then
   warn "ANDROID_HOME not set — will still build web assets + cap sync; Gradle may fail without SDK"
+fi
+
+# Bundles are built without android/ and ios/ to stay small. Keep an existing
+# android/ project; create one only if it is missing.
+if [[ ! -d "${TARGET_REPO}/frontend/android" ]]; then
+  info "frontend/android not found — creating it with: npx cap add android"
+  npm run build:native
+  npx cap add android
 fi
 
 # Capacitor sync = Ionic web build (native config) + copy into android/

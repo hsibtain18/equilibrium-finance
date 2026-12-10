@@ -4,6 +4,7 @@ import secrets
 import uuid
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -27,7 +28,9 @@ from app.schemas.v1_extra import (
     SettingsPublic,
     SettingsUpdate,
 )
+from app.services import mailer
 from app.services.auth import AuthError
+from app.services.friends import display_name_for
 from app.services.ledger import to_transaction_public
 from app.services.v1_features import _user_in_group
 
@@ -115,13 +118,46 @@ def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
         token=secrets.token_urlsafe(24),
         status="queued",
     )
-    person.status = "invited"
+    if person.status != "on_app":
+        person.status = "invited"
     db.add(invite)
+    db.flush()
+
+    pending_email = None
+    if channel == "email":
+        inviter = db.get(User, user_id)
+        inviter_name = display_name_for(db, inviter) if inviter else "A friend"
+        link = mailer.app_url(f"/auth/register?email={quote(target)}&invite={invite.token}")
+        text, html_body = mailer.render_email(
+            f"{inviter_name} invited you to Equilibrium Finance",
+            [
+                f"{inviter_name} wants to split expenses and track IOUs with you on Equilibrium Finance.",
+                "Create a free account with this email address to connect.",
+            ],
+            cta_label="Join Equilibrium Finance",
+            cta_url=link,
+        )
+        pending_email = mailer.Outgoing(
+            target, f"{inviter_name} invited you to Equilibrium Finance", text, html_body
+        )
+    db.commit()
+
+    if pending_email is not None:
+        invite.status = mailer.send_email(pending_email)
+        body = {
+            mailer.SENT: f"Invitation emailed to {person.display_name} ({target}).",
+            mailer.FAILED: f"Invitation for {person.display_name} saved, but the email to {target} failed.",
+            mailer.NOT_CONFIGURED: (
+                f"Invitation for {person.display_name} saved, but this server has no email set up (SMTP)."
+            ),
+        }[invite.status]
+    else:
+        body = f"Invite for {person.display_name} saved. SMS isn't available, so share the app with {target} yourself."
     db.add(
         AppNotification(
             user_id=user_id,
-            title="Invite queued",
-            body=f"{channel.title()} invite for {person.display_name} → {target} (demo: not sent)",
+            title="Invitation sent" if invite.status == mailer.SENT else "Invitation not delivered",
+            body=body,
             kind="invite",
         )
     )

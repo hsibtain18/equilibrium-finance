@@ -21,6 +21,7 @@ export class FriendsComponent implements OnInit {
   readonly ious = signal<IouPublic[]>([]);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+  readonly pendingRequests = signal(0);
 
   readonly owedToYou = computed(() =>
     this.ious()
@@ -68,6 +69,10 @@ export class FriendsComponent implements OnInit {
       }
     });
     this.ledger.listIous().subscribe((i) => this.ious.set(i));
+    this.ledger.listFriendRequests().subscribe({
+      next: (r) => this.pendingRequests.set(r.incoming.length),
+      error: () => this.pendingRequests.set(0),
+    });
   }
 
   addPerson(): void {
@@ -126,12 +131,26 @@ export class FriendsComponent implements OnInit {
 
   invite(person: PersonPublic): void {
     this.ledger.invitePerson(person.id).subscribe({
-      next: () => {
-        this.message.set(`Invite queued for ${person.display_name}`);
+      next: (inv) => {
+        this.error.set(null);
+        this.message.set(this.inviteMessage(person.display_name, inv.status));
         this.reload();
       },
       error: (err) => this.error.set(err?.error?.detail ?? 'Invite failed'),
     });
+  }
+
+  private inviteMessage(name: string, status: string): string {
+    switch (status) {
+      case 'sent':
+        return `Invitation emailed to ${name}`;
+      case 'failed':
+        return `Email to ${name} could not be delivered. Try again later.`;
+      case 'not_configured':
+        return `Email delivery isn't set up on this server, so ${name} wasn't emailed.`;
+      default:
+        return `Invite saved for ${name}`;
+    }
   }
 
   initials(name: string | null): string {

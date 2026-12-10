@@ -208,6 +208,11 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
     db.refresh(txn)
+    if payload.group_id is not None or resolved_splits:
+        from app.services.shared_expenses import notify_shared_expense  # local import: avoids a cycle
+
+        notify_shared_expense(db, user_id, txn, resolved_splits)
+        db.refresh(txn)
     return txn
 
 
@@ -427,17 +432,13 @@ def create_person(db: Session, user_id: UUID, payload: PersonCreate) -> Person:
         status=status,
     )
     db.add(person)
-    if status == "invited":
-        db.add(
-            AppNotification(
-                user_id=user_id,
-                title="Invite queued",
-                body=f"Invite for {payload.display_name} is ready (email/phone not sent in demo)",
-                kind="invite",
-            )
-        )
     db.commit()
     db.refresh(person)
+    if status == "invited" and (person.email or person.phone):
+        from app.services.gaps import queue_invite  # local import: gaps imports this module
+
+        queue_invite(db, user_id, person.id)  # sends the email + records the notification
+        db.refresh(person)
     return person
 
 

@@ -1,5 +1,9 @@
 """User settings, invites, and push subscription persistence."""
 
+from unittest.mock import patch
+
+from app.core.config import settings
+from app.services import mailer
 from tests.helpers import client, register_and_login
 
 
@@ -46,12 +50,14 @@ def test_invite_person_queues_notification() -> None:
     assert person.status_code == 201, person.text
     person_id = person.json()["id"]
 
-    invite = client.post(f"/api/v1/people/{person_id}/invite", headers=headers)
+    with patch.object(settings, "smtp_host", ""):
+        invite = client.post(f"/api/v1/people/{person_id}/invite", headers=headers)
     assert invite.status_code == 201, invite.text
     body = invite.json()
     assert body["channel"] == "email"
     assert body["target"] == "amina@example.com"
-    assert body["status"] == "queued"
+    assert body["status"] == "not_configured"  # no SMTP in tests: recorded honestly, never "sent"
+    assert any(m.to == "amina@example.com" and "invited you" in m.subject for m in mailer.OUTBOX)
     assert body["person_name"] == "Amina"
     assert body["token"]
 

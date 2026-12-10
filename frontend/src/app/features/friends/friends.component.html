@@ -35,8 +35,18 @@
     </article>
   </div>
 
+  @if (pendingRequests() > 0) {
+    <a routerLink="/friends/add" class="eq-card request-banner" data-testid="request-banner">
+      <span class="material-symbols-outlined">person_add</span>
+      <span>
+        {{ pendingRequests() }} friend {{ pendingRequests() === 1 ? 'request is' : 'requests are' }} waiting for you
+      </span>
+    </a>
+  }
+
   <div class="actions">
-    <button type="button" class="eq-cta-primary" (click)="focusIou()">Record IOU</button>
+    <a routerLink="/friends/add" class="eq-cta-primary">Add friend</a>
+    <button type="button" class="eq-cta-secondary" (click)="focusIou()">Record IOU</button>
     <a routerLink="/groups" class="eq-cta-secondary">Trips</a>
   </div>
 

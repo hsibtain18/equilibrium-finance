@@ -40,15 +40,34 @@ chmod +x scripts/merge-bundle-and-android.sh
 
 What it does:
 1. Merges the zip into `~/equilibrium-finance` (keeps existing `.env`, skips overwriting `node_modules` / `.venv`)
-2. Prints what is **not installed** (Node, JDK, Android SDK/Studio, adb, …) with install hints
-3. Runs `npm install` in `frontend/`
+2. Prints what is **not installed** (Node, JDK, Android SDK/Studio, adb, …) and offers to install it by running `scripts/install-android-tools-linux-mint.sh`
+3. Runs `npm install` in `frontend/`, then the backend venv + `alembic upgrade head`
 4. Runs Capacitor `cap:sync` (Ionic/Angular native build → `android/`) and optionally `assembleDebug`
+
+The bundle ships **without** `node_modules`, `.venv`, `.git`, `.env`, `ios/` and `android/` to stay small.
+An existing `frontend/android/` on your machine is kept; if it is missing the script runs `npx cap add android`.
 
 Useful flags:
 ```bash
 SKIP_ANDROID=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip   # merge + npm only
 OPEN_STUDIO=1  ./scripts/merge-bundle-and-android.sh ./bundle.zip   # also open Android Studio
+INSTALL_TOOLS=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip  # install missing tools without asking
 ```
+
+### Install Java, Android Studio and the SDK (Linux Mint 64-bit)
+
+Run after the merge (the merge script calls it for you when tools are missing). Safe to re-run:
+
+```bash
+./scripts/install-android-tools-linux-mint.sh --check        # report only
+./scripts/install-android-tools-linux-mint.sh                # install everything
+./scripts/install-android-tools-linux-mint.sh --no-studio --no-emulator --with-chrome
+```
+
+Installs OpenJDK 21, Node 20 + Ionic CLI, Python venv tooling, Android Studio (`~/android-studio`),
+the Android SDK (`~/Android/Sdk`: platform-tools, android-35, build-tools 35.0.0, licences accepted),
+adb udev rules, optional KVM/emulator, and writes `ANDROID_HOME` / `JAVA_HOME` / `PATH` to `~/.bashrc`.
+Opt-ins: `--with-chrome` (for `npm test`), `--with-ollama` (pulls `qwen2.5:1.5b`), `--with-docker`.
 
 LLM model config (after merge): edit `~/equilibrium-finance/.env` → `LLM_MODEL`, `LLM_BASE_URL`, etc.
 
@@ -153,6 +172,35 @@ cd backend
 ```
 
 Run the live eval after changing `LLM_MODEL` to compare models.
+
+## Friends, invitations and email
+
+**Add friend** (`/friends/add`): search by the person's **exact email** (no partial matching, rate-limited, so
+users cannot be enumerated).
+
+| They are… | What happens |
+|---|---|
+| On the app | A friend **request** is created. They get an in-app notification + an email and must **accept**. On accept both sides get each other as a friend (`on_app`). Decline is silent; you can't re-send for 7 days. |
+| Not on the app | An **invitation email** is sent. When they sign up with that email, the request is waiting for them. |
+
+Email uses plain SMTP. Without `SMTP_HOST` nothing is sent: the invite is marked `not_configured`, the UI says so,
+and the invite link is shown so you can share it yourself. Set in `.env`:
+
+```bash
+SMTP_HOST=smtp.gmail.com      # empty = email disabled
+SMTP_PORT=587
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=<app password>
+SMTP_FROM="Equilibrium <you@gmail.com>"
+SMTP_STARTTLS=true            # or SMTP_USE_SSL=true on port 465
+APP_BASE_URL=http://localhost:4200   # used for links inside emails
+```
+
+**When someone adds an expense that includes you** (group/trip or a split with friends):
+- the expense is recorded in **their** ledger; yours is not changed automatically, and no IOU is created for you
+- you get an in-app notification (`shared_expense`) and an email saying who added what and your share
+- only group members and mutually-accepted friends are notified; name-only contacts are never emailed
+- the person who added it is not notified about their own expense
 
 ## Remote
 
