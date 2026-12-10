@@ -2,6 +2,10 @@
 # Merge an Equilibrium Finance zip bundle into a home repo on Linux Mint,
 # install frontend deps, check native tooling, then Capacitor-sync Android.
 #
+# Zips made by scripts/make-bundle.sh carry equilibrium-finance.bundle (full git
+# history). It is applied with git fetch + merge, so every commit appears in
+# `git log` of the target repo. Older zips without it fall back to an rsync copy.
+#
 # Usage:
 #   ./scripts/merge-bundle-and-android.sh /path/to/equilibrium-finance-YYYY-MM-DD.zip
 #   ./scripts/merge-bundle-and-android.sh ./equilibrium-finance-2026-12-08.zip ~/equilibrium-finance
@@ -86,14 +90,87 @@ if [[ -f "${TARGET_REPO}/.env" ]]; then
   info "Keeping existing .env"
 fi
 
-info "Merging into ${TARGET_REPO} (rsync; node_modules in target kept if present)…"
-# Do not wipe target node_modules / .venv — only overlay project files from bundle
-rsync -a \
-  --exclude 'node_modules/' \
-  --exclude 'frontend/node_modules/' \
-  --exclude 'backend/.venv/' \
-  --exclude '.git/' \
-  "${SRC}/" "${TARGET_REPO}/"
+# A git bundle (full commit history) ships next to the source files. When present,
+# apply it with git so every commit shows up in the target's history.
+GIT_BUNDLE=""
+for cand in "${SRC}/equilibrium-finance.bundle" "${TMP}/extract/equilibrium-finance.bundle"; do
+  [[ -f "${cand}" ]] && { GIT_BUNDLE="${cand}"; break; }
+done
+
+apply_git_bundle() {
+  have git || die "git is required to apply history: sudo apt install -y git"
+  local branch
+  branch="$(git bundle list-heads "${GIT_BUNDLE}" | awk '$2=="refs/heads/main"{print "main"; exit}')"
+  [[ -n "${branch}" ]] || branch="$(git bundle list-heads "${GIT_BUNDLE}" | awk '$2 ~ /^refs\/heads\//{sub("refs/heads/","",$2); print $2; exit}')"
+  [[ -n "${branch}" ]] || die "git bundle has no branches"
+  local ref="refs/remotes/bundle/${branch}"
+  local stamp
+  stamp="$(date +%Y-%m-%d_%H%M)"
+
+  cd "${TARGET_REPO}"
+  if [[ ! -d .git ]]; then
+    git init -q -b "${branch}"
+    info "Initialised git repo in ${TARGET_REPO}"
+  fi
+  git config user.email >/dev/null 2>&1 || git config user.email "bundle@equilibrium.local"
+  git config user.name  >/dev/null 2>&1 || git config user.name  "Equilibrium bundle"
+
+  git fetch -q --force "${GIT_BUNDLE}" "+refs/heads/${branch}:${ref}" "+refs/tags/*:refs/tags/*"
+  ok "Fetched $(git rev-list --count "${ref}") commits from bundle (${branch})"
+
+  if ! git rev-parse -q --verify HEAD >/dev/null; then
+    # No commits yet (fresh dir or files from an older zip). Point the branch at the
+    # bundle history; stash any local file differences so nothing is lost.
+    git reset -q --mixed "${ref}"
+    if [[ -n "$(git status --porcelain)" ]]; then
+      git stash push -q --include-untracked -m "pre-bundle local files ${stamp}"
+      warn "Files that differed from the bundle (usually copies from an older zip) were stashed."
+      warn "Inspect with: git stash show -p   — drop when happy: git stash drop"
+    fi
+    git checkout -q "${branch}" 2>/dev/null || true
+  else
+    if [[ -n "$(git status --porcelain)" ]]; then
+      git stash push -q --include-untracked -m "auto-stash before bundle ${stamp}"
+      warn "Uncommitted changes stashed (restore with: git stash pop)"
+    fi
+    local current
+    current="$(git branch --show-current)"
+    [[ "${current}" == "${branch}" ]] || git checkout -q "${branch}" 2>/dev/null || git checkout -q -b "${branch}"
+
+    if git merge-base --is-ancestor HEAD "${ref}"; then
+      git merge -q --ff-only "${ref}"
+      ok "Fast-forwarded ${branch} to bundle"
+    elif git merge-base --is-ancestor "${ref}" HEAD; then
+      ok "Target already contains every bundle commit"
+    elif git merge-base HEAD "${ref}" >/dev/null; then
+      git merge --no-edit -m "Merge bundle ${stamp}" "${ref}" \
+        || die "Merge conflict. Resolve in ${TARGET_REPO}, then: git add -A && git commit"
+      ok "Merged bundle into your local commits"
+    else
+      # Home repo was built from older zips with unrelated history: keep both,
+      # prefer bundle content on conflicts.
+      git merge --no-edit --allow-unrelated-histories -X theirs -m "Merge bundle history ${stamp}" "${ref}" \
+        || die "Merge failed. Resolve in ${TARGET_REPO}, then: git add -A && git commit"
+      ok "Joined bundle history with existing local history"
+    fi
+  fi
+  info "Latest commits:"
+  git --no-pager log --oneline -8
+}
+
+if [[ -n "${GIT_BUNDLE}" ]]; then
+  info "Applying git history from $(basename "${GIT_BUNDLE}")…"
+  apply_git_bundle
+else
+  info "No git bundle inside zip — merging files only (rsync; node_modules in target kept if present)…"
+  rsync -a \
+    --exclude 'node_modules/' \
+    --exclude 'frontend/node_modules/' \
+    --exclude 'backend/.venv/' \
+    --exclude '.git/' \
+    --exclude 'equilibrium-finance.bundle' \
+    "${SRC}/" "${TARGET_REPO}/"
+fi
 
 if [[ "${PRESERVE_ENV}" -eq 1 ]]; then
   cp "${TMP}/.env.keep" "${TARGET_REPO}/.env"
