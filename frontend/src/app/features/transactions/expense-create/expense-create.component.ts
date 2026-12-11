@@ -19,6 +19,23 @@ import { LedgerService } from '../../../core/api/ledger.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Split `total` across `keys` in whole paisa; the last one absorbs the rounding. */
+function distribute(total: number, keys: string[]): Record<string, number> {
+  const each = round2(total / keys.length);
+  let used = 0;
+  return Object.fromEntries(
+    keys.map((k, i) => {
+      const v = i === keys.length - 1 ? round2(total - used) : each;
+      used += v;
+      return [k, v];
+    }),
+  );
+}
+
 @Component({
   selector: 'app-expense-create',
   standalone: true,
@@ -74,6 +91,64 @@ export class ExpenseCreateComponent implements OnInit {
     const n = this.participants();
     return n ? Math.round((Number(this.amount()) / n) * 100) / 100 : 0;
   });
+
+  /** Keys of everyone in the split: 'me' plus each friend's id. */
+  readonly keys = computed(() => (this.splitWith().length ? ['me', ...this.splitWith()] : []));
+  /** Amounts the user has typed (once any is set, the split is custom). */
+  private readonly custom = signal<Record<string, number>>({});
+  /** Fields the user edited by hand: "settle" never touches these. */
+  readonly locked = signal<string[]>([]);
+  /** Raw text of edited inputs, so typing "12." is not rewritten under the cursor. */
+  private readonly drafts = signal<Record<string, string>>({});
+
+  readonly isCustom = computed(() => Object.keys(this.custom()).length > 0);
+  readonly amounts = computed<Record<string, number>>(() => {
+    const keys = this.keys();
+    if (!keys.length) return {};
+    if (this.isCustom()) {
+      const custom = this.custom();
+      return Object.fromEntries(keys.map((k) => [k, custom[k] ?? 0]));
+    }
+    return distribute(Number(this.amount()) || 0, keys);
+  });
+  /** Total minus everything assigned; non-zero means the split does not add up yet. */
+  readonly unsettled = computed(() => {
+    if (!this.keys().length) return 0;
+    const assigned = Object.values(this.amounts()).reduce((a, b) => a + b, 0);
+    return round2((Number(this.amount()) || 0) - assigned);
+  });
+  readonly unlockedKeys = computed(() => this.keys().filter((k) => !this.locked().includes(k)));
+
+  inputText(key: string): string | number {
+    return this.drafts()[key] ?? this.amounts()[key] ?? 0;
+  }
+
+  editAmount(key: string, text: string): void {
+    const value = Math.max(0, round2(Number(text) || 0));
+    const base = this.isCustom() ? this.custom() : this.amounts();
+    this.custom.set({ ...base, [key]: value });
+    this.drafts.update((d) => ({ ...d, [key]: text }));
+    this.locked.update((l) => (l.includes(key) ? l : [...l, key]));
+    this.splitMode.set('exact');
+  }
+
+  /** Give the money that is still unassigned to everyone you did not edit. */
+  settleRest(): void {
+    const free = this.unlockedKeys();
+    if (!free.length) return;
+    const amounts = this.amounts();
+    const lockedSum = this.locked().reduce((sum, k) => sum + (amounts[k] ?? 0), 0);
+    const remaining = round2((Number(this.amount()) || 0) - lockedSum);
+    if (remaining < 0) return;
+    this.custom.set({ ...amounts, ...distribute(remaining, free) });
+    this.drafts.set({});
+  }
+
+  private resetCustom(): void {
+    this.custom.set({});
+    this.locked.set([]);
+    this.drafts.set({});
+  }
 
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
@@ -139,10 +214,12 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   setMode(mode: SplitMode): void {
+    if (mode !== 'exact') this.resetCustom();
     this.splitMode.set(mode);
   }
 
   toggleSplit(id: string, checked: boolean): void {
+    this.resetCustom();
     this.splitWith.update((ids) =>
       checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
     );
@@ -166,6 +243,10 @@ export class ExpenseCreateComponent implements OnInit {
     if (this.preview()) return;
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.keys().length && this.splitMode() === 'exact' && this.unsettled() !== 0) {
+      this.error.set('The split does not add up to the total yet. Settle the remaining amount first.');
       return;
     }
     this.submitting.set(true);
@@ -212,18 +293,12 @@ export class ExpenseCreateComponent implements OnInit {
           };
         });
       } else {
-        const each = Math.round((amount / participants.length) * 100) / 100;
-        let used = 0;
-        splits = participants.map((person_id, idx) => {
-          const lineAmount =
-            idx === participants.length - 1 ? Math.round((amount - used) * 100) / 100 : each;
-          used += lineAmount;
-          return {
-            person_id,
-            amount: lineAmount,
-            is_payer: person_id ? coPayers.includes(person_id) : false,
-          };
-        });
+        const amounts = this.amounts();
+        splits = participants.map((person_id) => ({
+          person_id,
+          amount: amounts[person_id ?? 'me'] ?? 0,
+          is_payer: person_id ? coPayers.includes(person_id) : false,
+        }));
       }
     }
 

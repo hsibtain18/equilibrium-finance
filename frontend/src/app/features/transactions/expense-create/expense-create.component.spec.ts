@@ -1,0 +1,103 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+
+import { OnboardingStatus, TransactionPublic } from '../../../core/api/ledger.models';
+import { LedgerService } from '../../../core/api/ledger.service';
+import { ExpenseCreateComponent } from './expense-create.component';
+
+describe('ExpenseCreateComponent split', () => {
+  let fixture: ComponentFixture<ExpenseCreateComponent>;
+  let c: ExpenseCreateComponent;
+  let ledger: jasmine.SpyObj<LedgerService>;
+
+  const friends = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+
+  beforeEach(() => {
+    ledger = jasmine.createSpyObj('LedgerService', [
+      'getOnboardingStatus',
+      'listAccounts',
+      'listCategories',
+      'listPeople',
+      'listGroups',
+      'createRichExpense',
+      'searchMerchants',
+      'matchCategory',
+    ]);
+    ledger.getOnboardingStatus.and.returnValue(of({ sample_data_active: false } as OnboardingStatus));
+    ledger.listAccounts.and.returnValue(
+      of([{ id: 'a1', name: 'Cash', account_type: 'cash', currency_code: 'PKR', balance: 0, created_at: '' }]),
+    );
+    ledger.listCategories.and.returnValue(of([]));
+    ledger.listPeople.and.returnValue(
+      of(friends.map((id) => ({ id, display_name: id.toUpperCase() }) as never)),
+    );
+    ledger.listGroups.and.returnValue(of([]));
+    ledger.createRichExpense.and.returnValue(of({ id: 't1' } as TransactionPublic));
+
+    TestBed.configureTestingModule({
+      imports: [ExpenseCreateComponent],
+      providers: [provideRouter([]), { provide: LedgerService, useValue: ledger }],
+    });
+    fixture = TestBed.createComponent(ExpenseCreateComponent);
+    c = fixture.componentInstance;
+    fixture.detectChanges();
+    c.form.patchValue({ amount: 7000 });
+    friends.forEach((id) => c.toggleSplit(id, true));
+  });
+
+  it('starts equal with nothing unsettled', () => {
+    expect(c.keys().length).toBe(7);
+    expect(c.amounts()['me']).toBe(1000);
+    expect(c.unsettled()).toBe(0);
+    expect(c.isCustom()).toBeFalse();
+  });
+
+  it('shows the difference as unsettled as soon as one amount is lowered', () => {
+    c.editAmount('p1', '500');
+    expect(c.unsettled()).toBe(500);
+    expect(c.isCustom()).toBeTrue();
+  });
+
+  it('settles the rest without touching the edited amounts', () => {
+    c.editAmount('p1', '500');
+    c.editAmount('p2', '1500');
+    expect(c.unsettled()).toBe(0);
+    c.editAmount('p3', '0');
+    expect(c.unsettled()).toBe(1000);
+
+    c.settleRest();
+
+    const a = c.amounts();
+    expect(a['p1']).toBe(500);
+    expect(a['p2']).toBe(1500);
+    expect(a['p3']).toBe(0);
+    // remaining 5000 over the 4 untouched (me, p4, p5, p6)
+    expect(a['me']).toBe(1250);
+    expect(a['p4']).toBe(1250);
+    expect(a['p6']).toBe(1250);
+    expect(c.unsettled()).toBe(0);
+  });
+
+  it('refuses to save while the split does not add up, then saves exact amounts', () => {
+    c.editAmount('p1', '500');
+    c.submit();
+    expect(ledger.createRichExpense).not.toHaveBeenCalled();
+    expect(c.error()).toContain('does not add up');
+
+    c.settleRest();
+    c.submit();
+    const call = ledger.createRichExpense.calls.mostRecent().args[0];
+    expect(call.split_mode).toBe('exact');
+    const total = (call.splits ?? []).reduce((s, x) => s + Number(x.amount ?? 0), 0);
+    expect(Math.round(total * 100) / 100).toBe(7000);
+    expect(call.splits?.find((x) => x.person_id === 'p1')?.amount).toBe(500);
+  });
+
+  it('resets to an equal split when Equal is picked', () => {
+    c.editAmount('p1', '500');
+    c.setMode('equal');
+    expect(c.isCustom()).toBeFalse();
+    expect(c.unsettled()).toBe(0);
+  });
+});

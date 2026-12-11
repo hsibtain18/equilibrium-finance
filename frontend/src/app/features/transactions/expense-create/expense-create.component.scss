@@ -288,6 +288,81 @@ h1 {
   font-weight: 600;
 }
 
+.share-edit {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 8.5rem;
+  min-height: 40px;
+  padding: 0 0.7rem;
+  border-radius: var(--eq-radius-lg);
+  background: var(--eq-surface-container);
+  border: 1px solid transparent;
+  color: var(--eq-on-surface-variant);
+  font-size: 12px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--eq-on-surface);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
+    outline: none;
+  }
+
+  &:focus-within {
+    border-color: var(--eq-primary);
+  }
+
+  &.edited {
+    border-color: color-mix(in srgb, var(--eq-primary) 55%, transparent);
+  }
+}
+
+.unsettled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--eq-radius-lg);
+  background: color-mix(in srgb, var(--eq-error) 12%, transparent);
+
+  p {
+    margin: 0;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  strong {
+    color: var(--eq-error);
+    font-size: 14px;
+  }
+
+  small {
+    color: var(--eq-on-surface-variant);
+    font-size: 12px;
+  }
+
+  .settle {
+    flex: none;
+    min-height: 40px;
+    padding: 0 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--eq-primary-container);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+  }
+}
+
 .you em {
   font-style: normal;
   font-size: 10px;

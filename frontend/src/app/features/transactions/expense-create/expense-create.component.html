@@ -135,13 +135,26 @@
           <p class="hint">{{ participants() }} people included</p>
         </div>
         @if (participants()) {
-          <span class="each">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }} each</span>
+          <span class="each">
+            {{ isCustom() ? 'Custom split' : (eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2') + ' each' }}
+          </span>
         }
       </div>
       @if (participants()) {
         <div class="person-row you">
           <span class="check"><span class="avatar">Y</span> You <em>Payer</em></span>
-          <span class="share">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }}</span>
+          <label class="share-edit" [class.edited]="locked().includes('me')">
+            <span>Rs</span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              inputmode="decimal"
+              aria-label="Your share"
+              [value]="inputText('me')"
+              (input)="editAmount('me', $any($event.target).value)"
+            />
+          </label>
         </div>
       }
       @if (!people().length) {
@@ -166,7 +179,18 @@
             {{ p.display_name }}
           </label>
           @if (splitWith().includes(p.id)) {
-            <span class="share">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }}</span>
+            <label class="share-edit" [class.edited]="locked().includes(p.id)">
+              <span>Rs</span>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                [attr.aria-label]="p.display_name + ' share'"
+                [value]="inputText(p.id)"
+                (input)="editAmount(p.id, $any($event.target).value)"
+              />
+            </label>
             <label class="payer">
               <input
                 type="checkbox"
@@ -175,6 +199,26 @@
               />
               Co-payer
             </label>
+          }
+        </div>
+      }
+      @if (participants() && unsettled() !== 0) {
+        <div class="unsettled" role="status">
+          <p>
+            <strong>
+              {{ (unsettled() > 0 ? unsettled() : -unsettled()) | currency: 'PKR' : 'Rs ' : '1.0-2' }}
+              {{ unsettled() > 0 ? 'unsettled' : 'over the total' }}
+            </strong>
+            @if (unlockedKeys().length) {
+              <small>Spread it over the {{ unlockedKeys().length }} you haven't edited.</small>
+            } @else {
+              <small>Adjust an amount so the shares add up to the total.</small>
+            }
+          </p>
+          @if (unlockedKeys().length) {
+            <button type="button" class="settle" (click)="settleRest()">
+              Settle {{ unlockedKeys().length }} remaining
+            </button>
           }
         </div>
       }
