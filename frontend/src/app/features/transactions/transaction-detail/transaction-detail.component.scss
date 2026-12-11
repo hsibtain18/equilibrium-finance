@@ -68,6 +68,11 @@ header {
   border-radius: 0.5rem;
   background: var(--eq-primary-container);
   color: #fff;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
 .upload {
