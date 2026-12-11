@@ -278,6 +278,23 @@ class GroupBalancePublic(BaseModel):
     net_amount: Decimal
 
 
+class GroupPoolMember(BaseModel):
+    person_id: UUID | None = None
+    user_id: UUID | None = None
+    display_name: str
+    share: Decimal
+    paid: Decimal
+
+
+class GroupPool(BaseModel):
+    total_spent: Decimal
+    expense_count: int
+    average_per_member: Decimal
+    your_share: Decimal
+    you_paid: Decimal
+    members: list[GroupPoolMember]
+
+
 class GroupDetailPublic(BaseModel):
     id: UUID
     name: str
@@ -286,6 +303,7 @@ class GroupDetailPublic(BaseModel):
     members: list[GroupMemberPublic]
     expenses: list[TransactionPublic]
     balances: list[GroupBalancePublic]
+    pool: GroupPool | None = None
     created_at: datetime
 
 

@@ -24,6 +24,8 @@ from app.schemas.v1_extra import (
     GroupBalancePublic,
     GroupDetailPublic,
     GroupMemberPublic,
+    GroupPool,
+    GroupPoolMember,
     InvitePublic,
     SettingsPublic,
     SettingsUpdate,
@@ -284,7 +286,59 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         members=members,
         expenses=expenses,
         balances=balances,
+        pool=_group_pool(db, user_id, members, txn_rows),
         created_at=group.created_at,
+    )
+
+
+def _group_pool(
+    db: Session, user_id: UUID, members: list[GroupMemberPublic], txn_rows: list[Transaction]
+) -> GroupPool:
+    """Trip totals: what was spent, and each member's share of it versus what they paid."""
+    zero = Decimal("0")
+    rows: dict[str, GroupPoolMember] = {}
+
+    def row(key: str, name: str, *, person_id: UUID | None = None, uid: UUID | None = None) -> GroupPoolMember:
+        if key not in rows:
+            rows[key] = GroupPoolMember(person_id=person_id, user_id=uid, display_name=name, share=zero, paid=zero)
+        return rows[key]
+
+    for m in members:
+        if m.user_id:
+            row(f"user:{m.user_id}", "You" if m.user_id == user_id else (m.display_name or "Member"), uid=m.user_id)
+        elif m.person_id:
+            row(f"person:{m.person_id}", m.display_name or "Member", person_id=m.person_id)
+
+    total = zero
+    expense_rows = [t for t in txn_rows if t.txn_type == "expense"]
+    for txn in expense_rows:
+        amount = Decimal(txn.amount)
+        total += amount
+        payer = row(f"user:{txn.user_id}", "You" if txn.user_id == user_id else "Member", uid=txn.user_id)
+        payer.paid += amount
+
+        splits = db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all()
+        if not splits:
+            payer.share += amount
+            continue
+        for s in splits:
+            if s.person_id:
+                name = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
+                row(f"person:{s.person_id}", name, person_id=s.person_id).share += Decimal(s.amount)
+            elif s.user_id and s.user_id != txn.user_id:
+                row(f"user:{s.user_id}", "Member", uid=s.user_id).share += Decimal(s.amount)
+            else:
+                payer.share += Decimal(s.amount)
+
+    mine = rows.get(f"user:{user_id}")
+    count = len(rows) or 1
+    return GroupPool(
+        total_spent=total,
+        expense_count=len(expense_rows),
+        average_per_member=(total / count).quantize(Decimal("0.01")),
+        your_share=mine.share if mine else zero,
+        you_paid=mine.paid if mine else zero,
+        members=sorted(rows.values(), key=lambda r: (r.display_name != "You", -r.share)),
     )
 
 

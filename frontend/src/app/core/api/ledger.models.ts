@@ -95,7 +95,25 @@ export interface GroupDetailPublic {
   members: GroupMemberPublic[];
   expenses: TransactionPublic[];
   balances: GroupBalancePublic[];
+  pool: GroupPool | null;
   created_at: string;
+}
+
+export interface GroupPoolMember {
+  person_id: string | null;
+  user_id: string | null;
+  display_name: string;
+  share: string | number;
+  paid: string | number;
+}
+
+export interface GroupPool {
+  total_spent: string | number;
+  expense_count: number;
+  average_per_member: string | number;
+  your_share: string | number;
+  you_paid: string | number;
+  members: GroupPoolMember[];
 }
 
 export interface SettingsPublic {

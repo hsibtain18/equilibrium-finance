@@ -54,6 +54,17 @@ def test_group_detail_and_settle_creates_ious() -> None:
     assert any(e["id"] == expense.json()["id"] for e in body["expenses"])
     assert body["balances"]
 
+    pool = body["pool"]
+    assert float(pool["total_spent"]) == 1000
+    assert pool["expense_count"] == 1
+    assert float(pool["average_per_member"]) == 500
+    assert float(pool["you_paid"]) == 1000
+    assert float(pool["your_share"]) == 500
+    assert pool["members"][0]["display_name"] == "You"
+    mate = next(m for m in pool["members"] if m["person_id"] == person["id"])
+    assert float(mate["share"]) == 500
+    assert float(mate["paid"]) == 0
+
     settle = client.post(
         f"/api/v1/groups/{group_id}/settle",
         headers=headers,

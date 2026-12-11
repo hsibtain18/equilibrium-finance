@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { GroupDetailPublic } from '../../../core/api/ledger.models';
+import { GroupDetailPublic, GroupPool } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
@@ -60,8 +60,20 @@ export class GroupDetailComponent implements OnInit {
     });
   }
 
+  readonly Math = Math;
+
   amountNumber(value: string | number): number {
     return typeof value === 'number' ? value : Number(value);
+  }
+
+  /** What you paid minus your share: positive means the group owes you. */
+  poolNet(pool: GroupPool): number {
+    return Math.round(this.amountNumber(pool.you_paid) - this.amountNumber(pool.your_share));
+  }
+
+  sharePct(share: string | number, total: string | number): number {
+    const t = this.amountNumber(total);
+    return t > 0 ? Math.min(100, (this.amountNumber(share) / t) * 100) : 0;
   }
 
   initials(name: string): string {
