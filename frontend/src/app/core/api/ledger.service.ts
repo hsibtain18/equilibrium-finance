@@ -9,6 +9,7 @@ import {
   AiStatus,
   AskResponse,
   BudgetPublic,
+  CategoryMatch,
   CategoryPublic,
   FriendRequestPublic,
   FriendRequestResult,
@@ -138,6 +139,13 @@ export class LedgerService {
     return this.http.get<MerchantSuggestion[]>(`${API_BASE_URL}/merchants/search`, {
       headers: this.authHeaders(),
       params: new HttpParams().set('q', q),
+    });
+  }
+
+  matchCategory(merchant: string): Observable<CategoryMatch> {
+    return this.http.get<CategoryMatch>(`${API_BASE_URL}/merchants/match`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('merchant', merchant),
     });
   }
 

@@ -46,8 +46,15 @@
     />
   </div>
 
+  <app-smart-match
+    [merchant]="merchant()"
+    [categoryId]="categoryId()"
+    [autoApply]="!categoryChosen()"
+    (apply)="form.controls.category_id.setValue($event)"
+  />
+
   <p class="label">Category</p>
-  <div class="chips" role="radiogroup" aria-label="Category">
+  <div class="chips" role="radiogroup" aria-label="Category" (change)="categoryChosen.set(true)">
     <label class="chip" [class.on]="!categoryId()">
       <input type="radio" formControlName="category_id" value="" />
       None

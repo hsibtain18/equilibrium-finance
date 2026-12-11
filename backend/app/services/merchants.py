@@ -7,13 +7,29 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.models.category import Category
 from app.models.merchant_memory import MerchantMemory
 from app.models.transaction import Transaction
-from app.schemas.assist import MerchantSuggestion
+from app.schemas.assist import CategoryMatch, MerchantSuggestion
 from app.services.ai_text import merchant_key
 from app.services.merchant_directory import DIRECTORY, DirectoryMerchant
 
 HISTORY_SCAN_LIMIT = 30
+
+# Directory category -> words that identify the same idea in a user's own category names,
+# tried in order so the most specific wins (e.g. "Fuel" before falling back to "Transport").
+CATEGORY_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "Transport": ("transport", "ride", "taxi", "commute", "travel"),
+    "Travel": ("travel", "trip", "holiday", "transport"),
+    "Food": ("food", "dining", "restaurant", "eating", "takeaway"),
+    "Groceries": ("grocer", "supermarket", "food"),
+    "Utilities": ("utilit", "bill", "electric"),
+    "Mobile": ("mobile", "phone", "telecom", "internet", "utilit", "bill"),
+    "Fuel": ("fuel", "petrol", "transport", "car"),
+    "Shopping": ("shop", "cloth", "fashion"),
+    "Entertainment": ("entertain", "subscri", "stream", "fun", "leisure"),
+    "Health": ("health", "medic", "pharma", "doctor"),
+}
 
 
 def _match_score(query: str, keys: list[str]) -> int:
@@ -59,13 +75,12 @@ def _history(db: Session, user_id: UUID, query: str) -> dict[str, tuple[str, int
     for key, display, uses in memories:
         found[key] = (display, uses or 1)
 
-    normalised = func.lower(func.regexp_replace(Transaction.merchant, "[^a-zA-Z0-9]+", " ", "g"))
     txns = db.execute(
         select(Transaction.merchant, func.count())
         .where(
             Transaction.user_id == user_id,
             Transaction.merchant.is_not(None),
-            normalised.like(pattern),
+            _normalised_merchant().like(pattern),
         )
         .group_by(Transaction.merchant)
         .order_by(func.count().desc())
@@ -82,6 +97,96 @@ def _history(db: Session, user_id: UUID, query: str) -> dict[str, tuple[str, int
         mem_display, uses = found.get(key, (display, 0))
         found[key] = (mem_display, max(uses, count))
     return found
+
+
+def _normalised_merchant():
+    return func.trim(func.lower(func.regexp_replace(Transaction.merchant, "[^a-zA-Z0-9]+", " ", "g")))
+
+
+def match_category(db: Session, user_id: UUID, merchant: str) -> CategoryMatch:
+    """Suggest an expense category for a merchant: saved choice, then past expenses, then directory."""
+    key = merchant_key(merchant)
+    if not key:
+        return CategoryMatch()
+
+    categories = {
+        c.id: c
+        for c in db.scalars(
+            select(Category).where(Category.user_id == user_id, Category.kind == "expense")
+        ).all()
+    }
+
+    memory = db.scalar(
+        select(MerchantMemory).where(MerchantMemory.user_id == user_id, MerchantMemory.merchant_key == key)
+    )
+    if memory and memory.category_id in categories:
+        cat = categories[memory.category_id]
+        return CategoryMatch(
+            category_id=cat.id,
+            category_name=cat.name,
+            reason="memory",
+            confidence="high",
+            detail=f"You filed {memory.merchant_display} under {cat.name} before",
+        )
+
+    row = db.execute(
+        select(Transaction.category_id, func.count().label("n"))
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.txn_type == "expense",
+            Transaction.category_id.is_not(None),
+            _normalised_merchant() == key,
+        )
+        .group_by(Transaction.category_id)
+        .order_by(func.count().desc())
+        .limit(1)
+    ).first()
+    if row and row.category_id in categories:
+        cat = categories[row.category_id]
+        times = "once" if row.n == 1 else f"{row.n} times"
+        return CategoryMatch(
+            category_id=cat.id,
+            category_name=cat.name,
+            reason="history",
+            confidence="high" if row.n > 1 else "medium",
+            detail=f"Used for this merchant {times}",
+        )
+
+    entry = directory_entry(merchant)
+    if entry:
+        for word in CATEGORY_SYNONYMS.get(entry.category, (entry.category.lower(),)):
+            for cat in categories.values():
+                if word in cat.name.lower():
+                    return CategoryMatch(
+                        category_id=cat.id,
+                        category_name=cat.name,
+                        reason="directory",
+                        confidence="medium",
+                        detail=f"{entry.name} is a verified {entry.category.lower()} merchant",
+                    )
+    return CategoryMatch()
+
+
+def remember_category(db: Session, user_id: UUID, merchant: str | None, category_id: UUID | None) -> None:
+    """Record the category the user chose for a merchant so Smart match prefers it next time."""
+    key = merchant_key(merchant)
+    if not key or category_id is None:
+        return
+    memory = db.scalar(
+        select(MerchantMemory).where(MerchantMemory.user_id == user_id, MerchantMemory.merchant_key == key)
+    )
+    display = (merchant or "").strip()[:160]
+    if memory is None:
+        db.add(
+            MerchantMemory(
+                user_id=user_id, merchant_key=key, merchant_display=display, category_id=category_id, use_count=1
+            )
+        )
+    else:
+        memory.merchant_display = display
+        memory.category_id = category_id
+        memory.use_count = (memory.use_count or 0) + 1
+    db.commit()
 
 
 def search_merchants(db: Session, user_id: UUID, q: str, limit: int = 8) -> list[MerchantSuggestion]:

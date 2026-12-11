@@ -14,6 +14,14 @@ class QuickDefaultsPublic(BaseModel):
     recent_category_ids: list[UUID] = []
 
 
+class CategoryMatch(BaseModel):
+    category_id: UUID | None = None
+    category_name: str | None = None
+    reason: Literal["memory", "history", "directory"] | None = None
+    confidence: Literal["high", "medium"] | None = None
+    detail: str | None = None
+
+
 class MerchantSuggestion(BaseModel):
     name: str
     verified: bool

@@ -8,11 +8,12 @@ import { AccountPublic, CategoryPublic, MerchantSuggestion, TransactionPublic } 
 import { LedgerService } from '../../core/api/ledger.service';
 import { MerchantSuggestionsComponent } from '../merchant-suggestions/merchant-suggestions.component';
 import { isSampleLock } from '../sample-banner/sample-banner.component';
+import { SmartMatchComponent } from '../smart-match/smart-match.component';
 
 @Component({
   selector: 'app-quick-add',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent],
+  imports: [ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent, SmartMatchComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
 })
@@ -45,6 +46,8 @@ export class QuickAddComponent implements OnInit {
   readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
   readonly merchant = toSignal(this.form.controls.merchant.valueChanges, { initialValue: '' });
   readonly merchantFocused = signal(false);
+  /** True once the user taps a category chip, so Smart match stops overriding it. */
+  readonly categoryChosen = signal(false);
 
   /** Recently used categories first, then the rest in their usual order. */
   readonly categories = computed(() => {

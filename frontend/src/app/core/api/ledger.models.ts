@@ -281,6 +281,14 @@ export interface QuickDefaults {
   recent_category_ids: string[];
 }
 
+export interface CategoryMatch {
+  category_id: string | null;
+  category_name: string | null;
+  reason: 'memory' | 'history' | 'directory' | null;
+  confidence: 'high' | 'medium' | null;
+  detail: string | null;
+}
+
 export interface MerchantSuggestion {
   name: string;
   verified: boolean;

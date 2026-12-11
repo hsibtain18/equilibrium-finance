@@ -18,6 +18,7 @@ from app.services.ledger import (
     list_recent_transactions,
     to_transaction_public,
 )
+from app.services.merchants import remember_category
 from app.services.quick_add import quick_defaults
 from app.services.v1_features import (
     create_expense_v2,
@@ -82,6 +83,7 @@ def post_expense(
         txn = create_expense(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    remember_category(db, current_user.id, txn.merchant, txn.category_id)
     return to_transaction_public(db, txn)
 
 
@@ -95,6 +97,7 @@ def post_expense_rich(
         txn = create_expense_v2(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    remember_category(db, current_user.id, txn.merchant, txn.category_id)
     return to_transaction_public(db, txn)
 
 

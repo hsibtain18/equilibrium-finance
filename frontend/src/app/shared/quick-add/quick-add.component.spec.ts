@@ -19,6 +19,7 @@ describe('QuickAddComponent', () => {
         'getQuickDefaults',
         'createExpense',
         'searchMerchants',
+        'matchCategory',
       ]),
       { changed: new Subject<void>() },
     );

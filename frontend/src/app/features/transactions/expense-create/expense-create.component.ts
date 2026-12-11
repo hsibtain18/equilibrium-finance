@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { SmartMatchComponent } from '../../../shared/smart-match/smart-match.component';
 
 import {
   AccountPublic,
@@ -21,7 +22,14 @@ type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 @Component({
   selector: 'app-expense-create',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, MerchantSuggestionsComponent],
+  imports: [
+    CurrencyPipe,
+    ReactiveFormsModule,
+    RouterLink,
+    SampleBannerComponent,
+    MerchantSuggestionsComponent,
+    SmartMatchComponent,
+  ],
   templateUrl: './expense-create.component.html',
   styleUrl: './expense-create.component.scss',
 })

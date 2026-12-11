@@ -50,6 +50,13 @@
         />
       </div>
 
+      <app-smart-match
+        class="wide"
+        [merchant]="merchant()"
+        [categoryId]="categoryId()"
+        (apply)="form.controls.category_id.setValue($event)"
+      />
+
       <div class="field wide">
         <span class="eq-label">Category</span>
         <div class="chips" role="radiogroup" aria-label="Category">

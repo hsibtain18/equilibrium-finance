@@ -1,0 +1,14 @@
+@if (match(); as m) {
+  <div class="smart" role="status" [class.applied]="categoryId() === m.category_id">
+    <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+    <span class="copy">
+      <strong>Smart match · {{ m.category_name }}</strong>
+      <small>{{ m.detail }}</small>
+    </span>
+    @if (categoryId() !== m.category_id) {
+      <button type="button" (click)="use()">Use</button>
+    } @else {
+      <span class="material-symbols-outlined done" aria-label="Applied">check</span>
+    }
+  </div>
+}
