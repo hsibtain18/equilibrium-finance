@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
 
 @Component({
@@ -16,6 +17,7 @@ import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.
 export class RecurringComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly rules = signal<RecurringPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -98,9 +100,15 @@ export class RecurringComponent implements OnInit {
     });
   }
 
-  remove(rule: RecurringPublic): void {
+  async remove(rule: RecurringPublic): Promise<void> {
     if (this.preview()) return;
-    if (!confirm(`Delete recurring “${rule.merchant || rule.note || rule.frequency}”?`)) return;
+    const ok = await this.confirm.ask({
+      header: 'Delete recurring?',
+      message: `“${rule.merchant || rule.note || rule.frequency}” will stop being logged.`,
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
     this.ledger.deleteRecurring(rule.id).subscribe({
       next: () => this.reload(),
       error: (err) => this.error.set(err?.error?.detail ?? 'Delete failed'),

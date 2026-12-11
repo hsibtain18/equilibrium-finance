@@ -10,6 +10,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -54,6 +55,7 @@ export class HomeComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmService);
   readonly theme = inject(ThemeService);
 
   readonly user = signal<UserPublic | null>(null);
@@ -312,6 +314,16 @@ export class HomeComponent implements OnInit {
         this.error.set(err?.error?.detail ?? 'Could not populate sample data.');
       },
     });
+  }
+
+  async askClearSample(): Promise<void> {
+    const ok = await this.confirm.ask({
+      header: 'Clear sample data?',
+      message: 'The demo accounts, transactions and friends are removed so you can start logging your own.',
+      confirmText: 'Clear',
+      destructive: true,
+    });
+    if (ok) this.clearSample();
   }
 
   clearSample(): void {

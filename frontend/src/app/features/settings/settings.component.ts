@@ -12,6 +12,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 
 @Component({
   selector: 'app-settings',
@@ -25,6 +26,7 @@ export class SettingsComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly confirm = inject(ConfirmService);
   readonly theme = inject(ThemeService);
 
   readonly settings = signal<SettingsPublic | null>(null);
@@ -150,8 +152,14 @@ export class SettingsComponent implements OnInit {
     this.ledger.markNotificationRead(id).subscribe({ next: () => this.reload() });
   }
 
-  resetFirstLogin(): void {
-    if (!confirm('Clear your ledger and restart the first-login tutorial?')) return;
+  async resetFirstLogin(): Promise<void> {
+    const ok = await this.confirm.ask({
+      header: 'Reset to first login?',
+      message: 'This clears your ledger and restarts the tutorial.',
+      confirmText: 'Reset',
+      destructive: true,
+    });
+    if (!ok) return;
     this.ledger.resetFirstLogin().subscribe({
       next: () => {
         this.message.set('Reset to first login — open Home for the tutorial');
