@@ -77,3 +77,39 @@ def test_group_detail_and_settle_creates_ious() -> None:
     assert any(
         i["person_id"] == person["id"] and i["direction"] == "they_owe" for i in ious
     )
+
+
+def test_pool_counts_co_payer_without_account_as_paid() -> None:
+    headers = register_and_login()["headers"]
+    account = create_account(headers)
+    friend = client.post("/api/v1/people", headers=headers, json={"display_name": "Cash Friend"}).json()
+    group_id = client.post(
+        "/api/v1/groups",
+        headers=headers,
+        json={"name": "Hunza", "group_type": "trip", "member_person_ids": [friend["id"]]},
+    ).json()["id"]
+
+    expense = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "amount": "1000.00",
+            "occurred_on": date.today().isoformat(),
+            "group_id": group_id,
+            "split_mode": "equal",
+            "payer_person_ids": [friend["id"]],
+            "splits": [
+                {"person_id": None, "shares": 1},
+                {"person_id": friend["id"], "shares": 1, "is_payer": True},
+            ],
+        },
+    )
+    assert expense.status_code == 201, expense.text
+
+    body = client.get(f"/api/v1/groups/{group_id}", headers=headers).json()
+    mate = next(m for m in body["pool"]["members"] if m["person_id"] == friend["id"])
+    assert float(mate["share"]) == 500
+    assert float(mate["paid"]) == 500
+    assert float(body["pool"]["you_paid"]) == 500
+    assert not any(b["person_id"] == friend["id"] and float(b["net_amount"]) != 0 for b in body["balances"])

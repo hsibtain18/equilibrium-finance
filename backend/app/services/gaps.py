@@ -258,6 +258,8 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         if not splits:
             continue
         for s in splits:
+            if s.is_payer:
+                continue  # covered their own share, so nothing is owed either way
             if s.user_id == txn.user_id or (s.person_id is None and s.user_id is None):
                 key = f"user:{txn.user_id}"
                 names[key] = "You" if txn.user_id == user_id else "Member"
@@ -324,7 +326,12 @@ def _group_pool(
         for s in splits:
             if s.person_id:
                 name = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
-                row(f"person:{s.person_id}", name, person_id=s.person_id).share += Decimal(s.amount)
+                member = row(f"person:{s.person_id}", name, person_id=s.person_id)
+                member.share += Decimal(s.amount)
+                if s.is_payer:
+                    # Friends without an account can still pay: a co-payer covered their own share.
+                    member.paid += Decimal(s.amount)
+                    payer.paid -= Decimal(s.amount)
             elif s.user_id and s.user_id != txn.user_id:
                 row(f"user:{s.user_id}", "Member", uid=s.user_id).share += Decimal(s.amount)
             else:

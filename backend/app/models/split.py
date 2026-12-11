@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Integer, Numeric, String
+from sqlalchemy import Boolean, ForeignKey, Integer, Numeric, String, false
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -26,3 +26,5 @@ class TransactionSplit(Base):
     share_type: Mapped[str] = mapped_column(String(20), nullable=False, server_default="equal")
     shares: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # A co-payer paid their own share at the till, so they owe nothing for this line.
+    is_payer: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())

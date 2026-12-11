@@ -186,6 +186,7 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
     for line in resolved_splits:
         is_self = line["is_self"]
         split_amount = Decimal(line["amount"])
+        co_payer = not is_self and (line["person_id"] in payer_ids or bool(line.get("is_payer")))
         db.add(
             TransactionSplit(
                 transaction_id=txn.id,
@@ -194,15 +195,11 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
                 share_type=payload.split_mode,
                 shares=line["shares"],
                 amount=split_amount,
+                is_payer=co_payer,
             )
         )
         # Multi-payer: if this person is marked as a co-payer, they don't owe me.
-        if (
-            not is_self
-            and line["person_id"] is not None
-            and line["person_id"] not in payer_ids
-            and not line.get("is_payer")
-        ):
+        if not is_self and line["person_id"] is not None and not co_payer:
             _ensure_iou_from_split(db, user_id, line["person_id"], split_amount, txn.note)
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
