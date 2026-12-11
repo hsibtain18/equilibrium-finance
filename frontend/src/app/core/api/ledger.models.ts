@@ -281,6 +281,14 @@ export interface QuickDefaults {
   recent_category_ids: string[];
 }
 
+export interface MerchantSuggestion {
+  name: string;
+  verified: boolean;
+  source: 'history' | 'directory';
+  category_hint: string | null;
+  use_count: number;
+}
+
 export interface MerchantMemoryPublic {
   id: string;
   merchant_display: string;

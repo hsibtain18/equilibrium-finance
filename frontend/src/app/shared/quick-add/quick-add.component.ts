@@ -4,14 +4,15 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { AccountPublic, CategoryPublic, TransactionPublic } from '../../core/api/ledger.models';
+import { AccountPublic, CategoryPublic, MerchantSuggestion, TransactionPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { MerchantSuggestionsComponent } from '../merchant-suggestions/merchant-suggestions.component';
 import { isSampleLock } from '../sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-quick-add',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
 })
@@ -42,6 +43,8 @@ export class QuickAddComponent implements OnInit {
 
   readonly categoryId = toSignal(this.form.controls.category_id.valueChanges, { initialValue: '' });
   readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
+  readonly merchant = toSignal(this.form.controls.merchant.valueChanges, { initialValue: '' });
+  readonly merchantFocused = signal(false);
 
   /** Recently used categories first, then the rest in their usual order. */
   readonly categories = computed(() => {
@@ -78,6 +81,10 @@ export class QuickAddComponent implements OnInit {
         this.error.set('Could not load your accounts. Try again.');
       },
     });
+  }
+
+  pickMerchant(item: MerchantSuggestion): void {
+    this.form.controls.merchant.setValue(item.name);
   }
 
   accountIcon(type: string): string {

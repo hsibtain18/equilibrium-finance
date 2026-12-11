@@ -11,6 +11,7 @@ from app.api.v1 import (
     health,
     home,
     ious,
+    merchants,
     onboarding,
     people,
     platform,
@@ -43,4 +44,5 @@ api_router.include_router(onboarding.router)
 api_router.include_router(receipts.router)
 api_router.include_router(recurring.router)
 api_router.include_router(ai.router)
+api_router.include_router(merchants.router)
 api_router.include_router(home.router)

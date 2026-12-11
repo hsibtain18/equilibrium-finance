@@ -4,9 +4,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
-import { AccountPublic, CategoryPublic, GroupPublic, PersonPublic } from '../../../core/api/ledger.models';
+import {
+  AccountPublic,
+  CategoryPublic,
+  GroupPublic,
+  MerchantSuggestion,
+  PersonPublic,
+} from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
@@ -14,7 +21,7 @@ type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 @Component({
   selector: 'app-expense-create',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, MerchantSuggestionsComponent],
   templateUrl: './expense-create.component.html',
   styleUrl: './expense-create.component.scss',
 })
@@ -51,6 +58,8 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly amount = toSignal(this.form.controls.amount.valueChanges, { initialValue: 0 });
   readonly categoryId = toSignal(this.form.controls.category_id.valueChanges, { initialValue: '' });
   readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
+  readonly merchant = toSignal(this.form.controls.merchant.valueChanges, { initialValue: '' });
+  readonly merchantFocused = signal(false);
 
   readonly participants = computed(() => (this.splitWith().length ? this.splitWith().length + 1 : 0));
   readonly eachShare = computed(() => {
@@ -102,6 +111,10 @@ export class ExpenseCreateComponent implements OnInit {
       const groupId = this.route.snapshot.queryParamMap.get('group');
       if (groupId && g.some((x) => x.id === groupId)) this.form.patchValue({ group_id: groupId });
     });
+  }
+
+  pickMerchant(item: MerchantSuggestion): void {
+    this.form.controls.merchant.setValue(item.name);
   }
 
   accountIcon(type: string): string {

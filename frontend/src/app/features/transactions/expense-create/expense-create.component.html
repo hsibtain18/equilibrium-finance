@@ -29,13 +29,26 @@
     </article>
 
     <article class="eq-card field-card details">
-      <label class="field wide">
-        <span class="eq-label">Merchant or recipient</span>
-        <span class="inline">
-          <span class="material-symbols-outlined">storefront</span>
-          <input formControlName="merchant" placeholder="Optional" />
-        </span>
-      </label>
+      <div class="field wide">
+        <label class="field">
+          <span class="eq-label">Merchant or recipient</span>
+          <span class="inline">
+            <span class="material-symbols-outlined">storefront</span>
+            <input
+              formControlName="merchant"
+              placeholder="Search or type a name"
+              autocomplete="off"
+              (focus)="merchantFocused.set(true)"
+              (blur)="merchantFocused.set(false)"
+            />
+          </span>
+        </label>
+        <app-merchant-suggestions
+          [query]="merchant()"
+          [active]="merchantFocused()"
+          (picked)="pickMerchant($event)"
+        />
+      </div>
 
       <div class="field wide">
         <span class="eq-label">Category</span>

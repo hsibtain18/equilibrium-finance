@@ -1,0 +1,27 @@
+@if (active() && results().length) {
+  <ul class="suggestions" role="listbox" aria-label="Merchant suggestions">
+    @for (item of results(); track item.name) {
+      <li role="option" [attr.aria-selected]="false">
+        <button type="button" (mousedown)="$event.preventDefault()" (click)="pick(item)">
+          <span class="ico" [class.mine]="item.source === 'history'">
+            <span class="material-symbols-outlined">{{ item.source === 'history' ? 'history' : 'storefront' }}</span>
+          </span>
+          <span class="body">
+            <span class="name">
+              {{ item.name }}
+              @if (item.verified) {
+                <span class="verified" title="Verified merchant">
+                  <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+                  <span class="sr-only">Verified</span>
+                </span>
+              }
+            </span>
+            @if (meta(item)) {
+              <span class="meta">{{ meta(item) }}</span>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+}

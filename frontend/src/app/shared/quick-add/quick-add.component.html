@@ -27,10 +27,24 @@
     />
   </label>
 
-  <label class="merchant">
-    <span class="material-symbols-outlined">storefront</span>
-    <input formControlName="merchant" placeholder="Where? (optional)" aria-label="Merchant" />
-  </label>
+  <div>
+    <label class="merchant">
+      <span class="material-symbols-outlined">storefront</span>
+      <input
+        formControlName="merchant"
+        placeholder="Where? (optional)"
+        aria-label="Merchant"
+        autocomplete="off"
+        (focus)="merchantFocused.set(true)"
+        (blur)="merchantFocused.set(false)"
+      />
+    </label>
+    <app-merchant-suggestions
+      [query]="merchant()"
+      [active]="merchantFocused()"
+      (picked)="pickMerchant($event)"
+    />
+  </div>
 
   <p class="label">Category</p>
   <div class="chips" role="radiogroup" aria-label="Category">

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -11,3 +12,11 @@ class QuickDefaultsPublic(BaseModel):
     account_id: UUID | None = None
     category_id: UUID | None = None
     recent_category_ids: list[UUID] = []
+
+
+class MerchantSuggestion(BaseModel):
+    name: str
+    verified: bool
+    source: Literal["history", "directory"]
+    category_hint: str | None = None
+    use_count: int = 0

@@ -20,6 +20,7 @@ import {
   InvitePublic,
   IouPublic,
   MerchantMemoryPublic,
+  MerchantSuggestion,
   NotificationPublic,
   NudgePublic,
   OfflineDraftPublic,
@@ -130,6 +131,13 @@ export class LedgerService {
     const params = kind ? `?kind=${encodeURIComponent(kind)}` : '';
     return this.http.get<CategoryPublic[]>(`${API_BASE_URL}/categories${params}`, {
       headers: this.authHeaders(),
+    });
+  }
+
+  searchMerchants(q: string): Observable<MerchantSuggestion[]> {
+    return this.http.get<MerchantSuggestion[]>(`${API_BASE_URL}/merchants/search`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('q', q),
     });
   }
 
