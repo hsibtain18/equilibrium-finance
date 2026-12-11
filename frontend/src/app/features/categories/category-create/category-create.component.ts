@@ -21,6 +21,11 @@ export class CategoryCreateComponent implements OnInit {
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly preview = signal(false);
+  readonly icons = [
+    'restaurant', 'local_cafe', 'shopping_bag', 'local_grocery_store', 'directions_car', 'local_gas_station',
+    'bolt', 'home', 'school', 'medical_services', 'fitness_center', 'flight',
+    'movie', 'checkroom', 'pets', 'redeem', 'payments', 'work',
+  ];
 
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({

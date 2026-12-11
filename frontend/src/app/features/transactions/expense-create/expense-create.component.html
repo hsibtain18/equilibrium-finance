@@ -4,7 +4,6 @@
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
     <h1>Log expense</h1>
-    <span class="spacer"></span>
   </header>
 
   @if (preview()) {
@@ -136,7 +135,7 @@
         </div>
         @if (participants()) {
           <span class="each">
-            {{ isCustom() ? 'Custom split' : (eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2') + ' each' }}
+            {{ isCustom() ? 'Custom split' : (eachShare() | currency: 'PKR' : 'symbol-narrow' : '1.0-2') + ' each' }}
           </span>
         }
       </div>
@@ -234,7 +233,7 @@
           }
         </label>
         @if (unit() !== 'Rs') {
-          <small class="money">{{ amounts()[key] | currency: 'PKR' : 'Rs ' : '1.0-2' }}</small>
+          <small class="money">{{ amounts()[key] | currency: 'PKR' : 'symbol-narrow' : '1.0-2' }}</small>
         }
       </span>
     </ng-template>

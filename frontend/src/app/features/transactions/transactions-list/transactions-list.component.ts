@@ -1,4 +1,5 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, TitleCasePipe } from '@angular/common';
+import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -30,13 +31,14 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
 export class TransactionsListComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly rows = signal<TransactionPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -156,8 +158,22 @@ export class TransactionsListComponent implements OnInit {
     });
   }
 
-  quickTag(id: string, tags: string | null | undefined): void {
-    const next = prompt('Tags (comma-separated)', tags ?? '') ?? null;
+  hashtags(tags: string): string {
+    return tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) => `#${t}`)
+      .join(' ');
+  }
+
+  async quickTag(id: string, tags: string | null | undefined): Promise<void> {
+    const next = await this.confirm.askText({
+      header: 'Tags',
+      message: 'Separate tags with commas',
+      value: tags ?? '',
+      placeholder: 'trip, office',
+    });
     if (next === null) return;
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
       next: () => this.search(),

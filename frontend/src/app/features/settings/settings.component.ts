@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import {
   InvitePublic,
@@ -119,15 +120,27 @@ export class SettingsComponent implements OnInit {
       });
   }
 
-  queueDraft(): void {
+  async queueDraft(): Promise<void> {
+    const accounts = await firstValueFrom(this.ledger.listAccounts()).catch(() => []);
+    if (!accounts.length) {
+      this.error.set('Add an account first');
+      return;
+    }
+    const amount = await this.confirm.askText({
+      header: 'Queue draft expense',
+      message: `Saved to ${accounts[0].name} when you are back online.`,
+      value: '500',
+      type: 'number',
+      confirmText: 'Queue',
+    });
+    if (!amount || Number(amount) <= 0) return;
     const payload = {
-      account_id: prompt('Account UUID for draft expense'),
-      amount: prompt('Amount', '500'),
+      account_id: accounts[0].id,
+      amount,
       occurred_on: new Date().toISOString().slice(0, 10),
       note: 'Offline draft',
       merchant: 'Offline',
     };
-    if (!payload.account_id || !payload.amount) return;
     this.offline.enqueueExpenseDraft(payload).subscribe({
       next: () => {
         this.message.set('Draft saved to local device queue');

@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
@@ -30,6 +31,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 export class BudgetsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly Math = Math;
   readonly budgets = signal<BudgetPublic[]>([]);
@@ -123,10 +125,15 @@ export class BudgetsComponent implements OnInit {
     });
   }
 
-  contribute(id: string): void {
+  async contribute(id: string): Promise<void> {
     if (this.preview()) return;
-    const amount = prompt('Contribute amount (PKR)');
-    if (!amount) return;
+    const amount = await this.confirm.askText({
+      header: 'Add to savings',
+      placeholder: 'Amount in Rs',
+      type: 'number',
+      confirmText: 'Add',
+    });
+    if (!amount || Number(amount) <= 0) return;
     this.ledger.contributeSavings(id, amount).subscribe({
       next: () => this.reload(),
       error: (err) => this.fail(err, 'Contribute failed'),

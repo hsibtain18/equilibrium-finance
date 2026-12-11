@@ -97,10 +97,14 @@ h1 {
   margin: 0.35rem 0 0.55rem;
 }
 
-.pos {
+.split .pos,
+.split .neg {
   margin: 0.2rem 0 0;
-  color: var(--eq-secondary);
   font-weight: 700;
+}
+
+.pos {
+  color: var(--eq-secondary);
 }
 
 .neg,

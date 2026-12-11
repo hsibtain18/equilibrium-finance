@@ -7,10 +7,12 @@
         <p class="meta">Bills and income that repeat</p>
       </div>
     </div>
-    <button type="button" class="ghost-btn" [disabled]="busy() || preview()" (click)="runDue()">
-      <span class="material-symbols-outlined">bolt</span>
-      Post due now
-    </button>
+    @if (rules().length) {
+      <button type="button" class="ghost-btn" [disabled]="busy() || preview()" (click)="runDue()">
+        <span class="material-symbols-outlined">bolt</span>
+        Post due now
+      </button>
+    }
   </header>
 
   @if (preview()) {

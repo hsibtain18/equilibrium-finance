@@ -7,6 +7,7 @@ import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 
 @Component({
   selector: 'app-friends',
@@ -18,6 +19,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 export class FriendsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly people = signal<PersonPublic[]>([]);
   readonly ious = signal<IouPublic[]>([]);
@@ -144,10 +146,16 @@ export class FriendsComponent implements OnInit {
       });
   }
 
-  settle(iou: IouPublic): void {
+  async settle(iou: IouPublic): Promise<void> {
     if (this.preview()) return;
-    const raw = prompt(`Settle amount (remaining ${iou.remaining_amount})`, String(iou.remaining_amount));
-    if (!raw) return;
+    const raw = await this.confirm.askText({
+      header: 'Settle up',
+      message: `Remaining: Rs ${Number(iou.remaining_amount).toLocaleString('en-PK')}`,
+      value: String(iou.remaining_amount),
+      type: 'number',
+      confirmText: 'Settle',
+    });
+    if (!raw || Number(raw) <= 0) return;
     this.ledger.settleIou(iou.id, raw).subscribe({
       next: () => this.reload(),
       error: (err) => this.fail(err, 'Settle failed'),

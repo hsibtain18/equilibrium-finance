@@ -1,3 +1,4 @@
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })

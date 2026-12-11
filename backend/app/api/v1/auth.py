@@ -92,6 +92,7 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResp
 
 @router.post("/logout", status_code=204)
 def logout(
+    request: Request,
     payload: LogoutRequest,
     db: Session = Depends(get_db),
     credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer),
@@ -99,7 +100,7 @@ def logout(
     user_id = None
     if credentials is not None:
         try:
-            user_id = get_current_user(credentials, db).id
+            user_id = get_current_user(request, credentials, db).id
         except HTTPException:
             user_id = None
     logout_session(db, refresh_token=payload.refresh_token, user_id=user_id)

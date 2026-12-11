@@ -28,4 +28,30 @@ export class ConfirmService {
     const { role } = await alert.onDidDismiss();
     return role === 'confirm';
   }
+
+  /** Styled replacement for window.prompt(). Resolves null on cancel. */
+  async askText({ header, message, confirmText = 'Save', value = '', placeholder, type = 'text' }: TextOptions): Promise<string | null> {
+    const alert = await this.alerts.create({
+      header,
+      message,
+      cssClass: 'eq-alert',
+      inputs: [{ name: 'value', type, value, placeholder, attributes: type === 'number' ? { inputmode: 'decimal', min: 0 } : {} }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
+        { text: confirmText, role: 'confirm', cssClass: 'eq-alert-ok' },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss<{ values: { value: string } }>();
+    return role === 'confirm' ? String(data?.values?.value ?? '') : null;
+  }
+}
+
+export interface TextOptions {
+  header: string;
+  message?: string;
+  confirmText?: string;
+  value?: string;
+  placeholder?: string;
+  type?: 'text' | 'number';
 }

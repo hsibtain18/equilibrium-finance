@@ -7,15 +7,18 @@
 }
 
 .topbar {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  display: flex;
   align-items: center;
+  gap: 0.5rem;
+
+  .icon-btn {
+    background: transparent;
+  }
 }
 
 h1 {
   margin: 0;
-  text-align: center;
-  font-size: 18px;
+  font-size: 22px;
 }
 
 .icon-btn,

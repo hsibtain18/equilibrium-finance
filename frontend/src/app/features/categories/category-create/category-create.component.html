@@ -38,10 +38,23 @@
         <input formControlName="name" placeholder="e.g. Education" />
       </label>
 
-      <label class="field">
-        <span>Icon key</span>
-        <input formControlName="icon" placeholder="Optional material icon name" />
-      </label>
+      <div class="field">
+        <span id="icon-label">Icon</span>
+        <div class="icons" role="radiogroup" aria-labelledby="icon-label">
+          @for (icon of icons; track icon) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="form.controls.icon.value === icon"
+              [attr.aria-label]="icon"
+              [class.on]="form.controls.icon.value === icon"
+              (click)="form.controls.icon.setValue(form.controls.icon.value === icon ? '' : icon)"
+            >
+              <span class="material-symbols-outlined">{{ icon }}</span>
+            </button>
+          }
+        </div>
+      </div>
     </div>
 
     @if (error()) {

@@ -91,7 +91,7 @@
     <div class="net">
       <p class="muted">Net flow</p>
       <p class="net-amt" [class.neg]="netFlow() < 0">
-        {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | currency: currency() : 'symbol-narrow' : '1.0-0' }}
+        @if (loading()) { — } @else { {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | currency: currency() : 'symbol-narrow' : '1.0-0' }} }
       </p>
     </div>
   </article>
@@ -115,12 +115,12 @@
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
                 <span class="body">
-                  <span class="title">{{ row.merchant || row.note || row.category_name || row.txn_type }}</span>
+                  <span class="title">{{ row.merchant || row.note || row.category_name || (row.txn_type | titlecase) }}</span>
                   <span class="meta">
-                    <span [class.in-text]="row.txn_type === 'income'">{{ row.category_name || row.txn_type }}</span>
+                    <span [class.in-text]="row.txn_type === 'income'">{{ row.category_name || (row.txn_type | titlecase) }}</span>
                     · {{ row.account_name }}
                     @if (row.tags) {
-                      · #{{ row.tags }}
+                      · {{ hashtags(row.tags) }}
                     }
                   </span>
                 </span>

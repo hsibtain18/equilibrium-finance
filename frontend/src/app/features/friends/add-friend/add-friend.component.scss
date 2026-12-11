@@ -17,27 +17,23 @@
 }
 
 .topbar {
-  justify-content: space-between;
-}
-
-.spacer {
-  width: 40px;
+  gap: 0.5rem;
 }
 
 .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border-radius: 999px;
   display: grid;
   place-items: center;
   color: var(--eq-on-surface);
-  background: var(--eq-surface-container-high);
   text-decoration: none;
 }
 
 h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .eq-card {
@@ -84,10 +80,11 @@ h1 {
 
 input {
   border: 0;
-  border-radius: var(--eq-radius-lg);
-  background: var(--eq-surface-container);
-  padding: 0.75rem 0.85rem;
+  border-radius: var(--eq-radius-xl);
+  background: var(--eq-surface-container-high);
+  padding: 0.85rem 0.95rem;
   color: var(--eq-on-surface);
+  font-size: 15px;
   min-width: 0;
   width: 100%;
 }
@@ -95,6 +92,12 @@ input {
 .search-row input,
 .link-row input {
   flex: 1;
+}
+
+.search-row button,
+.link-row button {
+  flex: none;
+  padding: 0 1.1rem;
 }
 
 .field {

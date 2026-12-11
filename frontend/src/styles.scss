@@ -272,6 +272,21 @@ a {
   cursor: pointer;
 }
 
+.eq-cta-primary,
+.eq-cta-secondary {
+  transition: transform 0.12s ease, opacity 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
 /* Overlays must cover the viewport, not the (taller, scrolling) page. Ionic's own
    `position: absolute` only worked while ion-app was exactly one screen tall. */
 ion-modal,
@@ -357,6 +372,25 @@ ion-alert.eq-alert {
     font-weight: 600;
     text-transform: none;
     justify-content: center;
+  }
+
+  .alert-input-group {
+    padding: 4px 20px 8px;
+  }
+
+  .alert-input {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--eq-outline-variant);
+    border-radius: 12px;
+    background: var(--eq-surface-container);
+    color: var(--eq-on-surface);
+    font-size: 16px;
+  }
+
+  .alert-input:focus {
+    border-color: var(--eq-primary);
+    outline: none;
   }
 
   .eq-alert-cancel {

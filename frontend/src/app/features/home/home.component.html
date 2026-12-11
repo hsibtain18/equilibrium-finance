@@ -205,7 +205,7 @@
             <div class="txn-body">
               <p class="title">{{ txn.merchant || txn.note || txn.category_name || 'Transaction' }}</p>
               <p class="meta">
-                {{ txn.category_name || txn.txn_type }} · {{ txn.account_name }}
+                {{ txn.category_name || (txn.txn_type | titlecase) }} · {{ txn.account_name }}
               </p>
             </div>
             <div class="txn-right">

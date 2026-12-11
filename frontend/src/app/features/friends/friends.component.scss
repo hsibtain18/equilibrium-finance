@@ -44,7 +44,8 @@
 
 h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
+  white-space: nowrap;
 }
 
 .muted {
@@ -54,8 +55,10 @@ h1 {
 }
 
 .net {
+  flex-shrink: 0;
   padding: 0.45rem 0.8rem;
   font-size: 13px;
+  white-space: nowrap;
 
   .material-symbols-outlined {
     font-size: 16px;
