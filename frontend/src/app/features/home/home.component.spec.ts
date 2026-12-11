@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -26,6 +26,7 @@ describe('HomeComponent', () => {
         {
           provide: LedgerService,
           useValue: {
+            changed: new Subject<void>(),
             getHomeSummary: () =>
               of({
                 spendable_today: '1500',

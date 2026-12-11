@@ -1,10 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   IonFab,
   IonFabButton,
   IonIcon,
   IonLabel,
+  IonModal,
   IonTabBar,
   IonTabButton,
 } from '@ionic/angular/standalone';
@@ -17,7 +18,9 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 
+import { TransactionPublic } from '../../core/api/ledger.models';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
+import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
 
 addIcons({
   gridOutline,
@@ -47,12 +50,18 @@ interface NavItem {
     IonLabel,
     IonFab,
     IonFabButton,
+    IonModal,
+    QuickAddComponent,
   ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent implements OnInit {
   private readonly offline = inject(OfflineSyncService);
+  private toastTimer?: ReturnType<typeof setTimeout>;
+
+  readonly quickOpen = signal(false);
+  readonly toast = signal<{ id: string; text: string } | null>(null);
 
   readonly sections: { title: string; items: NavItem[] }[] = [
     {
@@ -79,5 +88,13 @@ export class ShellComponent implements OnInit {
 
   ngOnInit(): void {
     this.offline.startAutoSync();
+  }
+
+  onQuickSaved(txn: TransactionPublic): void {
+    this.quickOpen.set(false);
+    const amount = Number(txn.amount).toLocaleString('en-PK', { maximumFractionDigits: 2 });
+    this.toast.set({ id: txn.id, text: `Saved Rs ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}` });
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
   }
 }

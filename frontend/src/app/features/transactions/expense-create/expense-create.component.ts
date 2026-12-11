@@ -73,16 +73,28 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   private loadFormData(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const amount = Number(query.get('amount'));
+    if (amount > 0) this.form.patchValue({ amount });
+    if (query.get('merchant')) this.form.patchValue({ merchant: query.get('merchant')! });
+
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
-        if (accounts.length && !this.form.controls.account_id.value) {
+        const wanted = query.get('account');
+        if (wanted && accounts.some((a) => a.id === wanted)) {
+          this.form.controls.account_id.setValue(wanted);
+        } else if (accounts.length && !this.form.controls.account_id.value) {
           this.form.controls.account_id.setValue(accounts[0].id);
         }
       },
     });
     this.ledger.listCategories('expense').subscribe({
-      next: (categories) => this.categories.set(categories),
+      next: (categories) => {
+        this.categories.set(categories);
+        const wanted = query.get('category');
+        if (wanted && categories.some((c) => c.id === wanted)) this.form.patchValue({ category_id: wanted });
+      },
     });
     this.ledger.listPeople().subscribe((p) => this.people.set(p));
     this.ledger.listGroups().subscribe((g) => {

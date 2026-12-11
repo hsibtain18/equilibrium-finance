@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
@@ -26,6 +26,7 @@ import {
   OnboardingStatus,
   ParseExpenseResponse,
   PersonPublic,
+  QuickDefaults,
   RecurringPublic,
   RecurringRunResult,
   SavingsPublic,
@@ -100,6 +101,9 @@ export class LedgerService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
+  /** Emits after a write made outside the page that shows the data (e.g. the quick-add sheet). */
+  readonly changed = new Subject<void>();
+
   private authHeaders() {
     return { Authorization: `Bearer ${this.auth.getAccessToken()}` };
   }
@@ -125,6 +129,12 @@ export class LedgerService {
   listCategories(kind?: string): Observable<CategoryPublic[]> {
     const params = kind ? `?kind=${encodeURIComponent(kind)}` : '';
     return this.http.get<CategoryPublic[]>(`${API_BASE_URL}/categories${params}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  getQuickDefaults(): Observable<QuickDefaults> {
+    return this.http.get<QuickDefaults>(`${API_BASE_URL}/transactions/quick-defaults`, {
       headers: this.authHeaders(),
     });
   }

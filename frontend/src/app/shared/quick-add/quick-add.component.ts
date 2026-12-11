@@ -1,0 +1,140 @@
+import { Component, ElementRef, OnInit, ViewChild, computed, inject, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+
+import { AccountPublic, CategoryPublic, TransactionPublic } from '../../core/api/ledger.models';
+import { LedgerService } from '../../core/api/ledger.service';
+import { isSampleLock } from '../sample-banner/sample-banner.component';
+
+@Component({
+  selector: 'app-quick-add',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './quick-add.component.html',
+  styleUrl: './quick-add.component.scss',
+})
+export class QuickAddComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly ledger = inject(LedgerService);
+  private readonly router = inject(Router);
+
+  readonly saved = output<TransactionPublic>();
+  readonly closed = output<void>();
+
+  @ViewChild('amountInput') private amountInput?: ElementRef<HTMLInputElement>;
+
+  readonly accounts = signal<AccountPublic[]>([]);
+  private readonly allCategories = signal<CategoryPublic[]>([]);
+  private readonly recentIds = signal<string[]>([]);
+  readonly loading = signal(true);
+  readonly submitting = signal(false);
+  readonly preview = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly form = this.fb.nonNullable.group({
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    merchant: [''],
+    category_id: [''],
+    account_id: ['', Validators.required],
+  });
+
+  readonly categoryId = toSignal(this.form.controls.category_id.valueChanges, { initialValue: '' });
+  readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
+
+  /** Recently used categories first, then the rest in their usual order. */
+  readonly categories = computed(() => {
+    const recent = this.recentIds();
+    const all = this.allCategories();
+    const rank = (c: CategoryPublic) => {
+      const i = recent.indexOf(c.id);
+      return i === -1 ? recent.length : i;
+    };
+    return [...all].sort((a, b) => rank(a) - rank(b));
+  });
+
+  ngOnInit(): void {
+    forkJoin({
+      onboarding: this.ledger.getOnboardingStatus(),
+      accounts: this.ledger.listAccounts(),
+      categories: this.ledger.listCategories('expense'),
+      defaults: this.ledger.getQuickDefaults(),
+    }).subscribe({
+      next: ({ onboarding, accounts, categories, defaults }) => {
+        this.preview.set(onboarding.sample_data_active);
+        this.accounts.set(accounts);
+        this.allCategories.set(categories);
+        this.recentIds.set(defaults.recent_category_ids);
+        const account =
+          accounts.find((a) => a.id === defaults.account_id)?.id ?? accounts[0]?.id ?? '';
+        const category = categories.some((c) => c.id === defaults.category_id) ? defaults.category_id! : '';
+        this.form.patchValue({ account_id: account, category_id: category });
+        this.loading.set(false);
+        setTimeout(() => this.amountInput?.nativeElement.focus(), 250);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('Could not load your accounts. Try again.');
+      },
+    });
+  }
+
+  accountIcon(type: string): string {
+    switch (type) {
+      case 'cash':
+        return 'payments';
+      case 'wallet':
+        return 'account_balance_wallet';
+      case 'credit':
+        return 'credit_card';
+      default:
+        return 'account_balance';
+    }
+  }
+
+  moreOptions(): void {
+    const v = this.form.getRawValue();
+    const queryParams: Record<string, string> = {};
+    if (v.amount) queryParams['amount'] = String(v.amount);
+    if (v.merchant.trim()) queryParams['merchant'] = v.merchant.trim();
+    if (v.category_id) queryParams['category'] = v.category_id;
+    if (v.account_id) queryParams['account'] = v.account_id;
+    this.closed.emit();
+    void this.router.navigate(['/expenses/new'], { queryParams });
+  }
+
+  submit(): void {
+    if (this.preview() || this.submitting()) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const v = this.form.getRawValue();
+    this.submitting.set(true);
+    this.error.set(null);
+    this.ledger
+      .createExpense({
+        account_id: v.account_id,
+        category_id: v.category_id || null,
+        amount: Number(v.amount),
+        occurred_on: new Date().toISOString().slice(0, 10),
+        merchant: v.merchant.trim() || null,
+      })
+      .subscribe({
+        next: (txn) => {
+          this.submitting.set(false);
+          this.ledger.changed.next();
+          this.saved.emit(txn);
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          if (isSampleLock(err)) {
+            this.preview.set(true);
+            return;
+          }
+          this.error.set(err?.error?.detail ?? 'Could not save expense.');
+        },
+      });
+  }
+}

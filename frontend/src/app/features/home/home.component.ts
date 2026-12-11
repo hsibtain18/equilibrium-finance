@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { catchError, of } from 'rxjs';
@@ -52,6 +53,7 @@ export class HomeComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly theme = inject(ThemeService);
 
   readonly user = signal<UserPublic | null>(null);
@@ -124,6 +126,7 @@ export class HomeComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
     const lock = this.route.snapshot.queryParamMap.get('sampleLock');
     const clear = this.route.snapshot.queryParamMap.get('clearSample');
     if (lock === '1' || clear === '1') {

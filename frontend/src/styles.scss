@@ -233,3 +233,19 @@ a {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Quick-add bottom sheet: sized to its content and pinned to the bottom edge. */
+ion-modal.quick-add-modal {
+  --height: auto;
+  --width: 100%;
+  --max-width: 560px;
+  --border-radius: 24px 24px 0 0;
+  --background: var(--eq-surface-container-low);
+  align-items: flex-end;
+
+  .ion-page {
+    position: relative;
+    display: block;
+    contain: content;
+  }
+}

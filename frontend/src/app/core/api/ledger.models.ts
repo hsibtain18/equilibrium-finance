@@ -275,6 +275,12 @@ export interface FriendRequestsResponse {
   outgoing: FriendRequestPublic[];
 }
 
+export interface QuickDefaults {
+  account_id: string | null;
+  category_id: string | null;
+  recent_category_ids: string[];
+}
+
 export interface MerchantMemoryPublic {
   id: string;
   merchant_display: string;

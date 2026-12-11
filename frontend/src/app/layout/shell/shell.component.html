@@ -50,10 +50,28 @@
   </main>
 
   <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
-    <ion-fab-button routerLink="/expenses/new" color="primary" aria-label="Add transaction">
+    <ion-fab-button color="primary" aria-label="Quick add expense" (click)="quickOpen.set(true)">
       <ion-icon name="add-outline" />
     </ion-fab-button>
   </ion-fab>
+
+  <ion-modal
+    class="quick-add-modal"
+    [isOpen]="quickOpen()"
+    (didDismiss)="quickOpen.set(false)"
+  >
+    <ng-template>
+      <app-quick-add (saved)="onQuickSaved($event)" (closed)="quickOpen.set(false)" />
+    </ng-template>
+  </ion-modal>
+
+  @if (toast(); as t) {
+    <div class="shell-toast" role="status">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span>{{ t.text }}</span>
+      <a [routerLink]="['/transactions', t.id]" (click)="toast.set(null)">View</a>
+    </div>
+  }
 
   <ion-tab-bar class="shell-tab-bar" aria-label="Primary">
     <ion-tab-button tab="home" routerLink="/home" routerLinkActive="tab-selected">

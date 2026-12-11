@@ -59,6 +59,41 @@ ion-tab-button.tab-selected {
   --box-shadow: var(--eq-shadow-fab);
 }
 
+.shell-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.65rem 0.9rem;
+  border-radius: 999px;
+  background: var(--eq-surface-container-highest, var(--eq-surface-container-high));
+  color: var(--eq-on-surface);
+  font-size: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+
+  .material-symbols-outlined {
+    color: var(--eq-secondary);
+  }
+
+  span:nth-child(2) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a {
+    color: var(--eq-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
 /* ---------- Side menu (tablet rail / desktop sidebar) ---------- */
 
 .side-nav {
