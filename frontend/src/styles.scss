@@ -272,6 +272,19 @@ a {
   cursor: pointer;
 }
 
+/* Overlays must cover the viewport, not the (taller, scrolling) page. Ionic's own
+   `position: absolute` only worked while ion-app was exactly one screen tall. */
+ion-modal,
+ion-popover,
+ion-alert,
+ion-action-sheet,
+ion-loading,
+ion-toast {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+
 /* Quick-add bottom sheet: sized to its content and pinned to the bottom edge. */
 ion-modal.quick-add-modal {
   --height: auto;
