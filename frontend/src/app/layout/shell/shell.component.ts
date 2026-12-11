@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   IonFab,
   IonFabButton,
@@ -18,6 +18,7 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 
+import { ApiStatusService } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
@@ -58,6 +59,8 @@ interface NavItem {
 })
 export class ShellComponent implements OnInit {
   private readonly offline = inject(OfflineSyncService);
+  private readonly router = inject(Router);
+  readonly api = inject(ApiStatusService);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   readonly quickOpen = signal(false);
@@ -88,6 +91,14 @@ export class ShellComponent implements OnInit {
 
   ngOnInit(): void {
     this.offline.startAutoSync();
+  }
+
+  /** Re-create the current screen so every one of its loads runs again. */
+  async retryPage(): Promise<void> {
+    const url = this.router.url;
+    this.api.dismiss();
+    await this.router.navigateByUrl('/', { skipLocationChange: true });
+    await this.router.navigateByUrl(url, { replaceUrl: true });
   }
 
   onQuickSaved(txn: TransactionPublic): void {

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
@@ -134,7 +135,7 @@ export class BudgetsComponent implements OnInit {
 
   private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
     if (isSampleLock(err)) this.preview.set(true);
-    this.error.set(err?.error?.detail ?? fallback);
+    this.error.set(apiErrorMessage(err, fallback));
   }
 
   status(b: BudgetPublic): 'ok' | 'near' | 'over' {

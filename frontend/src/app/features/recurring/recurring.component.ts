@@ -6,6 +6,7 @@ import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/l
 import { LedgerService } from '../../core/api/ledger.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-recurring',
@@ -87,7 +88,7 @@ export class RecurringComponent implements OnInit {
         },
         error: (err) => {
           this.busy.set(false);
-          this.error.set(err?.error?.detail ?? 'Could not create recurring rule.');
+          this.error.set(apiErrorMessage(err, 'Could not create recurring rule.'));
         },
       });
   }
@@ -96,7 +97,7 @@ export class RecurringComponent implements OnInit {
     if (this.preview()) return;
     this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Update failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Update failed')),
     });
   }
 
@@ -111,7 +112,7 @@ export class RecurringComponent implements OnInit {
     if (!ok) return;
     this.ledger.deleteRecurring(rule.id).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Delete failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Delete failed')),
     });
   }
 
@@ -131,7 +132,7 @@ export class RecurringComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(err?.error?.detail ?? 'Run due failed');
+        this.error.set(apiErrorMessage(err, 'Run due failed'));
       },
     });
   }

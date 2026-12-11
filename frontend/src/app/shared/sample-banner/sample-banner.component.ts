@@ -1,8 +1,9 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 export function isSampleLock(err: { status?: number; error?: { detail?: unknown } } | null | undefined): boolean {
-  return err?.status === 409 && /sample data/i.test(String(err?.error?.detail ?? ''));
+  return err?.status === 409 && /sample data/i.test(String(apiErrorMessage(err, '')));
 }
 
 @Component({

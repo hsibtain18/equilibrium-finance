@@ -15,6 +15,7 @@ import {
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -130,7 +131,7 @@ export class AiExpenseComponent implements OnInit {
       },
       error: (err) => {
         this.parsing.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not parse that text.');
+        this.error.set(apiErrorMessage(err, 'Could not parse that text.'));
       },
     });
   }
@@ -215,7 +216,7 @@ export class AiExpenseComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          draft.error = typeof e?.error?.detail === 'string' ? e.error.detail : 'Could not save this item.';
+          draft.error = apiErrorMessage(e, 'Could not save this item.');
           this.error.set('Some items were not saved. Fix them and confirm again.');
           return;
         }
@@ -320,7 +321,7 @@ export class AiExpenseComponent implements OnInit {
       error: (err) => {
         this.asking.set(false);
         this.askResult.set(null);
-        this.askError.set(err?.error?.detail ?? 'Could not answer that.');
+        this.askError.set(apiErrorMessage(err, 'Could not answer that.'));
       },
     });
   }

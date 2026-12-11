@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-settings',
@@ -99,7 +100,7 @@ export class SettingsComponent implements OnInit {
           this.editing.set(false);
           this.auth.loadMe().subscribe();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not save settings'),
+        error: (err) => this.error.set(apiErrorMessage(err, 'Could not save settings')),
       });
   }
 

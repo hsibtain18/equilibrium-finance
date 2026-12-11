@@ -16,6 +16,7 @@ import {
   PersonPublic,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
@@ -373,13 +374,13 @@ export class ExpenseCreateComponent implements OnInit {
             },
             error: (err) => {
               this.submitting.set(false);
-              this.error.set(err?.error?.detail ?? 'Expense saved, but receipt upload failed.');
+              this.error.set(apiErrorMessage(err, 'Expense saved, but receipt upload failed.'));
             },
           });
         },
         error: (err) => {
           this.submitting.set(false);
-          const detail = err?.error?.detail ?? 'Could not save expense.';
+          const detail = apiErrorMessage(err, 'Could not save expense.');
           if (isSampleLock(err)) {
             this.preview.set(true);
             return;

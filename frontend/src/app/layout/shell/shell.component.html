@@ -46,6 +46,20 @@
   </nav>
 
   <main class="content">
+    @if (api.offline() || api.loadFailed()) {
+      <div class="net-banner" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ api.offline() ? 'wifi_off' : 'cloud_off' }}</span>
+        <span class="msg">
+          {{ api.offline() ? "You're offline. Changes will sync when you're back." : "Some data couldn't load." }}
+        </span>
+        @if (!api.offline()) {
+          <button type="button" (click)="retryPage()">Retry</button>
+          <button type="button" class="close" aria-label="Dismiss" (click)="api.dismiss()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        }
+      </div>
+    }
     <router-outlet />
   </main>
 

@@ -3,6 +3,7 @@ import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
+import { retryInterceptor } from './core/api/retry.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { routes } from './app.routes';
 
@@ -15,6 +16,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, retryInterceptor])),
   ],
 };

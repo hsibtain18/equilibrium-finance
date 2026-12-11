@@ -11,6 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -311,7 +312,7 @@ export class HomeComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not populate sample data.');
+        this.error.set(apiErrorMessage(err, 'Could not populate sample data.'));
       },
     });
   }

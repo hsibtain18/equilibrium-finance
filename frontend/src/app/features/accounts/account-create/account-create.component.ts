@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-account-create',
@@ -68,7 +69,7 @@ export class AccountCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not create account.');
+          this.error.set(apiErrorMessage(err, 'Could not create account.'));
         },
       });
   }

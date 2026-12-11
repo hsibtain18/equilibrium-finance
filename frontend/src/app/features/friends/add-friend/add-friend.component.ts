@@ -8,6 +8,7 @@ import {
   FriendSearchResult,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -79,7 +80,7 @@ export class AddFriendComponent implements OnInit {
       error: (err) => {
         this.searching.set(false);
         this.result.set(null);
-        this.error.set(err?.error?.detail ?? 'Search failed. Try again.');
+        this.error.set(apiErrorMessage(err, 'Search failed. Try again.'));
       },
     });
   }
@@ -107,7 +108,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.sending.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not send the request.');
+        this.error.set(apiErrorMessage(err, 'Could not send the request.'));
       },
     });
   }
@@ -122,7 +123,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(err?.error?.detail ?? 'Could not accept.');
+        this.error.set(apiErrorMessage(err, 'Could not accept.'));
       },
     });
   }
@@ -136,7 +137,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(err?.error?.detail ?? 'Could not decline.');
+        this.error.set(apiErrorMessage(err, 'Could not decline.'));
       },
     });
   }
@@ -151,7 +152,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(err?.error?.detail ?? 'Could not cancel.');
+        this.error.set(apiErrorMessage(err, 'Could not cancel.'));
       },
     });
   }

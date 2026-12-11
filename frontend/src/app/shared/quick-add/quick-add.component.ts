@@ -9,6 +9,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { MerchantSuggestionsComponent } from '../merchant-suggestions/merchant-suggestions.component';
 import { isSampleLock } from '../sample-banner/sample-banner.component';
 import { SmartMatchComponent } from '../smart-match/smart-match.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-quick-add',
@@ -143,7 +144,7 @@ export class QuickAddComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not save expense.');
+          this.error.set(apiErrorMessage(err, 'Could not save expense.'));
         },
       });
   }

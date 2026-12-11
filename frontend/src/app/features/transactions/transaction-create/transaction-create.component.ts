@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountPublic, CategoryPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-transaction-create',
@@ -96,7 +97,7 @@ export class TransactionCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not save transaction.');
+          this.error.set(apiErrorMessage(err, 'Could not save transaction.'));
         },
       });
   }

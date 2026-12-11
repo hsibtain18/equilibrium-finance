@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-friends',
@@ -155,7 +156,7 @@ export class FriendsComponent implements OnInit {
 
   private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
     if (isSampleLock(err)) this.preview.set(true);
-    this.error.set(err?.error?.detail ?? fallback);
+    this.error.set(apiErrorMessage(err, fallback));
   }
 
   invite(person: PersonPublic): void {
@@ -165,7 +166,7 @@ export class FriendsComponent implements OnInit {
         this.message.set(this.inviteMessage(person.display_name, inv.status));
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Invite failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Invite failed')),
     });
   }
 

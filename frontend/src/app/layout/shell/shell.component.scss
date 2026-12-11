@@ -12,6 +12,47 @@
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
+.net-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 720px;
+  margin: 0.6rem auto 0;
+  width: calc(100% - 2 * var(--eq-margin, 16px));
+  padding: 0.45rem 0.5rem 0.45rem 0.85rem;
+  border-radius: 14px;
+  background: var(--eq-error-container);
+  color: var(--eq-on-surface);
+  font-size: 13px;
+  box-shadow: var(--eq-shadow-card);
+
+  .msg {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    min-height: 40px;
+    padding: 0 0.85rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--eq-surface-container-high);
+    color: var(--eq-on-surface);
+    font-weight: 600;
+  }
+
+  .close {
+    width: 40px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: transparent;
+  }
+}
+
 /* ---------- Phone: Stitch bottom bar + centre FAB ---------- */
 
 .shell-tab-bar {

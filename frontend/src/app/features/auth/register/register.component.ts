@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-register',
@@ -56,7 +57,7 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.submitting.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not create account.');
+        this.error.set(apiErrorMessage(err, 'Could not create account.'));
       },
     });
   }

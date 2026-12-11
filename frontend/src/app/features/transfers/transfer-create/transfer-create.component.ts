@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-transfer-create',
@@ -86,7 +87,7 @@ export class TransferCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not transfer.');
+          this.error.set(apiErrorMessage(err, 'Could not transfer.'));
         },
       });
   }
