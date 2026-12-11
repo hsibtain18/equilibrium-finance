@@ -4,11 +4,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -23,6 +24,7 @@ export class TransactionDetailComponent implements OnInit {
   readonly receiptPreview = signal<string | null>(null);
   readonly saving = signal(false);
   readonly message = signal<string | null>(null);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -41,10 +43,7 @@ export class TransactionDetailComponent implements OnInit {
     }
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
+        this.preview.set(ob.sample_data_active);
         this.load(id);
       },
       error: () => this.load(id),
@@ -73,6 +72,7 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   save(): void {
+    if (this.preview()) return;
     const current = this.txn();
     if (!current || this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -99,7 +99,7 @@ export class TransactionDetailComponent implements OnInit {
         error: (err) => {
           this.saving.set(false);
           if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+            this.preview.set(true);
             return;
           }
           this.error.set(err?.error?.detail ?? 'Could not save');
@@ -108,6 +108,7 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   onReceiptSelected(event: Event): void {
+    if (this.preview()) return;
     const current = this.txn();
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -121,7 +122,7 @@ export class TransactionDetailComponent implements OnInit {
       },
       error: (err) => {
         if (err?.status === 409) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
+          this.preview.set(true);
           return;
         }
         this.error.set(err?.error?.detail ?? 'Receipt upload failed');

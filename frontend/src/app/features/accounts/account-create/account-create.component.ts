@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-account-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './account-create.component.html',
   styleUrl: './account-create.component.scss',
 })
@@ -17,6 +18,7 @@ export class AccountCreateComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly submitting = signal(false);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
   readonly types = [
     { value: 'bank', label: 'Bank', icon: 'account_balance' },
@@ -34,14 +36,13 @@ export class AccountCreateComponent implements OnInit {
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-        }
+        this.preview.set(ob.sample_data_active);
       },
     });
   }
 
   submit(): void {
+    if (this.preview()) return;
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
       return;
@@ -64,7 +65,7 @@ export class AccountCreateComponent implements OnInit {
         error: (err) => {
           this.submitting.set(false);
           if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+            this.preview.set(true);
             return;
           }
           this.error.set(err?.error?.detail ?? 'Could not create account.');

@@ -19,6 +19,7 @@ describe('HomeComponent', () => {
           provide: AuthService,
           useValue: {
             loadMe: () => of({ id: 'u1', email: 'demo@example.com', full_name: 'Demo User' }),
+            getUserId: () => 'u1',
             logout: () => undefined,
           },
         },

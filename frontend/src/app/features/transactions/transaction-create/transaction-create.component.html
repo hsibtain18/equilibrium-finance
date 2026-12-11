@@ -6,6 +6,10 @@
     <h1>Add transaction</h1>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="segmented" role="radiogroup" aria-label="Type">
       <label [class.on]="form.controls.txn_type.value === 'expense'">
@@ -71,7 +75,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">check</span>
       {{ submitting() ? 'Saving…' : 'Save transaction' }}
     </button>

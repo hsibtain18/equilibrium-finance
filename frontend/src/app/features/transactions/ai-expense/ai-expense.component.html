@@ -7,6 +7,10 @@
     <span class="spacer"></span>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   <div class="type-pills">
     <a routerLink="/expenses/new">Expense</a>
     <button type="button" [class.active]="tab() === 'log'" (click)="tab.set('log')">AI log</button>
@@ -190,7 +194,7 @@
         <button type="button" class="eq-cta-secondary" (click)="backToCompose()" [disabled]="submitting()">
           Edit text
         </button>
-        <button type="button" class="eq-cta-primary" (click)="confirmAll()" [disabled]="submitting() || !canConfirm()">
+        <button type="button" class="eq-cta-primary" (click)="confirmAll()" [disabled]="submitting() || !canConfirm() || preview()">
           {{ submitting() ? 'Saving…' : 'Confirm ' + pendingCount() }}
         </button>
       </div>

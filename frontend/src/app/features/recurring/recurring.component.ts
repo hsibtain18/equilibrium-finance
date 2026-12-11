@@ -1,22 +1,21 @@
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
 export class RecurringComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
-  private readonly router = inject(Router);
 
   readonly rules = signal<RecurringPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -25,6 +24,7 @@ export class RecurringComponent implements OnInit {
   readonly notice = signal<string | null>(null);
   readonly busy = signal(false);
   readonly showForm = signal(false);
+  readonly preview = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     account_id: ['', Validators.required],
@@ -41,9 +41,7 @@ export class RecurringComponent implements OnInit {
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-        }
+        this.preview.set(ob.sample_data_active);
       },
     });
     this.ledger.listAccounts().subscribe((a) => {
@@ -62,7 +60,7 @@ export class RecurringComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.preview()) return;
     this.busy.set(true);
     this.error.set(null);
     const v = this.form.getRawValue();
@@ -93,6 +91,7 @@ export class RecurringComponent implements OnInit {
   }
 
   toggleActive(rule: RecurringPublic): void {
+    if (this.preview()) return;
     this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
       next: () => this.reload(),
       error: (err) => this.error.set(err?.error?.detail ?? 'Update failed'),
@@ -100,6 +99,7 @@ export class RecurringComponent implements OnInit {
   }
 
   remove(rule: RecurringPublic): void {
+    if (this.preview()) return;
     if (!confirm(`Delete recurring “${rule.merchant || rule.note || rule.frequency}”?`)) return;
     this.ledger.deleteRecurring(rule.id).subscribe({
       next: () => this.reload(),
@@ -108,6 +108,7 @@ export class RecurringComponent implements OnInit {
   }
 
   runDue(): void {
+    if (this.preview()) return;
     this.busy.set(true);
     this.notice.set(null);
     this.ledger.runDueRecurring().subscribe({

@@ -6,6 +6,10 @@
     <h1>Edit transaction</h1>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   @if (message()) {
     <p class="ok">{{ message() }}</p>
   }
@@ -40,7 +44,7 @@
         <span>Tags</span>
         <input formControlName="tags" placeholder="food, trip" />
       </label>
-      <button class="cta" type="submit" [disabled]="saving()">Save changes</button>
+      <button class="cta" type="submit" [disabled]="saving() || preview()">Save changes</button>
     </form>
 
     <div class="card">

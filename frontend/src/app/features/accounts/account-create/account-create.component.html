@@ -9,6 +9,10 @@
     </div>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="eq-card amount">
       <label for="opening">Opening balance</label>
@@ -44,7 +48,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">check</span>
       {{ submitting() ? 'Saving…' : 'Save account' }}
     </button>

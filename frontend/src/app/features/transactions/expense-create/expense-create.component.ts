@@ -1,6 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+
+import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
 
 import { AccountPublic, CategoryPublic, GroupPublic, PersonPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -10,7 +14,7 @@ type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 @Component({
   selector: 'app-expense-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './expense-create.component.html',
   styleUrl: './expense-create.component.scss',
 })
@@ -27,6 +31,7 @@ export class ExpenseCreateComponent implements OnInit {
   readonly coPayers = signal<string[]>([]);
   readonly splitMode = signal<SplitMode>('equal');
   readonly submitting = signal(false);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
   readonly receiptFile = signal<File | null>(null);
 
@@ -42,13 +47,20 @@ export class ExpenseCreateComponent implements OnInit {
     receipt_url: [''],
   });
 
+  private readonly amount = toSignal(this.form.controls.amount.valueChanges, { initialValue: 0 });
+  readonly categoryId = toSignal(this.form.controls.category_id.valueChanges, { initialValue: '' });
+  readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
+
+  readonly participants = computed(() => (this.splitWith().length ? this.splitWith().length + 1 : 0));
+  readonly eachShare = computed(() => {
+    const n = this.participants();
+    return n ? Math.round((Number(this.amount()) / n) * 100) / 100 : 0;
+  });
+
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
+        this.preview.set(ob.sample_data_active);
         this.loadFormData();
       },
       error: () => {
@@ -73,6 +85,19 @@ export class ExpenseCreateComponent implements OnInit {
     });
     this.ledger.listPeople().subscribe((p) => this.people.set(p));
     this.ledger.listGroups().subscribe((g) => this.groups.set(g));
+  }
+
+  accountIcon(type: string): string {
+    switch (type) {
+      case 'cash':
+        return 'payments';
+      case 'wallet':
+        return 'account_balance_wallet';
+      case 'credit':
+        return 'credit_card';
+      default:
+        return 'account_balance';
+    }
   }
 
   setMode(mode: SplitMode): void {
@@ -100,6 +125,7 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.preview()) return;
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
       return;
@@ -201,7 +227,7 @@ export class ExpenseCreateComponent implements OnInit {
           this.submitting.set(false);
           const detail = err?.error?.detail ?? 'Could not save expense.';
           if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+            this.preview.set(true);
             return;
           }
           this.error.set(detail);

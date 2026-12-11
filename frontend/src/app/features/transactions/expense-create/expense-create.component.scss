@@ -172,9 +172,135 @@ h1 {
   }
 }
 
-.split-head h2 {
-  margin: 0;
-  font-size: 15px;
+.chips {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  background: var(--eq-surface-container-high);
+  color: var(--eq-on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .material-symbols-outlined {
+    font-size: 17px;
+  }
+
+  &.on {
+    background: var(--eq-primary-container);
+    color: #fff;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--eq-primary);
+  }
+
+  &.add {
+    padding: 0 0.6rem;
+    color: var(--eq-primary);
+  }
+
+  &.account {
+    min-height: 42px;
+    border-radius: var(--eq-radius-lg);
+  }
+}
+
+.empty-account {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--eq-radius-lg);
+  border: 1px dashed var(--eq-primary);
+  color: var(--eq-on-surface);
+  text-decoration: none;
+
+  > .material-symbols-outlined:first-child {
+    color: var(--eq-primary);
+  }
+
+  span:nth-child(2) {
+    flex: 1;
+    display: grid;
+    font-size: 14px;
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--eq-on-surface-variant);
+  }
+}
+
+.split-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  .hint {
+    text-align: left;
+  }
+}
+
+.each {
+  flex: none;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--eq-tertiary, #4ade80) 16%, transparent);
+  color: var(--eq-tertiary, #4ade80);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.share {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.you em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 6px;
+  background: var(--eq-primary-container);
+  color: #fff;
+}
+
+.add-people {
+  color: var(--eq-primary);
+  text-decoration: none;
 }
 
 .mode-pills {

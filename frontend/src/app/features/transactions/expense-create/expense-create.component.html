@@ -7,6 +7,10 @@
     <span class="spacer"></span>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   <div class="type-pills">
     <button type="button" class="active">Expense</button>
     <a routerLink="/expenses/ai">AI text</a>
@@ -33,24 +37,48 @@
         </span>
       </label>
 
-      <label class="field">
+      <div class="field wide">
         <span class="eq-label">Category</span>
-        <select formControlName="category_id">
-          <option value="">Uncategorized</option>
+        <div class="chips" role="radiogroup" aria-label="Category">
+          <label class="chip" [class.on]="!categoryId()">
+            <input type="radio" formControlName="category_id" value="" />
+            Uncategorized
+          </label>
           @for (category of categories(); track category.id) {
-            <option [value]="category.id">{{ category.name }}</option>
+            <label class="chip" [class.on]="categoryId() === category.id">
+              <input type="radio" formControlName="category_id" [value]="category.id" />
+              @if (category.icon) {
+                <span class="material-symbols-outlined">{{ category.icon }}</span>
+              }
+              {{ category.name }}
+            </label>
           }
-        </select>
-      </label>
+          <a class="chip add" routerLink="/categories/new" aria-label="Add category">
+            <span class="material-symbols-outlined">add</span>
+          </a>
+        </div>
+      </div>
 
-      <label class="field">
+      <div class="field wide">
         <span class="eq-label">Paid via account</span>
-        <select formControlName="account_id">
-          @for (account of accounts(); track account.id) {
-            <option [value]="account.id">{{ account.name }}</option>
-          }
-        </select>
-      </label>
+        @if (accounts().length) {
+          <div class="chips" role="radiogroup" aria-label="Account">
+            @for (account of accounts(); track account.id) {
+              <label class="chip account" [class.on]="accountId() === account.id">
+                <input type="radio" formControlName="account_id" [value]="account.id" />
+                <span class="material-symbols-outlined">{{ accountIcon(account.account_type) }}</span>
+                {{ account.name }}
+              </label>
+            }
+          </div>
+        } @else {
+          <a class="empty-account" routerLink="/accounts/new">
+            <span class="material-symbols-outlined">add_card</span>
+            <span><strong>Add an account first</strong><small>Bank, cash, wallet or card — takes 10 seconds</small></span>
+            <span class="material-symbols-outlined">chevron_right</span>
+          </a>
+        }
+      </div>
 
       <label class="field">
         <span class="eq-label">Date</span>
@@ -84,9 +112,21 @@
       <div class="split-head">
         <div>
           <h2>Split with friends</h2>
-          <p class="hint">{{ splitWith().length ? splitWith().length + 1 : 0 }} people included</p>
+          <p class="hint">{{ participants() }} people included</p>
         </div>
+        @if (participants()) {
+          <span class="each">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }} each</span>
+        }
       </div>
+      @if (participants()) {
+        <div class="person-row you">
+          <span class="check"><span class="avatar">Y</span> You <em>Payer</em></span>
+          <span class="share">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }}</span>
+        </div>
+      }
+      @if (!people().length) {
+        <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
+      }
       <div class="mode-pills">
         @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
           <button type="button" [class.active]="splitMode() === mode" (click)="setMode($any(mode))">
@@ -106,6 +146,7 @@
             {{ p.display_name }}
           </label>
           @if (splitWith().includes(p.id)) {
+            <span class="share">{{ eachShare() | currency: 'PKR' : 'Rs ' : '1.0-2' }}</span>
             <label class="payer">
               <input
                 type="checkbox"
@@ -123,7 +164,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary save" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview()">
       {{ submitting() ? 'Saving…' : 'Save transaction' }}
     </button>
     <p class="sync-note">Instant sync with your Equilibrium ledger</p>

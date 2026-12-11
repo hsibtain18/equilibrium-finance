@@ -7,11 +7,15 @@
         <p class="meta">Bills and income that repeat</p>
       </div>
     </div>
-    <button type="button" class="ghost-btn" [disabled]="busy()" (click)="runDue()">
+    <button type="button" class="ghost-btn" [disabled]="busy() || preview()" (click)="runDue()">
       <span class="material-symbols-outlined">bolt</span>
       Post due now
     </button>
   </header>
+
+  @if (preview()) {
+    <app-sample-banner />
+  }
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
@@ -58,11 +62,11 @@
             </div>
           </div>
           <div class="buttons">
-            <button type="button" class="pill" (click)="toggleActive(r)">
+            <button type="button" class="pill" [disabled]="preview()" (click)="toggleActive(r)">
               <span class="material-symbols-outlined">{{ r.is_active ? 'pause' : 'play_arrow' }}</span>
               {{ r.is_active ? 'Pause' : 'Resume' }}
             </button>
-            <button type="button" class="pill danger" (click)="remove(r)">
+            <button type="button" class="pill danger" [disabled]="preview()" (click)="remove(r)">
               <span class="material-symbols-outlined">delete</span>
               Delete
             </button>
@@ -139,7 +143,7 @@
       <span>Note</span>
       <input formControlName="note" placeholder="Optional" />
     </label>
-    <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid">
+    <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid || preview()">
       Add recurring
     </button>
   </form>

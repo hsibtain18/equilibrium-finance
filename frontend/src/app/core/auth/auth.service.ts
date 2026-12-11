@@ -108,6 +108,9 @@ export class AuthService {
           localStorage.removeItem(ACCESS_KEY);
           localStorage.removeItem(REFRESH_KEY);
           localStorage.removeItem(USER_ID_KEY);
+          Object.keys(sessionStorage)
+            .filter((k) => k.startsWith('eq.home.'))
+            .forEach((k) => sessionStorage.removeItem(k));
           this.accessToken.set(null);
           this.userSignal.set(null);
           this.refreshInFlight = null;

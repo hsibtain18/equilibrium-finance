@@ -14,6 +14,7 @@ import {
   PersonRef,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -45,7 +46,7 @@ const ASK_EXAMPLES = [
 @Component({
   selector: 'app-ai-expense',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './ai-expense.component.html',
   styleUrl: './ai-expense.component.scss',
 })
@@ -62,6 +63,7 @@ export class AiExpenseComponent implements OnInit {
   readonly parseMeta = signal<{ source: string; model: string | null } | null>(null);
   readonly parsing = signal(false);
   readonly submitting = signal(false);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly askExamples = ASK_EXAMPLES;
@@ -77,10 +79,7 @@ export class AiExpenseComponent implements OnInit {
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
+        this.preview.set(ob.sample_data_active);
         this.loadFormData();
       },
       error: () => {
@@ -198,6 +197,7 @@ export class AiExpenseComponent implements OnInit {
   }
 
   async confirmAll(): Promise<void> {
+    if (this.preview()) return;
     if (this.submitting() || !this.canConfirm()) return;
     this.submitting.set(true);
     this.error.set(null);
@@ -212,7 +212,7 @@ export class AiExpenseComponent implements OnInit {
         } catch (err: unknown) {
           const e = err as { status?: number; error?: { detail?: unknown } };
           if (e?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+            this.preview.set(true);
             return;
           }
           draft.error = typeof e?.error?.detail === 'string' ? e.error.detail : 'Could not save this item.';

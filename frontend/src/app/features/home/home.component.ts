@@ -10,6 +10,17 @@ import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
 
+export const HOME_CACHE_PREFIX = 'eq.home.';
+
+interface HomeCache {
+  user: UserPublic | null;
+  onboarding: OnboardingStatus | null;
+  summary: HomeSummary | null;
+  budgets: BudgetPublic[];
+  savings: SavingsPublic[];
+  hideBalances: boolean;
+}
+
 const TUTORIAL_STEPS = [
   {
     title: 'Welcome to Equilibrium',
@@ -120,14 +131,14 @@ export class HomeComponent implements OnInit {
       void this.router.navigate([], { queryParams: {}, replaceUrl: true });
     }
 
+    this.restoreCache();
+
+    // Every call below is independent; firing them together means Home waits for the
+    // slowest one instead of the sum (each is a full round trip to the database).
     this.auth.loadMe().subscribe({
       next: (user) => {
         this.user.set(user);
-        this.ledger.getSettings().subscribe({
-          next: (s) => this.hideBalances.set(s.hide_balances),
-          error: () => undefined,
-        });
-        this.reload();
+        this.saveCache();
       },
       error: () => {
         this.error.set('Session expired. Please sign in again.');
@@ -135,41 +146,70 @@ export class HomeComponent implements OnInit {
         this.auth.logout();
       },
     });
+    this.ledger.getSettings().subscribe({
+      next: (s) => {
+        this.hideBalances.set(s.hide_balances);
+        this.saveCache();
+      },
+      error: () => undefined,
+    });
+    this.reload();
   }
 
   reload(): void {
-    this.loading.set(true);
+    if (!this.onboarding() || !this.summary()) this.loading.set(true);
+    let ob: OnboardingStatus | null = null;
+    let summary: HomeSummary | null | undefined;
+    const settle = () => {
+      if (!ob) return;
+      if (ob.is_empty) {
+        this.summary.set(null);
+        this.budgets.set([]);
+        this.savings.set([]);
+        this.loading.set(false);
+      } else if (summary !== undefined) {
+        this.loading.set(false);
+      }
+      this.saveCache();
+    };
+
+    this.ledger.getHomeSummary().subscribe({
+      next: (s) => {
+        summary = s;
+        this.summary.set(s);
+        settle();
+      },
+      error: () => {
+        summary = null;
+        if (ob && !ob.is_empty) this.error.set('Could not load ledger summary.');
+        settle();
+      },
+    });
+    this.ledger.listBudgets().subscribe({
+      next: (b) => {
+        this.budgets.set(b);
+        this.saveCache();
+      },
+    });
+    this.ledger.listSavings().subscribe({
+      next: (s) => {
+        this.savings.set(s);
+        this.saveCache();
+      },
+    });
+    this.ledger
+      .getAiNudges()
+      .pipe(catchError(() => of([] as NudgePublic[])))
+      .subscribe((n) => this.nudges.set(n));
+
     this.ledger.getOnboardingStatus().subscribe({
-      next: (ob) => {
-        this.onboarding.set(ob);
-        if (ob.is_empty) {
-          this.summary.set(null);
-          this.budgets.set([]);
-          this.savings.set([]);
-          this.loading.set(false);
-          return;
-        }
-        const loadDashboard = () => {
-          this.ledger.getHomeSummary().subscribe({
-            next: (summary) => {
-              this.summary.set(summary);
-              this.loading.set(false);
-            },
-            error: () => {
-              this.error.set('Could not load ledger summary.');
-              this.loading.set(false);
-            },
-          });
-          this.ledger.listBudgets().subscribe({ next: (b) => this.budgets.set(b) });
-          this.ledger.listSavings().subscribe({ next: (s) => this.savings.set(s) });
-          this.ledger
-            .getAiNudges()
-            .pipe(catchError(() => of([] as NudgePublic[])))
-            .subscribe((n) => this.nudges.set(n));
-        };
+      next: (status) => {
+        ob = status;
+        this.onboarding.set(status);
+        settle();
+        if (status.is_empty) return;
         // Don't block the dashboard on recurring catch-up (can be slow on Neon).
-        loadDashboard();
-        if (!ob.sample_data_active) {
+        if (!status.sample_data_active) {
           this.ledger.runDueRecurring().subscribe({
             next: (res) => {
               if (res.created > 0) {
@@ -190,6 +230,48 @@ export class HomeComponent implements OnInit {
     });
   }
 
+  private cacheKey(): string | null {
+    const uid = this.auth.getUserId();
+    return uid ? `${HOME_CACHE_PREFIX}${uid}` : null;
+  }
+
+  private restoreCache(): void {
+    const key = this.cacheKey();
+    if (!key) return;
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) return;
+      const c = JSON.parse(raw) as HomeCache;
+      this.user.set(c.user);
+      this.onboarding.set(c.onboarding);
+      this.summary.set(c.summary);
+      this.budgets.set(c.budgets ?? []);
+      this.savings.set(c.savings ?? []);
+      this.hideBalances.set(!!c.hideBalances);
+      if (c.onboarding) this.loading.set(false);
+    } catch {
+      sessionStorage.removeItem(key);
+    }
+  }
+
+  private saveCache(): void {
+    const key = this.cacheKey();
+    if (!key || !this.onboarding()) return;
+    const c: HomeCache = {
+      user: this.user(),
+      onboarding: this.onboarding(),
+      summary: this.summary(),
+      budgets: this.budgets(),
+      savings: this.savings(),
+      hideBalances: this.hideBalances(),
+    };
+    try {
+      sessionStorage.setItem(key, JSON.stringify(c));
+    } catch {
+      // storage full or disabled: Home still works, just without instant reloads
+    }
+  }
+
   nextTutorial(): void {
     if (this.tutorialStep() < this.tutorialSteps.length - 1) {
       this.tutorialStep.update((s) => s + 1);
@@ -204,6 +286,7 @@ export class HomeComponent implements OnInit {
       next: (ob) => {
         this.onboarding.set(ob);
         this.busy.set(false);
+        this.saveCache();
       },
       error: () => {
         this.busy.set(false);
@@ -249,10 +332,6 @@ export class HomeComponent implements OnInit {
   }
 
   requestAlteration(path: string): void {
-    if (this.onboarding()?.sample_data_active) {
-      this.showClearPrompt.set(true);
-      return;
-    }
     void this.router.navigateByUrl(path);
   }
 
