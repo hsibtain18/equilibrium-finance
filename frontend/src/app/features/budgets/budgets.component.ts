@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -21,7 +22,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-budgets',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
 })
@@ -37,6 +38,7 @@ export class BudgetsComponent implements OnInit {
   readonly loading = signal(true);
   readonly showBudgetForm = signal(false);
   readonly showGoalForm = signal(false);
+  readonly preview = signal(false);
 
   private readonly now = new Date();
   readonly monthLabel = this.now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -74,6 +76,9 @@ export class BudgetsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.ledger.listCategories('expense').subscribe((c) => {
       this.categories.set(c);
       if (c.length) this.budgetForm.patchValue({ category_id: c[0].id });
@@ -93,19 +98,19 @@ export class BudgetsComponent implements OnInit {
   }
 
   saveBudget(): void {
-    if (this.budgetForm.invalid) return;
+    if (this.budgetForm.invalid || this.preview()) return;
     const v = this.budgetForm.getRawValue();
     this.ledger.createBudget(v).subscribe({
       next: () => {
         this.showBudgetForm.set(false);
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Budget failed'),
+      error: (err) => this.fail(err, 'Budget failed'),
     });
   }
 
   saveSavings(): void {
-    if (this.savingsForm.invalid) return;
+    if (this.savingsForm.invalid || this.preview()) return;
     const v = this.savingsForm.getRawValue();
     this.ledger.createSavings(v).subscribe({
       next: () => {
@@ -113,17 +118,23 @@ export class BudgetsComponent implements OnInit {
         this.showGoalForm.set(false);
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Savings failed'),
+      error: (err) => this.fail(err, 'Savings failed'),
     });
   }
 
   contribute(id: string): void {
+    if (this.preview()) return;
     const amount = prompt('Contribute amount (PKR)');
     if (!amount) return;
     this.ledger.contributeSavings(id, amount).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Contribute failed'),
+      error: (err) => this.fail(err, 'Contribute failed'),
     });
+  }
+
+  private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
+    if (isSampleLock(err)) this.preview.set(true);
+    this.error.set(err?.error?.detail ?? fallback);
   }
 
   status(b: BudgetPublic): 'ok' | 'near' | 'over' {

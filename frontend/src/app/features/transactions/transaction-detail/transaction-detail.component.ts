@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
-import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-transaction-detail',
@@ -98,7 +98,7 @@ export class TransactionDetailComponent implements OnInit {
         },
         error: (err) => {
           this.saving.set(false);
-          if (err?.status === 409) {
+          if (isSampleLock(err)) {
             this.preview.set(true);
             return;
           }
@@ -121,7 +121,7 @@ export class TransactionDetailComponent implements OnInit {
         this.load(txn.id);
       },
       error: (err) => {
-        if (err?.status === 409) {
+        if (isSampleLock(err)) {
           this.preview.set(true);
           return;
         }

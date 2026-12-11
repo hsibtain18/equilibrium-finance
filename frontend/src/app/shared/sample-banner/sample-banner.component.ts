@@ -1,6 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+export function isSampleLock(err: { status?: number; error?: { detail?: unknown } } | null | undefined): boolean {
+  return err?.status === 409 && /sample data/i.test(String(err?.error?.detail ?? ''));
+}
+
 @Component({
   selector: 'app-sample-banner',
   standalone: true,

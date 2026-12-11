@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { LedgerService } from '../../../core/api/ledger.service';
-import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-account-create',
@@ -64,7 +64,7 @@ export class AccountCreateComponent implements OnInit {
         },
         error: (err) => {
           this.submitting.set(false);
-          if (err?.status === 409) {
+          if (isSampleLock(err)) {
             this.preview.set(true);
             return;
           }

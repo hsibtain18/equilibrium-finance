@@ -6,6 +6,10 @@
     <h1>Trips & groups</h1>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   <div class="toolbar">
     <div class="tabs" role="tablist" aria-label="Trip status">
       <button type="button" role="tab" [class.on]="tab() === 'active'" [attr.aria-selected]="tab() === 'active'" (click)="tab.set('active')">
@@ -62,7 +66,7 @@
           <p class="muted">No people yet. <a routerLink="/friends">Add friends first</a>, or create the trip and add them later.</p>
         }
       </div>
-      <button class="eq-cta-primary" type="submit">Create trip</button>
+      <button class="eq-cta-primary" type="submit" [disabled]="preview()">Create trip</button>
     </form>
   }
 

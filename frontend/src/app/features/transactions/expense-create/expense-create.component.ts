@@ -2,9 +2,9 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
 import { AccountPublic, CategoryPublic, GroupPublic, PersonPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -22,6 +22,7 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
@@ -84,7 +85,11 @@ export class ExpenseCreateComponent implements OnInit {
       next: (categories) => this.categories.set(categories),
     });
     this.ledger.listPeople().subscribe((p) => this.people.set(p));
-    this.ledger.listGroups().subscribe((g) => this.groups.set(g));
+    this.ledger.listGroups().subscribe((g) => {
+      this.groups.set(g);
+      const groupId = this.route.snapshot.queryParamMap.get('group');
+      if (groupId && g.some((x) => x.id === groupId)) this.form.patchValue({ group_id: groupId });
+    });
   }
 
   accountIcon(type: string): string {
@@ -226,7 +231,7 @@ export class ExpenseCreateComponent implements OnInit {
         error: (err) => {
           this.submitting.set(false);
           const detail = err?.error?.detail ?? 'Could not save expense.';
-          if (err?.status === 409) {
+          if (isSampleLock(err)) {
             this.preview.set(true);
             return;
           }

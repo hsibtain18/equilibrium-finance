@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 
 import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
@@ -25,6 +26,7 @@ export class FriendsComponent implements OnInit {
   readonly filter = signal<'all' | 'they_owe' | 'i_owe' | 'settled'>('all');
   readonly showPersonForm = signal(false);
   readonly showIouForm = signal(false);
+  readonly preview = signal(false);
 
   readonly filteredIous = computed(() => {
     const f = this.filter();
@@ -72,6 +74,9 @@ export class FriendsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.reload();
   }
 
@@ -90,6 +95,7 @@ export class FriendsComponent implements OnInit {
   }
 
   addPerson(): void {
+    if (this.preview()) return;
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       return;
@@ -109,11 +115,12 @@ export class FriendsComponent implements OnInit {
           this.showPersonForm.set(false);
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not add person'),
+        error: (err) => this.fail(err, 'Could not add person'),
       });
   }
 
   addIou(): void {
+    if (this.preview()) return;
     if (this.iouForm.invalid) {
       this.iouForm.markAllAsTouched();
       return;
@@ -132,17 +139,23 @@ export class FriendsComponent implements OnInit {
           this.showIouForm.set(false);
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not create IOU'),
+        error: (err) => this.fail(err, 'Could not create IOU'),
       });
   }
 
   settle(iou: IouPublic): void {
+    if (this.preview()) return;
     const raw = prompt(`Settle amount (remaining ${iou.remaining_amount})`, String(iou.remaining_amount));
     if (!raw) return;
     this.ledger.settleIou(iou.id, raw).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Settle failed'),
+      error: (err) => this.fail(err, 'Settle failed'),
     });
+  }
+
+  private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
+    if (isSampleLock(err)) this.preview.set(true);
+    this.error.set(err?.error?.detail ?? fallback);
   }
 
   invite(person: PersonPublic): void {

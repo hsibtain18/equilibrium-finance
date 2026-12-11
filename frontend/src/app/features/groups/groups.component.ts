@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
 
 import { GroupPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })
@@ -24,6 +25,7 @@ export class GroupsComponent implements OnInit {
   readonly loading = signal(true);
   readonly showForm = signal(false);
   readonly tab = signal<'active' | 'past'>('active');
+  readonly preview = signal(false);
 
   readonly activeGroups = computed(() => this.groups().filter((g) => g.status === 'active'));
   readonly pastGroups = computed(() => this.groups().filter((g) => g.status !== 'active'));
@@ -35,6 +37,9 @@ export class GroupsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.reload();
     this.ledger.listPeople().subscribe((p) => this.people.set(p));
   }
@@ -59,6 +64,7 @@ export class GroupsComponent implements OnInit {
   }
 
   create(): void {
+    if (this.preview()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -78,7 +84,10 @@ export class GroupsComponent implements OnInit {
           this.tab.set('active');
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not create group'),
+        error: (err) => {
+          if (isSampleLock(err)) this.preview.set(true);
+          this.error.set(err?.error?.detail ?? 'Could not create group');
+        },
       });
   }
 

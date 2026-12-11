@@ -13,6 +13,10 @@
     </button>
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
@@ -66,7 +70,7 @@
       </label>
       <div class="form-actions">
         <button type="button" class="eq-cta-secondary" (click)="showBudgetForm.set(false)">Cancel</button>
-        <button class="eq-cta-primary" type="submit">Save cap</button>
+        <button class="eq-cta-primary" type="submit" [disabled]="preview()">Save cap</button>
       </div>
     </form>
   }
@@ -144,7 +148,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="eq-cta-secondary" (click)="showGoalForm.set(false)">Cancel</button>
-          <button class="eq-cta-primary" type="submit">Add goal</button>
+          <button class="eq-cta-primary" type="submit" [disabled]="preview()">Add goal</button>
         </div>
       </form>
     }
@@ -162,7 +166,7 @@
               {{ s.target_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
             </span>
           </div>
-          <button type="button" class="eq-cta-secondary sm" (click)="contribute(s.id)">Add money</button>
+          <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">Add money</button>
         </li>
       } @empty {
         <li class="eq-card empty"><p>No savings goals yet.</p></li>

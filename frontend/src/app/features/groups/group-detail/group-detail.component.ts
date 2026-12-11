@@ -4,11 +4,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { GroupDetailPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, SampleBannerComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
@@ -20,8 +21,12 @@ export class GroupDetailComponent implements OnInit {
   readonly settling = signal(false);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly preview = signal(false);
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
       this.error.set('Missing group id');
@@ -39,7 +44,7 @@ export class GroupDetailComponent implements OnInit {
 
   settle(): void {
     const current = this.detail();
-    if (!current || this.settling() || current.status === 'settled') return;
+    if (!current || this.settling() || this.preview() || current.status === 'settled') return;
     this.settling.set(true);
     this.ledger.settleGroup(current.id, `Trip settle ${current.name}`).subscribe({
       next: (detail) => {
@@ -49,6 +54,7 @@ export class GroupDetailComponent implements OnInit {
       },
       error: (err) => {
         this.settling.set(false);
+        if (isSampleLock(err)) this.preview.set(true);
         this.error.set(err?.error?.detail ?? 'Settle failed');
       },
     });

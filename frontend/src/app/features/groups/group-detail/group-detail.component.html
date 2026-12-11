@@ -17,6 +17,10 @@
     }
   </header>
 
+  @if (preview()) {
+    <app-sample-banner />
+  }
+
   @if (message()) {
     <p class="ok" role="status">{{ message() }}</p>
   }
@@ -28,7 +32,7 @@
     <section class="eq-card expenses">
       <div class="card-head">
         <h2>Expenses</h2>
-        <a class="add-btn" routerLink="/expenses/new">
+        <a class="add-btn" routerLink="/expenses/new" [queryParams]="{ group: g.id }">
           <span class="material-symbols-outlined">add</span> Add expense
         </a>
       </div>
@@ -72,8 +76,8 @@
           <li class="empty">No split balances yet. Add a group expense.</li>
         }
       </ul>
-      @if (g.status !== 'settled') {
-        <button class="eq-cta-primary" type="button" [disabled]="settling()" (click)="settle()">
+      @if (g.status !== 'settled' && g.balances.length) {
+        <button class="eq-cta-primary" type="button" [disabled]="settling() || preview()" (click)="settle()">
           <span class="material-symbols-outlined">check_circle</span>
           Settle trip
         </button>

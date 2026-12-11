@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 
+import { OnboardingStatus } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { GroupDetailComponent } from './group-detail.component';
 
@@ -10,7 +11,8 @@ describe('GroupDetailComponent', () => {
   let ledger: jasmine.SpyObj<LedgerService>;
 
   beforeEach(async () => {
-    ledger = jasmine.createSpyObj('LedgerService', ['getGroupDetail', 'settleGroup']);
+    ledger = jasmine.createSpyObj('LedgerService', ['getGroupDetail', 'settleGroup', 'getOnboardingStatus']);
+    ledger.getOnboardingStatus.and.returnValue(of({ sample_data_active: false } as OnboardingStatus));
     ledger.getGroupDetail.and.returnValue(
       of({
         id: 'g1',

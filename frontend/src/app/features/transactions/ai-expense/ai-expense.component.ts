@@ -14,7 +14,7 @@ import {
   PersonRef,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
-import { SampleBannerComponent } from '../../../shared/sample-banner/sample-banner.component';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -211,7 +211,7 @@ export class AiExpenseComponent implements OnInit {
           draft.saved = true;
         } catch (err: unknown) {
           const e = err as { status?: number; error?: { detail?: unknown } };
-          if (e?.status === 409) {
+          if (isSampleLock(e)) {
             this.preview.set(true);
             return;
           }
