@@ -381,6 +381,24 @@ h1 {
   text-decoration: none;
 }
 
+.people-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+
+  .retry {
+    min-height: 40px;
+    padding: 0 0.6rem;
+    border: 0;
+    background: transparent;
+    color: var(--eq-primary);
+    font-weight: 600;
+    font-size: 13px;
+  }
+}
+
 .mode-pills {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

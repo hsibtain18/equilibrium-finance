@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { OnboardingStatus, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -44,6 +44,15 @@ describe('ExpenseCreateComponent split', () => {
     fixture.detectChanges();
     c.form.patchValue({ amount: 7000 });
     friends.forEach((id) => c.toggleSplit(id, true));
+  });
+
+  it('shows an error with retry (not an empty list) when friends fail to load', () => {
+    ledger.listPeople.and.returnValue(throwError(() => new Error('boom')));
+    c.loadPeople();
+    expect(c.peopleState()).toBe('error');
+    ledger.listPeople.and.returnValue(of([]));
+    c.loadPeople();
+    expect(c.peopleState()).toBe('ready');
   });
 
   it('starts equal with nothing unsettled', () => {

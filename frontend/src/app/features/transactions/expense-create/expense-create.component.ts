@@ -59,6 +59,7 @@ export class ExpenseCreateComponent implements OnInit {
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly people = signal<PersonPublic[]>([]);
+  readonly peopleState = signal<'loading' | 'ready' | 'error'>('loading');
   readonly groups = signal<GroupPublic[]>([]);
   readonly splitWith = signal<string[]>([]);
   readonly coPayers = signal<string[]>([]);
@@ -151,11 +152,11 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Fetch the form data in parallel with the sample-lock check; waiting for it first
+    // added a full database round trip before anything could appear.
+    this.loadFormData();
     this.ledger.getOnboardingStatus().subscribe({
-      next: (ob) => {
-        this.preview.set(ob.sample_data_active);
-        this.loadFormData();
-      },
+      next: (ob) => this.preview.set(ob.sample_data_active),
       error: () => {
         // Fail closed: unknown sample-lock status → send home instead of inviting writes.
         this.error.set('Could not verify ledger status. Try again from Home.');
@@ -188,11 +189,22 @@ export class ExpenseCreateComponent implements OnInit {
         if (wanted && categories.some((c) => c.id === wanted)) this.form.patchValue({ category_id: wanted });
       },
     });
-    this.ledger.listPeople().subscribe((p) => this.people.set(p));
+    this.loadPeople();
     this.ledger.listGroups().subscribe((g) => {
       this.groups.set(g);
       const groupId = this.route.snapshot.queryParamMap.get('group');
       if (groupId && g.some((x) => x.id === groupId)) this.form.patchValue({ group_id: groupId });
+    });
+  }
+
+  loadPeople(): void {
+    this.peopleState.set('loading');
+    this.ledger.listPeople().subscribe({
+      next: (p) => {
+        this.people.set(p);
+        this.peopleState.set('ready');
+      },
+      error: () => this.peopleState.set('error'),
     });
   }
 

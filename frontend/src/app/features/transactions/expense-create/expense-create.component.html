@@ -157,7 +157,14 @@
           </label>
         </div>
       }
-      @if (!people().length) {
+      @if (peopleState() === 'loading') {
+        <p class="hint people-status" role="status">Loading your friends…</p>
+      } @else if (peopleState() === 'error') {
+        <p class="hint people-status" role="alert">
+          Couldn't load your friends.
+          <button type="button" class="retry" (click)="loadPeople()">Try again</button>
+        </p>
+      } @else if (!people().length) {
         <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
       }
       <div class="mode-pills">
