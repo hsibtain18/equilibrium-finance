@@ -1,7 +1,7 @@
 import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
@@ -75,7 +75,8 @@ export class ExpenseCreateComponent implements OnInit {
     account_id: ['', Validators.required],
     category_id: [''],
     group_id: [''],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    // Starts empty (not 0) so typing "123" gives 123, not "0123".
+    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
     occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
     merchant: [''],
     note: [''],
@@ -270,14 +271,63 @@ export class ExpenseCreateComponent implements OnInit {
     this.splitMode.set(mode);
   }
 
-  toggleSplit(id: string, checked: boolean): void {
-    this.resetCustom();
-    this.splitWith.update((ids) =>
-      checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
+  readonly pickerOpen = signal(false);
+  readonly pickerQuery = signal('');
+  readonly pending = signal<string[]>([]);
+
+  /** Friends not in the split yet, narrowed by the search box. */
+  readonly pickable = computed(() => {
+    const q = this.pickerQuery().trim().toLowerCase();
+    const added = this.splitWith();
+    return this.people().filter(
+      (p) => !added.includes(p.id) && (!q || p.display_name.toLowerCase().includes(q)),
     );
-    if (!checked) {
-      this.coPayers.update((ids) => ids.filter((x) => x !== id));
+  });
+
+  /** Everyone in the split must be accounted for before the expense can be saved. */
+  readonly splitIncomplete = computed(() => this.keys().length > 0 && this.unsettled() !== 0);
+
+  openPicker(): void {
+    this.pending.set([]);
+    this.pickerQuery.set('');
+    this.pickerOpen.set(true);
+  }
+
+  closePicker(): void {
+    this.pickerOpen.set(false);
+  }
+
+  togglePending(id: string, checked: boolean): void {
+    this.pending.update((ids) => (checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id)));
+  }
+
+  addPending(): void {
+    const ids = this.pending();
+    if (ids.length) {
+      this.resetCustom();
+      this.splitWith.update((cur) => Array.from(new Set([...cur, ...ids])));
     }
+    this.pickerOpen.set(false);
+  }
+
+  /**
+   * Take someone out of the split. Everyone else keeps the amount they had, so the
+   * removed share shows up as unsettled until it is given to someone.
+   */
+  removePerson(id: string): void {
+    const remaining = this.splitWith().filter((x) => x !== id);
+    const kept = Object.fromEntries(Object.entries(this.values()).filter(([k]) => k !== id));
+    this.coPayers.update((ids) => ids.filter((x) => x !== id));
+    this.splitWith.set(remaining);
+    if (!remaining.length) {
+      this.resetCustom();
+      this.splitMode.set('equal');
+      return;
+    }
+    if (this.splitMode() === 'equal') this.splitMode.set('exact');
+    this.custom.set(kept);
+    this.locked.update((l) => l.filter((k) => k !== id));
+    this.drafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
   }
 
   togglePayer(id: string, checked: boolean): void {

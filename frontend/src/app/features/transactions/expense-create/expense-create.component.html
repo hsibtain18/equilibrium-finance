@@ -131,7 +131,9 @@
       <div class="split-head">
         <div>
           <h2>Split with friends</h2>
-          <p class="hint">{{ participants() }} people included</p>
+          <p class="hint">
+            {{ participants() ? participants() + ' people included' : 'Just you, nothing to split' }}
+          </p>
         </div>
         @if (participants()) {
           <span class="each">
@@ -139,6 +141,7 @@
           </span>
         }
       </div>
+
       @if (participants()) {
         <div class="mode-pills" role="radiogroup" aria-label="Split mode">
           @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
@@ -153,12 +156,69 @@
             </button>
           }
         </div>
+
         <div class="person-row you">
-          <span class="check"><span class="avatar">Y</span> You <em>Payer</em></span>
+          <span class="lead-gap" aria-hidden="true"></span>
+          <span class="who"><span class="avatar">Y</span><span class="name">You</span><em>Payer</em></span>
           <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
         </div>
+
+        @for (p of people(); track p.id) {
+          @if (splitWith().includes(p.id)) {
+            <div class="person-row">
+              <button type="button" class="remove" (click)="removePerson(p.id)" [attr.aria-label]="'Remove ' + p.display_name">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+              <span class="who"><span class="avatar">{{ p.display_name.slice(0, 1) }}</span><span class="name">{{ p.display_name }}</span></span>
+              <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }" />
+              <label class="payer">
+                <input
+                  type="checkbox"
+                  [checked]="coPayers().includes(p.id)"
+                  (change)="togglePayer(p.id, $any($event.target).checked)"
+                />
+                Paid own share
+              </label>
+            </div>
+          }
+        }
       }
-      @if (peopleState() === 'loading') {
+
+      @if (pickerOpen()) {
+        <div class="picker">
+          <label class="picker-search">
+            <span class="material-symbols-outlined">search</span>
+            <input
+              type="search"
+              placeholder="Search friends"
+              autocomplete="off"
+              [value]="pickerQuery()"
+              (input)="pickerQuery.set($any($event.target).value)"
+            />
+          </label>
+          <div class="picker-list" role="group" aria-label="Friends">
+            @for (p of pickable(); track p.id) {
+              <label class="picker-item">
+                <input
+                  type="checkbox"
+                  [checked]="pending().includes(p.id)"
+                  (change)="togglePending(p.id, $any($event.target).checked)"
+                />
+                <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
+                <span class="name">{{ p.display_name }}</span>
+              </label>
+            } @empty {
+              <p class="hint">{{ pickerQuery() ? 'No friend matches that name.' : 'Everyone is already in the split.' }}</p>
+            }
+          </div>
+          <div class="picker-actions">
+            <button type="button" class="eq-cta-secondary" (click)="closePicker()">Cancel</button>
+            <button type="button" class="eq-cta-primary" [disabled]="!pending().length" (click)="addPending()">
+              Add {{ pending().length || '' }}
+            </button>
+          </div>
+        </div>
+      } @else if (peopleState() === 'loading') {
         <p class="hint people-status" role="status">Loading your friends…</p>
       } @else if (peopleState() === 'error') {
         <p class="hint people-status" role="alert">
@@ -167,33 +227,13 @@
         </p>
       } @else if (!people().length) {
         <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
+      } @else {
+        <button type="button" class="eq-cta-secondary add-btn" (click)="openPicker()">
+          <span class="material-symbols-outlined">person_add</span>
+          {{ participants() ? 'Add more people' : 'Split with friends' }}
+        </button>
       }
-      @for (p of people(); track p.id) {
-        <div class="person-row">
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="splitWith().includes(p.id)"
-              (change)="toggleSplit(p.id, $any($event.target).checked)"
-            />
-            <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
-            {{ p.display_name }}
-          </label>
-          @if (splitWith().includes(p.id)) {
-            <ng-container
-              *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }"
-            />
-            <label class="payer">
-              <input
-                type="checkbox"
-                [checked]="coPayers().includes(p.id)"
-                (change)="togglePayer(p.id, $any($event.target).checked)"
-              />
-              Paid own share
-            </label>
-          }
-        </div>
-      }
+
       @if (participants() && unsettled() !== 0) {
         <div class="unsettled" role="status">
           <p>
@@ -242,7 +282,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview()">
+    <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview() || splitIncomplete()">
       {{ submitting() ? 'Saving…' : 'Save transaction' }}
     </button>
     <p class="sync-note">Instant sync with your Equilibrium ledger</p>

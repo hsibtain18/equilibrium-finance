@@ -43,7 +43,8 @@ describe('ExpenseCreateComponent split', () => {
     c = fixture.componentInstance;
     fixture.detectChanges();
     c.form.patchValue({ amount: 7000 });
-    friends.forEach((id) => c.toggleSplit(id, true));
+    friends.forEach((id) => c.togglePending(id, true));
+    c.addPending();
   });
 
   it('shows an error with retry (not an empty list) when friends fail to load', () => {
@@ -60,6 +61,29 @@ describe('ExpenseCreateComponent split', () => {
     expect(c.amounts()['me']).toBe(1000);
     expect(c.unsettled()).toBe(0);
     expect(c.isCustom()).toBeFalse();
+  });
+
+  it('starts with an empty amount, not 0', () => {
+    const fresh = TestBed.createComponent(ExpenseCreateComponent).componentInstance;
+    expect(fresh.form.controls.amount.value).toBeNull();
+  });
+
+  it('keeps everyone else\'s amount when a person is removed, leaving it unsettled and blocking save', () => {
+    expect(c.splitIncomplete()).toBeFalse();
+    c.removePerson('p1');
+    expect(c.keys().length).toBe(6);
+    expect(c.unsettled()).toBe(1000);
+    expect(c.splitIncomplete()).toBeTrue();
+    c.settleRest();
+    expect(c.unsettled()).toBe(0);
+    expect(c.splitIncomplete()).toBeFalse();
+  });
+
+  it('filters the friend picker by name and hides people already added', () => {
+    c.openPicker();
+    expect(c.pickable().some((p) => p.id === 'p1')).toBeFalse();
+    c.pickerQuery.set('zzz');
+    expect(c.pickable().length).toBe(0);
   });
 
   it('shows the difference as unsettled as soon as one amount is lowered', () => {
