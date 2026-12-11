@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -41,6 +41,7 @@ function distribute(total: number, keys: string[]): Record<string, number> {
   standalone: true,
   imports: [
     CurrencyPipe,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
     SampleBannerComponent,
@@ -95,7 +96,10 @@ export class ExpenseCreateComponent implements OnInit {
 
   /** Keys of everyone in the split: 'me' plus each friend's id. */
   readonly keys = computed(() => (this.splitWith().length ? ['me', ...this.splitWith()] : []));
-  /** Amounts the user has typed (once any is set, the split is custom). */
+  /**
+   * Values the user has typed, in the current mode's unit: rupees (exact),
+   * percent (percent) or share count (shares). Once any is set, the split is custom.
+   */
   private readonly custom = signal<Record<string, number>>({});
   /** Fields the user edited by hand: "settle" never touches these. */
   readonly locked = signal<string[]>([]);
@@ -103,45 +107,80 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly drafts = signal<Record<string, string>>({});
 
   readonly isCustom = computed(() => Object.keys(this.custom()).length > 0);
-  readonly amounts = computed<Record<string, number>>(() => {
+  /** What the per-person values must add up to: the total, 100 %, or nothing (shares). */
+  readonly target = computed(() => {
+    const mode = this.splitMode();
+    if (mode === 'percent') return 100;
+    if (mode === 'shares') return null;
+    return Number(this.amount()) || 0;
+  });
+  /** Per-person values in the current mode's unit. */
+  readonly values = computed<Record<string, number>>(() => {
     const keys = this.keys();
     if (!keys.length) return {};
     if (this.isCustom()) {
       const custom = this.custom();
       return Object.fromEntries(keys.map((k) => [k, custom[k] ?? 0]));
     }
-    return distribute(Number(this.amount()) || 0, keys);
+    if (this.splitMode() === 'shares') return Object.fromEntries(keys.map((k) => [k, 1]));
+    const target = this.splitMode() === 'percent' ? 100 : Number(this.amount()) || 0;
+    return distribute(target, keys);
   });
-  /** Total minus everything assigned; non-zero means the split does not add up yet. */
+  /** Per-person rupee amounts, whatever the mode. */
+  readonly amounts = computed<Record<string, number>>(() => {
+    const keys = this.keys();
+    const values = this.values();
+    const total = Number(this.amount()) || 0;
+    const mode = this.splitMode();
+    if (mode === 'exact' || mode === 'equal') return values;
+    const base = mode === 'percent' ? 100 : keys.reduce((s, k) => s + (values[k] ?? 0), 0);
+    return Object.fromEntries(keys.map((k) => [k, base ? round2((total * (values[k] ?? 0)) / base) : 0]));
+  });
+  /** Target minus everything assigned; non-zero means the split does not add up yet. */
   readonly unsettled = computed(() => {
-    if (!this.keys().length) return 0;
-    const assigned = Object.values(this.amounts()).reduce((a, b) => a + b, 0);
-    return round2((Number(this.amount()) || 0) - assigned);
+    const target = this.target();
+    if (!this.keys().length || target === null) return 0;
+    const assigned = Object.values(this.values()).reduce((a, b) => a + b, 0);
+    return round2(target - assigned);
   });
   readonly unlockedKeys = computed(() => this.keys().filter((k) => !this.locked().includes(k)));
 
+  /** Short label for the unit typed into each row. */
+  readonly unit = computed(() => {
+    const mode = this.splitMode();
+    return mode === 'percent' ? '%' : mode === 'shares' ? '×' : 'Rs';
+  });
+
+  /** How the unsettled remainder reads in the current unit. */
+  unsettledText(): string {
+    const v = Math.abs(this.unsettled());
+    return this.splitMode() === 'percent' ? `${v}%` : `Rs ${v.toLocaleString('en-PK')}`;
+  }
+
   inputText(key: string): string | number {
-    return this.drafts()[key] ?? this.amounts()[key] ?? 0;
+    return this.drafts()[key] ?? this.values()[key] ?? 0;
   }
 
   editAmount(key: string, text: string): void {
-    const value = Math.max(0, round2(Number(text) || 0));
-    const base = this.isCustom() ? this.custom() : this.amounts();
+    if (this.splitMode() === 'equal') this.splitMode.set('exact');
+    const raw = Math.max(0, Number(text) || 0);
+    const value = this.splitMode() === 'shares' ? Math.round(raw) : round2(raw);
+    const base = this.isCustom() ? this.custom() : this.values();
     this.custom.set({ ...base, [key]: value });
     this.drafts.update((d) => ({ ...d, [key]: text }));
     this.locked.update((l) => (l.includes(key) ? l : [...l, key]));
-    this.splitMode.set('exact');
   }
 
-  /** Give the money that is still unassigned to everyone you did not edit. */
+  /** Give whatever is still unassigned to everyone you did not edit. */
   settleRest(): void {
     const free = this.unlockedKeys();
-    if (!free.length) return;
-    const amounts = this.amounts();
-    const lockedSum = this.locked().reduce((sum, k) => sum + (amounts[k] ?? 0), 0);
-    const remaining = round2((Number(this.amount()) || 0) - lockedSum);
+    const target = this.target();
+    if (!free.length || target === null) return;
+    const values = this.values();
+    const lockedSum = this.locked().reduce((sum, k) => sum + (values[k] ?? 0), 0);
+    const remaining = round2(target - lockedSum);
     if (remaining < 0) return;
-    this.custom.set({ ...amounts, ...distribute(remaining, free) });
+    this.custom.set({ ...values, ...distribute(remaining, free) });
     this.drafts.set({});
   }
 
@@ -226,7 +265,7 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   setMode(mode: SplitMode): void {
-    if (mode !== 'exact') this.resetCustom();
+    if (mode !== this.splitMode()) this.resetCustom();
     this.splitMode.set(mode);
   }
 
@@ -257,8 +296,12 @@ export class ExpenseCreateComponent implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    if (this.keys().length && this.splitMode() === 'exact' && this.unsettled() !== 0) {
+    if (this.keys().length && this.unsettled() !== 0) {
       this.error.set('The split does not add up to the total yet. Settle the remaining amount first.');
+      return;
+    }
+    if (this.keys().length && !Object.values(this.values()).some((v) => v > 0)) {
+      this.error.set('Give at least one person a share of the bill.');
       return;
     }
     this.submitting.set(true);
@@ -286,31 +329,17 @@ export class ExpenseCreateComponent implements OnInit {
           shares: 1,
           is_payer: person_id ? coPayers.includes(person_id) : false,
         }));
-      } else if (mode === 'shares') {
-        splits = participants.map((person_id) => ({
-          person_id,
-          shares: person_id ? 1 : 1,
-          is_payer: person_id ? coPayers.includes(person_id) : false,
-        }));
-      } else if (mode === 'percent') {
-        const each = Math.floor((100 / participants.length) * 100) / 100;
-        let used = 0;
-        splits = participants.map((person_id, idx) => {
-          const percent = idx === participants.length - 1 ? Math.round((100 - used) * 100) / 100 : each;
-          used += percent;
-          return {
-            person_id,
-            percent,
-            is_payer: person_id ? coPayers.includes(person_id) : false,
-          };
-        });
       } else {
-        const amounts = this.amounts();
-        splits = participants.map((person_id) => ({
-          person_id,
-          amount: amounts[person_id ?? 'me'] ?? 0,
-          is_payer: person_id ? coPayers.includes(person_id) : false,
-        }));
+        // The API rejects zero lines, so people set to 0 are simply left out of the split.
+        const values = this.values();
+        const field = mode === 'shares' ? 'shares' : mode === 'percent' ? 'percent' : 'amount';
+        splits = participants
+          .filter((person_id) => (values[person_id ?? 'me'] ?? 0) > 0)
+          .map((person_id) => ({
+            person_id,
+            [field]: values[person_id ?? 'me'],
+            is_payer: person_id ? coPayers.includes(person_id) : false,
+          }));
       }
     }
 

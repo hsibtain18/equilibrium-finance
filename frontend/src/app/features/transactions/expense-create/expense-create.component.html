@@ -141,20 +141,22 @@
         }
       </div>
       @if (participants()) {
+        <div class="mode-pills" role="radiogroup" aria-label="Split mode">
+          @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="splitMode() === mode"
+              [class.active]="splitMode() === mode"
+              (click)="setMode($any(mode))"
+            >
+              {{ mode }}
+            </button>
+          }
+        </div>
         <div class="person-row you">
           <span class="check"><span class="avatar">Y</span> You <em>Payer</em></span>
-          <label class="share-edit" [class.edited]="locked().includes('me')">
-            <span>Rs</span>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              inputmode="decimal"
-              aria-label="Your share"
-              [value]="inputText('me')"
-              (input)="editAmount('me', $any($event.target).value)"
-            />
-          </label>
+          <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
         </div>
       }
       @if (peopleState() === 'loading') {
@@ -167,13 +169,6 @@
       } @else if (!people().length) {
         <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
       }
-      <div class="mode-pills">
-        @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
-          <button type="button" [class.active]="splitMode() === mode" (click)="setMode($any(mode))">
-            {{ mode }}
-          </button>
-        }
-      </div>
       @for (p of people(); track p.id) {
         <div class="person-row">
           <label class="check">
@@ -186,18 +181,9 @@
             {{ p.display_name }}
           </label>
           @if (splitWith().includes(p.id)) {
-            <label class="share-edit" [class.edited]="locked().includes(p.id)">
-              <span>Rs</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputmode="decimal"
-                [attr.aria-label]="p.display_name + ' share'"
-                [value]="inputText(p.id)"
-                (input)="editAmount(p.id, $any($event.target).value)"
-              />
-            </label>
+            <ng-container
+              *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }"
+            />
             <label class="payer">
               <input
                 type="checkbox"
@@ -212,10 +198,7 @@
       @if (participants() && unsettled() !== 0) {
         <div class="unsettled" role="status">
           <p>
-            <strong>
-              {{ (unsettled() > 0 ? unsettled() : -unsettled()) | currency: 'PKR' : 'Rs ' : '1.0-2' }}
-              {{ unsettled() > 0 ? 'unsettled' : 'over the total' }}
-            </strong>
+            <strong>{{ unsettledText() }} {{ unsettled() > 0 ? 'unsettled' : 'over the total' }}</strong>
             @if (unlockedKeys().length) {
               <small>Spread it over the {{ unlockedKeys().length }} you haven't edited.</small>
             } @else {
@@ -230,6 +213,31 @@
         </div>
       }
     </article>
+
+    <ng-template #editor let-key="key" let-label="label">
+      <span class="share-cell">
+        <label class="share-edit" [class.edited]="locked().includes(key)">
+          @if (unit() === 'Rs') {
+            <span>Rs</span>
+          }
+          <input
+            type="number"
+            min="0"
+            [step]="unit() === '×' ? 1 : 0.01"
+            inputmode="decimal"
+            [attr.aria-label]="label"
+            [value]="inputText(key)"
+            (input)="editAmount(key, $any($event.target).value)"
+          />
+          @if (unit() !== 'Rs') {
+            <span>{{ unit() }}</span>
+          }
+        </label>
+        @if (unit() !== 'Rs') {
+          <small class="money">{{ amounts()[key] | currency: 'PKR' : 'Rs ' : '1.0-2' }}</small>
+        }
+      </span>
+    </ng-template>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>

@@ -103,6 +103,34 @@ describe('ExpenseCreateComponent split', () => {
     expect(call.splits?.find((x) => x.person_id === 'p1')?.amount).toBe(500);
   });
 
+  it('percent mode: edits percents, settles the rest to 100, saves percent lines', () => {
+    c.setMode('percent');
+    c.editAmount('p1', '40');
+    expect(c.unsettled()).toBeCloseTo(-25.71, 1); // 40 + 6 × 14.29 = 125.71
+    c.settleRest();
+    expect(c.values()['p1']).toBe(40);
+    expect(c.unsettled()).toBe(0);
+    expect(c.amounts()['p1']).toBe(2800);
+    c.submit();
+    const call = ledger.createRichExpense.calls.mostRecent().args[0];
+    expect(call.split_mode).toBe('percent');
+    expect(call.splits?.find((x) => x.person_id === 'p1')?.percent).toBe(40);
+  });
+
+  it('shares mode: amounts follow share counts and never go unsettled', () => {
+    c.setMode('shares');
+    c.editAmount('p1', '2');
+    expect(c.unsettled()).toBe(0);
+    expect(c.amounts()['p1']).toBe(1750); // 2 of 8 shares
+    expect(c.amounts()['me']).toBe(875);
+    c.editAmount('p2', '0');
+    c.submit();
+    const call = ledger.createRichExpense.calls.mostRecent().args[0];
+    expect(call.split_mode).toBe('shares');
+    expect(call.splits?.some((x) => x.person_id === 'p2')).toBeFalse();
+    expect(call.splits?.find((x) => x.person_id === 'p1')?.shares).toBe(2);
+  });
+
   it('resets to an equal split when Equal is picked', () => {
     c.editAmount('p1', '500');
     c.setMode('equal');

@@ -288,8 +288,19 @@ h1 {
   font-weight: 600;
 }
 
-.share-edit {
+.share-cell {
   margin-left: auto;
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+
+  .money {
+    font-size: 11px;
+    color: var(--eq-on-surface-variant);
+  }
+}
+
+.share-edit {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
