@@ -66,6 +66,7 @@ export interface RichExpensePayload extends ExpenseCreatePayload {
     percent?: number | string | null;
     shares?: number;
     is_payer?: boolean;
+    paid_amount?: number;
   }[];
 }
 

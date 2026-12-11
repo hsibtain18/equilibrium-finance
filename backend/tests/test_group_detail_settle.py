@@ -113,3 +113,70 @@ def test_pool_counts_co_payer_without_account_as_paid() -> None:
     assert float(mate["paid"]) == 500
     assert float(body["pool"]["you_paid"]) == 500
     assert not any(b["person_id"] == friend["id"] and float(b["net_amount"]) != 0 for b in body["balances"])
+
+
+def _trip_with_cash_friend(paid_amount: str | None) -> tuple[dict, str, dict]:
+    """Two-person trip: you and Sara split Rs 1,000 exactly 500 each. Sara may hand over cash."""
+    headers = register_and_login()["headers"]
+    account = create_account(headers)
+    sara = client.post("/api/v1/people", headers=headers, json={"display_name": "Sara Cash"}).json()
+    group_id = client.post(
+        "/api/v1/groups",
+        headers=headers,
+        json={"name": "Paid Amount Trip", "group_type": "trip", "member_person_ids": [sara["id"]]},
+    ).json()["id"]
+    sara_line: dict = {"person_id": sara["id"], "amount": "500.00", "is_payer": True}
+    if paid_amount is not None:
+        sara_line["paid_amount"] = paid_amount
+    expense = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "amount": "1000.00",
+            "occurred_on": date.today().isoformat(),
+            "group_id": group_id,
+            "split_mode": "exact",
+            "splits": [{"person_id": None, "amount": "500.00"}, sara_line],
+        },
+    )
+    assert expense.status_code == 201, expense.text
+    return headers, group_id, sara
+
+
+def test_co_payer_overpaying_leaves_iou_owed_back_to_them() -> None:
+    headers, group_id, sara = _trip_with_cash_friend("800.00")
+    body = client.get(f"/api/v1/groups/{group_id}", headers=headers).json()
+    assert float(body["pool"]["you_paid"]) == 200
+    mate = next(m for m in body["pool"]["members"] if m["person_id"] == sara["id"])
+    assert float(mate["share"]) == 500
+    assert float(mate["paid"]) == 800
+    balance = next(b for b in body["balances"] if b["person_id"] == sara["id"])
+    assert float(balance["net_amount"]) == 300
+
+    ious = client.get("/api/v1/ious", headers=headers).json()
+    assert any(
+        i["person_id"] == sara["id"] and i["direction"] == "i_owe" and float(i["amount"]) == 300 for i in ious
+    )
+
+
+def test_co_payer_underpaying_leaves_iou_owed_to_you() -> None:
+    headers, group_id, sara = _trip_with_cash_friend("200.00")
+    body = client.get(f"/api/v1/groups/{group_id}", headers=headers).json()
+    assert float(body["pool"]["you_paid"]) == 800
+    balance = next(b for b in body["balances"] if b["person_id"] == sara["id"])
+    assert float(balance["net_amount"]) == -300
+
+    ious = client.get("/api/v1/ious", headers=headers).json()
+    assert any(
+        i["person_id"] == sara["id"] and i["direction"] == "they_owe" and float(i["amount"]) == 300 for i in ious
+    )
+
+
+def test_co_payer_paying_exact_share_owes_nothing() -> None:
+    headers, group_id, sara = _trip_with_cash_friend(None)
+    body = client.get(f"/api/v1/groups/{group_id}", headers=headers).json()
+    assert float(body["pool"]["you_paid"]) == 500
+    assert not any(b["person_id"] == sara["id"] and float(b["net_amount"]) != 0 for b in body["balances"])
+    ious = client.get("/api/v1/ious", headers=headers).json()
+    assert not any(i["person_id"] == sara["id"] for i in ious)

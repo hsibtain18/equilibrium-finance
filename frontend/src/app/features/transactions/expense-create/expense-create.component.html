@@ -171,14 +171,31 @@
               </button>
               <span class="who"><span class="avatar">{{ p.display_name.slice(0, 1) }}</span><span class="name">{{ p.display_name }}</span></span>
               <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }" />
-              <label class="payer">
-                <input
-                  type="checkbox"
-                  [checked]="coPayers().includes(p.id)"
-                  (change)="togglePayer(p.id, $any($event.target).checked)"
-                />
-                Paid own share
-              </label>
+              <div class="payer">
+                <label class="payer-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="coPayers().includes(p.id)"
+                    (change)="togglePayer(p.id, $any($event.target).checked)"
+                  />
+                  Paid
+                </label>
+                @if (coPayers().includes(p.id)) {
+                  <label class="paid-input">
+                    <span>Rs</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      inputmode="decimal"
+                      [placeholder]="'' + (amounts()[p.id] ?? 0)"
+                      [attr.aria-label]="'Amount ' + p.display_name + ' paid'"
+                      [value]="paidText(p.id)"
+                      (input)="setPaid(p.id, $any($event.target).value)"
+                    />
+                  </label>
+                }
+              </div>
             </div>
           }
         }

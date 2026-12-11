@@ -97,7 +97,8 @@ def _resolve_splits(
                 "percent": Decimal(line.percent) if line.percent is not None else None,
                 "amount": Decimal(line.amount) if line.amount is not None else None,
                 "is_self": is_self,
-                "is_payer": line.is_payer,
+                "is_payer": line.is_payer or line.paid_amount is not None,
+                "paid_amount": Decimal(line.paid_amount) if line.paid_amount is not None else None,
             }
         )
 
@@ -187,6 +188,10 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         is_self = line["is_self"]
         split_amount = Decimal(line["amount"])
         co_payer = not is_self and (line["person_id"] in payer_ids or bool(line.get("is_payer")))
+        # A co-payer paid their share unless they told us how much they actually handed over.
+        paid = None
+        if co_payer:
+            paid = line["paid_amount"] if line.get("paid_amount") is not None else split_amount
         db.add(
             TransactionSplit(
                 transaction_id=txn.id,
@@ -196,11 +201,16 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
                 shares=line["shares"],
                 amount=split_amount,
                 is_payer=co_payer,
+                paid_amount=paid,
             )
         )
-        # Multi-payer: if this person is marked as a co-payer, they don't owe me.
-        if not is_self and line["person_id"] is not None and not co_payer:
-            _ensure_iou_from_split(db, user_id, line["person_id"], split_amount, txn.note)
+        # Whatever they still owe (or are owed back) becomes an IOU with that person.
+        if not is_self and line["person_id"] is not None:
+            owed = split_amount - (paid or Decimal("0"))
+            if owed > 0:
+                _ensure_iou_from_split(db, user_id, line["person_id"], owed, txn.note)
+            elif owed < 0:
+                _ensure_iou_from_split(db, user_id, line["person_id"], -owed, txn.note, direction="i_owe")
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
@@ -214,7 +224,12 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
 
 
 def _ensure_iou_from_split(
-    db: Session, owner_id: UUID, person_id: UUID, amount: Decimal, note: str | None
+    db: Session,
+    owner_id: UUID,
+    person_id: UUID,
+    amount: Decimal,
+    note: str | None,
+    direction: str = "they_owe",
 ) -> None:
     person = db.scalar(
         select(Person).where(Person.id == person_id, Person.owner_user_id == owner_id)
@@ -224,18 +239,23 @@ def _ensure_iou_from_split(
     iou = Iou(
         owner_user_id=owner_id,
         person_id=person_id,
-        direction="they_owe",
+        direction=direction,
         amount=amount,
         remaining_amount=amount,
         note=note or "Split expense",
         status="open",
     )
     db.add(iou)
+    body = (
+        f"{person.display_name} owes you PKR {amount}"
+        if direction == "they_owe"
+        else f"You owe {person.display_name} PKR {amount}"
+    )
     db.add(
         AppNotification(
             user_id=owner_id,
             title="IOU created from split",
-            body=f"{person.display_name} owes you PKR {amount}",
+            body=body,
             kind="iou",
         )
     )

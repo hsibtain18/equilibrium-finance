@@ -127,6 +127,17 @@ describe('ExpenseCreateComponent split', () => {
     expect(call.splits?.find((x) => x.person_id === 'p1')?.amount).toBe(500);
   });
 
+  it('sends the cash a co-payer actually handed over, and leaves it out when blank', () => {
+    c.togglePayer('p1', true);
+    c.setPaid('p1', '800');
+    c.togglePayer('p2', true);
+    c.submit();
+    const call = ledger.createRichExpense.calls.mostRecent().args[0];
+    expect(call.splits?.find((x) => x.person_id === 'p1')?.paid_amount).toBe(800);
+    expect(call.splits?.find((x) => x.person_id === 'p2')?.paid_amount).toBeUndefined();
+    expect(call.splits?.find((x) => x.person_id === 'p3')?.paid_amount).toBeUndefined();
+  });
+
   it('percent mode: edits percents, settles the rest to 100, saves percent lines', () => {
     c.setMode('percent');
     c.editAmount('p1', '40');

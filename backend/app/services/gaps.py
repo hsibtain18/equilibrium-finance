@@ -16,7 +16,7 @@ from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou
 from app.models.person import Person
 from app.models.settings import Invite, PushSubscription, UserSettings
-from app.models.split import TransactionSplit
+from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ledger import TransactionPublic
@@ -261,17 +261,19 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         if not splits:
             continue
         for s in splits:
-            if s.is_payer:
-                continue  # covered their own share, so nothing is owed either way
+            # What is still owed on this line: the share minus any cash the co-payer handed over.
+            owed = Decimal(s.amount) - covered_amount(s)
+            if owed == 0:
+                continue
             if s.user_id == txn.user_id or (s.person_id is None and s.user_id is None):
                 key = f"user:{txn.user_id}"
                 names[key] = "You" if txn.user_id == user_id else "Member"
-                nets[key] = nets.get(key, Decimal("0")) + Decimal(s.amount)
+                nets[key] = nets.get(key, Decimal("0")) + owed
             elif s.person_id:
                 key = f"person:{s.person_id}"
                 pname = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
                 names[key] = pname
-                nets[key] = nets.get(key, Decimal("0")) - Decimal(s.amount)
+                nets[key] = nets.get(key, Decimal("0")) - owed
 
     balances = [
         GroupBalancePublic(
@@ -331,10 +333,11 @@ def _group_pool(
                 name = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
                 member = row(f"person:{s.person_id}", name, person_id=s.person_id)
                 member.share += Decimal(s.amount)
-                if s.is_payer:
-                    # Friends without an account can still pay: a co-payer covered their own share.
-                    member.paid += Decimal(s.amount)
-                    payer.paid -= Decimal(s.amount)
+                cash = covered_amount(s)
+                if cash:
+                    # Friends without an account can still pay: cash they handed over counts as paid.
+                    member.paid += cash
+                    payer.paid -= cash
             elif s.user_id and s.user_id != txn.user_id:
                 row(f"user:{s.user_id}", "Member", uid=s.user_id).share += Decimal(s.amount)
             else:

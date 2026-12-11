@@ -30,6 +30,8 @@ class SplitLine(BaseModel):
     percent: Decimal | None = Field(default=None, gt=0, le=100)
     shares: int = Field(default=1, ge=1)
     is_payer: bool = False
+    # Cash handed over by a co-payer. Omitted means they paid exactly their share.
+    paid_amount: Decimal | None = Field(default=None, gt=0)
 
 
 class ExpenseCreateV2(BaseModel):

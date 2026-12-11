@@ -494,6 +494,34 @@ h1 {
   color: var(--eq-on-surface-variant);
 }
 
+.payer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.paid-input {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--eq-surface-container);
+  color: var(--eq-on-surface-variant);
+
+  input {
+    width: 7rem;
+    border: 0;
+    background: transparent;
+    color: var(--eq-on-surface);
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+  }
+}
+
 .add-btn {
   width: 100%;
 }

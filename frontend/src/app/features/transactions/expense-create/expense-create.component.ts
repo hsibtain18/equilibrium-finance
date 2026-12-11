@@ -318,6 +318,7 @@ export class ExpenseCreateComponent implements OnInit {
     const remaining = this.splitWith().filter((x) => x !== id);
     const kept = Object.fromEntries(Object.entries(this.values()).filter(([k]) => k !== id));
     this.coPayers.update((ids) => ids.filter((x) => x !== id));
+    this.paidDrafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
     this.splitWith.set(remaining);
     if (!remaining.length) {
       this.resetCustom();
@@ -334,6 +335,25 @@ export class ExpenseCreateComponent implements OnInit {
     this.coPayers.update((ids) =>
       checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
     );
+    if (!checked) this.paidDrafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+  }
+
+  /** Cash each co-payer says they handed over, as typed. Blank means "paid their share". */
+  readonly paidDrafts = signal<Record<string, string>>({});
+
+  paidText(id: string): string {
+    return this.paidDrafts()[id] ?? '';
+  }
+
+  setPaid(id: string, text: string): void {
+    this.paidDrafts.update((d) => ({ ...d, [id]: text }));
+  }
+
+  /** Rupees a co-payer handed over, or undefined to let the server use their share. */
+  private coPaid(personId: string | null, coPayers: string[]): number | undefined {
+    if (!personId || !coPayers.includes(personId)) return undefined;
+    const n = Number(this.paidDrafts()[personId]);
+    return n > 0 ? round2(n) : undefined;
   }
 
   onReceiptPicked(event: Event): void {
@@ -370,6 +390,7 @@ export class ExpenseCreateComponent implements OnInit {
       percent?: number;
       shares?: number;
       is_payer?: boolean;
+      paid_amount?: number;
     }[] = [];
 
     if (others.length) {
@@ -379,6 +400,7 @@ export class ExpenseCreateComponent implements OnInit {
           person_id,
           shares: 1,
           is_payer: person_id ? coPayers.includes(person_id) : false,
+          paid_amount: this.coPaid(person_id, coPayers),
         }));
       } else {
         // The API rejects zero lines, so people set to 0 are simply left out of the split.
@@ -390,6 +412,7 @@ export class ExpenseCreateComponent implements OnInit {
             person_id,
             [field]: values[person_id ?? 'me'],
             is_payer: person_id ? coPayers.includes(person_id) : false,
+            paid_amount: this.coPaid(person_id, coPayers),
           }));
       }
     }
