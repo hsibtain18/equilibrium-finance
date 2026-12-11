@@ -12,7 +12,11 @@
 
   <div class="type-pills">
     <button type="button" class="active">Expense</button>
-    <a routerLink="/expenses/ai">AI text</a>
+    @if (ai.reachable()) {
+      <a routerLink="/expenses/ai">AI text</a>
+    } @else {
+      <button type="button" disabled title="AI is off until the local model responds">AI text</button>
+    }
     <a routerLink="/transfers/new">Transfer</a>
   </div>
 

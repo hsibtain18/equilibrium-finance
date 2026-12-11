@@ -23,7 +23,17 @@ describe('ExpenseCreateComponent split', () => {
       'createRichExpense',
       'searchMerchants',
       'matchCategory',
+      'getAiStatus',
     ]);
+    ledger.getAiStatus.and.returnValue(
+      of({
+        enabled: true,
+        llm_reachable: false,
+        model: 'qwen2.5:1.5b',
+        base_url: 'http://127.0.0.1:11434',
+        fallback_heuristic: true,
+      }),
+    );
     ledger.getOnboardingStatus.and.returnValue(of({ sample_data_active: false } as OnboardingStatus));
     ledger.listAccounts.and.returnValue(
       of([{ id: 'a1', name: 'Cash', account_type: 'cash', currency_code: 'PKR', balance: 0, created_at: '' }]),

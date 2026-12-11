@@ -13,10 +13,17 @@
         <span class="material-symbols-outlined">add</span>
         <span class="side-label">New transaction</span>
       </a>
-      <a routerLink="/expenses/ai" class="side-cta" title="AI log">
-        <span class="material-symbols-outlined">auto_awesome</span>
-        <span class="side-label">AI log</span>
-      </a>
+      @if (ai.reachable()) {
+        <a routerLink="/expenses/ai" class="side-cta" title="AI log">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <span class="side-label">AI log</span>
+        </a>
+      } @else {
+        <span class="side-cta off" title="AI is off until the local model responds" aria-disabled="true">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <span class="side-label">AI log</span>
+        </span>
+      }
     </div>
 
     @for (section of sections; track section.title) {

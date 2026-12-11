@@ -18,6 +18,7 @@ import {
   walletOutline,
 } from 'ionicons/icons';
 
+import { AiAvailabilityService } from '../../core/api/ai-availability.service';
 import { ApiStatusService } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
@@ -61,6 +62,7 @@ export class ShellComponent implements OnInit {
   private readonly offline = inject(OfflineSyncService);
   private readonly router = inject(Router);
   readonly api = inject(ApiStatusService);
+  readonly ai = inject(AiAvailabilityService);
   private toastTimer?: ReturnType<typeof setTimeout>;
 
   readonly quickOpen = signal(false);

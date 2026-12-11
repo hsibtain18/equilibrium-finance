@@ -16,7 +16,7 @@
     <button type="button" class="ask-tab" [class.active]="tab() === 'ask'" (click)="tab.set('ask')">Ask</button>
   </div>
 
-  <p class="status" [class.ok]="aiStatus()?.llm_reachable" [class.warn]="aiStatus() && !aiStatus()?.llm_reachable">
+  <p class="status" [class.ok]="ai.reachable()" [class.warn]="ai.status() && !ai.reachable()">
     {{ statusLabel() }}
   </p>
 
@@ -26,7 +26,7 @@
     }
 
     @if (step() === 'compose') {
-      <form class="stack" (ngSubmit)="parse()">
+      <form class="stack" [class.off]="!ai.reachable()" (ngSubmit)="parse()">
         <article class="eq-card field-card">
           <p class="eq-label">Describe what happened</p>
           <textarea
@@ -34,6 +34,7 @@
             [(ngModel)]="text"
             rows="4"
             maxlength="500"
+            [attr.disabled]="ai.reachable() ? null : ''"
             placeholder="e.g. lunch 850 cash and uber 300 · dinner 4000 split with Ali and Sara · HBL se JazzCash 2000 · Ali owes me 500"
           ></textarea>
           <p class="hint">
@@ -41,7 +42,7 @@
             Nothing is saved until you confirm.
           </p>
         </article>
-        <button type="submit" class="eq-cta-primary" [disabled]="parsing() || text.trim().length < 3">
+        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || parsing() || text.trim().length < 3">
           {{ parsing() ? 'Reading…' : 'Make drafts' }}
         </button>
       </form>
@@ -199,17 +200,17 @@
       </div>
     }
   } @else {
-    <form class="stack" (ngSubmit)="ask()">
+    <form class="stack" [class.off]="!ai.reachable()" (ngSubmit)="ask()">
       <article class="eq-card field-card">
         <p class="eq-label">Ask about your money</p>
-        <input name="question" [(ngModel)]="question" maxlength="300" placeholder="How much did I spend on food this month?" />
+        <input name="question" [(ngModel)]="question" maxlength="300" [attr.disabled]="ai.reachable() ? null : ''" placeholder="How much did I spend on food this month?" />
         <div class="chips">
           @for (q of askExamples; track q) {
-            <button type="button" class="chip example" (click)="ask(q)">{{ q }}</button>
+            <button type="button" class="chip example" [disabled]="!ai.reachable()" (click)="ask(q)">{{ q }}</button>
           }
         </div>
       </article>
-      <button type="submit" class="eq-cta-primary" [disabled]="asking() || question.trim().length < 3">
+      <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || asking() || question.trim().length < 3">
         {{ asking() ? 'Checking…' : 'Ask' }}
       </button>
     </form>

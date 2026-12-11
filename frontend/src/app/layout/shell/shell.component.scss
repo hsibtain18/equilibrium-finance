@@ -224,6 +224,11 @@ ion-tab-button.tab-selected {
     color: var(--eq-on-surface);
   }
 
+  .side-cta.off {
+    opacity: 0.45;
+    cursor: default;
+  }
+
   .side-cta.primary {
     background: var(--eq-primary-container);
     color: #fff;

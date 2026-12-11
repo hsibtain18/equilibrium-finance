@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
 import { SmartMatchComponent } from '../../../shared/smart-match/smart-match.component';
 
 import {
@@ -57,6 +58,7 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly ai = inject(AiAvailabilityService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);

@@ -104,7 +104,13 @@
           <span class="material-symbols-outlined">add_circle</span>
           Log expense
         </button>
-        <button type="button" class="eq-cta-secondary" (click)="requestAlteration('/expenses/ai')">
+        <button
+          type="button"
+          class="eq-cta-secondary"
+          [disabled]="!ai.reachable()"
+          [title]="ai.reachable() ? 'Log with AI' : 'AI is off until the local model responds'"
+          (click)="requestAlteration('/expenses/ai')"
+        >
           <span class="material-symbols-outlined" style="color: var(--eq-secondary)">auto_awesome</span>
           AI text
         </button>

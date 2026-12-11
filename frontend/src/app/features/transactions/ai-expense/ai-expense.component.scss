@@ -21,6 +21,11 @@ h1 {
   font-size: 22px;
 }
 
+form.off {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .icon-btn,
 .spacer {
   width: 44px;

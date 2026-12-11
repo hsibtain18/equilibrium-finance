@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { catchError, of } from 'rxjs';
 
+import { AiAvailabilityService } from '../../core/api/ai-availability.service';
 import { BudgetPublic, HomeSummary, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -58,6 +59,7 @@ export class HomeComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly confirm = inject(ConfirmService);
   readonly theme = inject(ThemeService);
+  readonly ai = inject(AiAvailabilityService);
 
   readonly user = signal<UserPublic | null>(null);
   readonly summary = signal<HomeSummary | null>(null);

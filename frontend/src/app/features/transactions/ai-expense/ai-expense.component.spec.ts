@@ -9,6 +9,7 @@ import {
   PersonPublic,
   TransactionPublic,
 } from '../../../core/api/ledger.models';
+import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { AiExpenseComponent } from './ai-expense.component';
 
@@ -73,7 +74,7 @@ describe('AiExpenseComponent', () => {
     ledger.getAiStatus.and.returnValue(
       of({
         enabled: true,
-        llm_reachable: false,
+        llm_reachable: true,
         model: 'qwen2.5:1.5b',
         base_url: 'http://127.0.0.1:11434',
         fallback_heuristic: true,
@@ -102,6 +103,27 @@ describe('AiExpenseComponent', () => {
     component = fixture.componentInstance;
     spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
     fixture.detectChanges();
+  });
+
+  it('turns AI off when the local model is not responding', () => {
+    TestBed.inject(AiAvailabilityService).status.set({
+      enabled: true,
+      llm_reachable: false,
+      model: 'qwen2.5:1.5b',
+      base_url: 'http://127.0.0.1:11434',
+      fallback_heuristic: true,
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain("isn't responding");
+    expect(root.querySelector('form.stack')?.classList.contains('off')).toBeTrue();
+    expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeTrue();
+    component.text = 'lunch 850 cash';
+    component.parse();
+    expect(ledger.parseExpenseText).not.toHaveBeenCalled();
+    component.ask('Who owes me?');
+    expect(ledger.askLedger).not.toHaveBeenCalled();
   });
 
   it('parses one line into several editable drafts', () => {

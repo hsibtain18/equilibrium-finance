@@ -4,11 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of } from 'rxjs';
 
+import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
 import {
   AccountPublic,
   AiDraft,
   AiDraftKind,
-  AiStatus,
   AskResponse,
   CategoryPublic,
   PersonRef,
@@ -54,10 +54,10 @@ const ASK_EXAMPLES = [
 export class AiExpenseComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  readonly ai = inject(AiAvailabilityService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
-  readonly aiStatus = signal<AiStatus | null>(null);
   readonly tab = signal<'log' | 'ask'>('log');
   readonly step = signal<'compose' | 'confirm'>('compose');
   readonly drafts = signal<EditableDraft[]>([]);
@@ -91,21 +91,15 @@ export class AiExpenseComponent implements OnInit {
   }
 
   private loadFormData(): void {
-    this.ledger.getAiStatus().subscribe({
-      next: (status) => this.aiStatus.set(status),
-      error: () => this.aiStatus.set(null),
-    });
     this.ledger.listAccounts().subscribe({ next: (accounts) => this.accounts.set(accounts) });
     this.ledger.listCategories().subscribe({ next: (categories) => this.categories.set(categories) });
   }
 
   statusLabel(): string {
-    const status = this.aiStatus();
+    const status = this.ai.status();
     if (!status) return 'Checking local AI…';
     if (status.llm_reachable) return `Local LLM ready · ${status.model}`;
-    if (status.fallback_heuristic) return 'Offline parser ready (Ollama offline)';
-    if (!status.enabled) return 'AI disabled in API config';
-    return 'Local LLM unreachable';
+    return "The local model isn't responding, so AI is off.";
   }
 
   categoriesFor(kind: AiDraftKind): CategoryPublic[] {
@@ -119,7 +113,7 @@ export class AiExpenseComponent implements OnInit {
 
   parse(): void {
     const text = this.text.trim();
-    if (text.length < 3 || this.parsing()) return;
+    if (!this.ai.reachable() || text.length < 3 || this.parsing()) return;
     this.parsing.set(true);
     this.error.set(null);
     this.ledger.parseExpenseText(text).subscribe({
@@ -309,7 +303,7 @@ export class AiExpenseComponent implements OnInit {
 
   ask(question?: string): void {
     const q = (question ?? this.question).trim();
-    if (q.length < 3 || this.asking()) return;
+    if (!this.ai.reachable() || q.length < 3 || this.asking()) return;
     this.question = q;
     this.asking.set(true);
     this.askError.set(null);

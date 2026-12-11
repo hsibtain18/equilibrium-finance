@@ -82,6 +82,14 @@ describe('HomeComponent', () => {
             listBudgets: () => of([]),
             listSavings: () => of([]),
             getAiNudges: () => of([]),
+            getAiStatus: () =>
+              of({
+                enabled: true,
+                llm_reachable: false,
+                model: 'qwen2.5:1.5b',
+                base_url: 'http://127.0.0.1:11434',
+                fallback_heuristic: true,
+              }),
             runDueRecurring: () => of({ created: 0, rules_processed: 0 }),
           },
         },
