@@ -121,14 +121,18 @@
 
   button {
     white-space: nowrap;
+    min-width: 0;
+    padding: 0 1.1rem;
+    font-size: 14px;
   }
 
   button:first-child {
     grid-column: 1 / -1;
   }
 
-  @media (min-width: 480px) {
-    grid-template-columns: 1.2fr 1fr 1fr;
+  /* Only go three-across when "Log expense" has room to breathe. */
+  @media (min-width: 640px) {
+    grid-template-columns: auto 1fr 1fr;
 
     button:first-child {
       grid-column: auto;
