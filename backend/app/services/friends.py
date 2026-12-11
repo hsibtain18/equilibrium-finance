@@ -326,8 +326,8 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
     text, html_body = mailer.render_email(
         f"{acceptor_name} accepted your friend request",
         [f"You and {acceptor_name} are now connected. You can split expenses and record IOUs together."],
-        cta_label="Open friends",
-        cta_url=mailer.app_url("/friends"),
+        cta_label="See your history together",
+        cta_url=mailer.app_url(f"/friends/{their_person.id}"),
     )
     mailer.send_email_background(
         mailer.Outgoing(requester.email, f"{acceptor_name} accepted your friend request", text, html_body)
@@ -336,6 +336,7 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
         request=_public(db, req, acceptor.id),
         outcome="accepted",
         message=f"You and {requester_name} are now friends.",
+        person_id=mine.id,
     )
 
 

@@ -93,7 +93,7 @@
             <div class="avatar">{{ initials(iou.person_name) }}</div>
             <div class="mid">
               <p class="title">
-                {{ iou.person_name }}
+                <a class="who-link" [routerLink]="['/friends', iou.person_id]">{{ iou.person_name }}</a>
                 @if (iou.status !== 'open') {
                   <span class="eq-pill">Settled</span>
                 } @else {
@@ -206,7 +206,7 @@
             <div class="avatar">{{ initials(p.display_name) }}</div>
             <div class="mid">
               <p class="title">
-                {{ p.display_name }}
+                <a class="who-link" [routerLink]="['/friends', p.id]">{{ p.display_name }}</a>
                 @if (p.status === 'on_app') {
                   <span class="eq-pill safe">On app</span>
                 } @else if (p.status === 'invited') {

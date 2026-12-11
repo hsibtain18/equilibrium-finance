@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { SmartMatchComponent } from '../../../shared/smart-match/smart-match.component';
 
 import {
@@ -16,7 +17,7 @@ import {
   MerchantSuggestion,
   PersonPublic,
 } from '../../../core/api/ledger.models';
-import { LedgerService } from '../../../core/api/ledger.service';
+import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
@@ -59,6 +60,7 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly ai = inject(AiAvailabilityService);
+  private readonly offline = inject(OfflineSyncService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
@@ -419,21 +421,28 @@ export class ExpenseCreateComponent implements OnInit {
       }
     }
 
+    const body: RichExpensePayload = {
+      account_id: value.account_id,
+      category_id: value.category_id || null,
+      group_id: value.group_id || null,
+      amount,
+      occurred_on: value.occurred_on,
+      merchant: value.merchant || null,
+      note: value.note || null,
+      tags: value.tags || null,
+      receipt_url: value.receipt_url || null,
+      split_mode: others.length ? mode : 'exact',
+      payer_person_ids: coPayers,
+      splits,
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.saveOnDevice(body);
+      return;
+    }
+
     this.ledger
-      .createRichExpense({
-        account_id: value.account_id,
-        category_id: value.category_id || null,
-        group_id: value.group_id || null,
-        amount,
-        occurred_on: value.occurred_on,
-        merchant: value.merchant || null,
-        note: value.note || null,
-        tags: value.tags || null,
-        receipt_url: value.receipt_url || null,
-        split_mode: others.length ? mode : 'exact',
-        payer_person_ids: coPayers,
-        splits,
-      })
+      .createRichExpense(body)
       .subscribe({
         next: (txn) => {
           const file = this.receiptFile();
@@ -454,6 +463,11 @@ export class ExpenseCreateComponent implements OnInit {
           });
         },
         error: (err) => {
+          // No connection: keep the expense on this phone and send it when we are back online.
+          if (err?.status === 0) {
+            this.saveOnDevice(body);
+            return;
+          }
           this.submitting.set(false);
           const detail = apiErrorMessage(err, 'Could not save expense.');
           if (isSampleLock(err)) {
@@ -463,5 +477,19 @@ export class ExpenseCreateComponent implements OnInit {
           this.error.set(detail);
         },
       });
+  }
+
+  /** Local-first save: the expense (splits included) is stored on the device and synced automatically. */
+  private saveOnDevice(body: RichExpensePayload): void {
+    this.offline.enqueueRichExpense(body).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigateByUrl('/transactions');
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+      },
+    });
   }
 }

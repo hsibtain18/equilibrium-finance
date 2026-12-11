@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import {
   FriendRequestPublic,
@@ -22,6 +22,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export class AddFriendComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   email = '';
   inviteName = '';
@@ -103,6 +104,7 @@ export class AddFriendComponent implements OnInit {
         this.sending.set(false);
         this.notice.set(res);
         this.inviteName = '';
+        if (res.outcome === 'accepted') this.openHistory(res);
         this.refreshResult(found.email);
         this.loadRequests();
       },
@@ -120,12 +122,18 @@ export class AddFriendComponent implements OnInit {
         this.busyId.set(null);
         this.notice.set(res);
         this.loadRequests();
+        this.openHistory(res);
       },
       error: (err) => {
         this.busyId.set(null);
         this.error.set(apiErrorMessage(err, 'Could not accept.'));
       },
     });
+  }
+
+  /** Once you are friends, jump to your shared history with them. */
+  private openHistory(res: FriendRequestResult): void {
+    if (res.person_id) void this.router.navigateByUrl(`/friends/${res.person_id}`);
   }
 
   decline(req: FriendRequestPublic): void {

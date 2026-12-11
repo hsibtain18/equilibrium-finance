@@ -156,7 +156,8 @@ def test_friend_request_accept_and_shared_expense_notifications() -> None:
     assert "PKR 3,000" in shared[0]["body"] and "in Murree" in shared[0]["body"] and "Your share: PKR 1,500" in shared[0]["body"]
     assert _notes(ha, "shared_expense") == []  # the person who added it is not told about their own expense
     [mail] = _emails_to(b["email"])
-    assert f"/groups/{group_id}" in mail.text
+    # The email opens the shared history with whoever added it, not a bare group page.
+    assert "/friends/" in mail.text
 
     # B (a member) adds an expense to the same group: A hears about it.
     exp_b = client.post(

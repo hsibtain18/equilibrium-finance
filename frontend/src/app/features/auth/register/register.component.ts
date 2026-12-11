@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 
@@ -38,6 +39,14 @@ export class RegisterComponent {
     }
   }
 
+  /** An invited person lands on the friend requests waiting for them, everyone else on home. */
+  private landing(): string {
+    const query = this.route.snapshot.queryParamMap;
+    const wanted = safeReturnUrl(query.get('returnUrl'), '');
+    if (wanted) return wanted;
+    return query.get('invite') ? '/friends/add?tab=requests' : '/home';
+  }
+
   togglePassword(): void {
     this.showPassword.update((v) => !v);
   }
@@ -53,7 +62,7 @@ export class RegisterComponent {
     this.auth.register(email, password, fullName || undefined).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigateByUrl('/home');
+        void this.router.navigateByUrl(this.landing());
       },
       error: (err) => {
         this.submitting.set(false);
@@ -64,8 +73,8 @@ export class RegisterComponent {
 
   onSocialSignedIn(): void {
     this.auth.loadMe().subscribe({
-      next: () => void this.router.navigateByUrl('/home'),
-      error: () => void this.router.navigateByUrl('/home'),
+      next: () => void this.router.navigateByUrl(this.landing()),
+      error: () => void this.router.navigateByUrl(this.landing()),
     });
   }
 }

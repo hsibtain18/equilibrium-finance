@@ -1,9 +1,9 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
+import { SplitLine, TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
@@ -11,7 +11,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -23,6 +23,7 @@ export class TransactionDetailComponent implements OnInit {
 
   readonly txn = signal<TransactionPublic | null>(null);
   readonly edits = signal<TransactionEditPublic[]>([]);
+  readonly splits = signal<SplitLine[]>([]);
   readonly receiptPreview = signal<string | null>(null);
   readonly saving = signal(false);
   readonly message = signal<string | null>(null);
@@ -66,6 +67,10 @@ export class TransactionDetailComponent implements OnInit {
         });
       },
       error: () => this.error.set('Transaction not found'),
+    });
+    this.ledger.listSplits(id).subscribe({
+      next: (lines) => this.splits.set(lines),
+      error: () => this.splits.set([]),
     });
     this.ledger.listEdits(id).subscribe({
       next: (edits) => this.edits.set(edits),
@@ -133,3 +138,4 @@ export class TransactionDetailComponent implements OnInit {
     input.value = '';
   }
 }
+

@@ -60,7 +60,43 @@ export interface IouPublic {
   currency_code: string;
   note: string | null;
   status: string;
+  transaction_id?: string | null;
   created_at: string;
+}
+
+export interface HistoryEvent {
+  kind: 'split' | 'iou' | 'settlement' | 'shared_by_them' | string;
+  at: string;
+  title: string;
+  detail: string | null;
+  amount: string | number;
+  direction: 'they_owe' | 'i_owe' | string | null;
+  transaction_id: string | null;
+  iou_id: string | null;
+  remaining: string | number | null;
+  status: string | null;
+}
+
+export interface PersonHistory {
+  person: PersonPublic;
+  they_owe: string | number;
+  i_owe: string | number;
+  net: string | number;
+  open_count: number;
+  they_recorded: string | number;
+  events: HistoryEvent[];
+}
+
+export interface SplitLine {
+  person_id: string | null;
+  name: string;
+  is_you: boolean;
+  amount: string | number;
+  paid: string | number;
+  owes: string | number;
+  iou_status: 'open' | 'settled' | 'none' | string;
+  iou_remaining: string | number;
+  iou_direction: string | null;
 }
 
 export interface GroupPublic {
@@ -286,6 +322,7 @@ export interface FriendRequestResult {
   outcome: 'request_sent' | 'invite_sent' | 'accepted';
   message: string;
   invite_link: string | null;
+  person_id?: string | null;
 }
 
 export interface FriendRequestsResponse {

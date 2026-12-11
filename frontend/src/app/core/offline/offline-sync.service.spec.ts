@@ -10,7 +10,7 @@ describe('OfflineSyncService', () => {
   let ledger: jasmine.SpyObj<LedgerService>;
 
   beforeEach(() => {
-    ledger = jasmine.createSpyObj('LedgerService', ['pushOfflineDrafts', 'createExpense']);
+    ledger = jasmine.createSpyObj('LedgerService', ['pushOfflineDrafts', 'createExpense', 'createRichExpense']);
     TestBed.configureTestingModule({
       providers: [
         OfflineSyncService,

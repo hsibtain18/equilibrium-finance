@@ -50,6 +50,38 @@
         </button>
       </form>
 
+      @if (splits().length) {
+        <div class="eq-card card">
+          <h2>Split with</h2>
+          <ul class="splits">
+            @for (line of splits(); track $index) {
+              <li>
+                <span class="who">
+                  @if (line.person_id) {
+                    <a [routerLink]="['/friends', line.person_id]">{{ line.name }}</a>
+                  } @else {
+                    {{ line.name }}
+                  }
+                </span>
+                <span class="share">{{ line.amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+                <span class="state">
+                  @if (line.is_you) {
+                    Your share
+                  } @else if (line.iou_status === 'open') {
+                    {{ line.iou_direction === 'i_owe' ? 'You owe' : 'Owes you' }}
+                    {{ line.iou_remaining | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+                  } @else if (line.iou_status === 'settled') {
+                    Settled
+                  } @else {
+                    Paid
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
       <div class="eq-card card">
         <h2>Receipt</h2>
         @if (receiptPreview()) {

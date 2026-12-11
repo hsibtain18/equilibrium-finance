@@ -128,6 +128,7 @@ class IouPublic(BaseModel):
     currency_code: str
     note: str | None
     status: str
+    transaction_id: UUID | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

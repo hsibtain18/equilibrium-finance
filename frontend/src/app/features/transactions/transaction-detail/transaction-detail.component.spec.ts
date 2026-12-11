@@ -13,6 +13,7 @@ describe('TransactionDetailComponent', () => {
     ledger = jasmine.createSpyObj('LedgerService', [
       'getTransaction',
       'listEdits',
+      'listSplits',
       'updateTransaction',
       'uploadReceipt',
       'receiptAbsoluteUrl',
@@ -48,6 +49,13 @@ describe('TransactionDetailComponent', () => {
       }),
     );
     ledger.listEdits.and.returnValue(of([]));
+    ledger.listSplits.and.returnValue(
+      of([
+        { person_id: null, name: 'You', is_you: true, amount: '500', paid: '0', owes: '500', iou_status: 'none', iou_remaining: '0', iou_direction: null },
+        { person_id: 'p1', name: 'Sara', is_you: false, amount: '500', paid: '0', owes: '500', iou_status: 'open', iou_remaining: '300', iou_direction: 'they_owe' },
+        { person_id: 'p2', name: 'Ali', is_you: false, amount: '500', paid: '0', owes: '500', iou_status: 'settled', iou_remaining: '0', iou_direction: 'they_owe' },
+      ]),
+    );
     ledger.receiptAbsoluteUrl.and.returnValue(null);
 
     await TestBed.configureTestingModule({
@@ -67,5 +75,14 @@ describe('TransactionDetailComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Edit transaction');
     expect(el.textContent).toContain('No receipt yet');
+  });
+
+  it('shows who the bill was split with and what is still owed', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Split with');
+    expect(text).toContain('Sara');
+    expect(text).toMatch(/Owes you\s*Rs\s*300/);
+    expect(text).toContain('Settled');
+    expect(text).toContain('Your share');
   });
 });

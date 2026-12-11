@@ -37,6 +37,8 @@ class FriendRequestResult(BaseModel):
     message: str
     # Only for people without an account yet; lets the user share it manually if email is not set up.
     invite_link: str | None = None
+    # The new friend in the caller's own contacts, so the app can open their history right away.
+    person_id: UUID | None = None
 
 
 class FriendRequestsResponse(BaseModel):

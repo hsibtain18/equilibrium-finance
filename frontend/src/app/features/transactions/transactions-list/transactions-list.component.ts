@@ -6,6 +6,8 @@ import { RouterLink } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
+import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
 
@@ -39,6 +41,7 @@ export class TransactionsListComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly offline = inject(OfflineSyncService);
 
   readonly rows = signal<TransactionPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -47,6 +50,8 @@ export class TransactionsListComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly loading = signal(true);
   readonly showFilters = signal(false);
+  readonly waiting = signal<{ id: string; label: string; amount: number; people: number; failed: string | null }[]>([]);
+  readonly syncing = signal(false);
 
   readonly typeChips: { value: TypeFilter; label: string }[] = [
     { value: '', label: 'All' },
@@ -89,6 +94,46 @@ export class TransactionsListComponent implements OnInit {
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
     this.ledger.listCategories().subscribe((c) => this.categories.set(c));
     this.search();
+    this.loadWaiting();
+  }
+
+  /** Expenses saved on this phone that haven't reached the server yet. */
+  loadWaiting(): void {
+    this.offline.listLocal().subscribe({
+      next: (drafts) => this.waiting.set(drafts.map((d) => this.describeDraft(d))),
+      error: () => this.waiting.set([]),
+    });
+  }
+
+  syncNow(): void {
+    if (this.syncing()) return;
+    this.syncing.set(true);
+    this.offline.syncNow().subscribe({
+      next: () => {
+        this.syncing.set(false);
+        this.loadWaiting();
+        this.search();
+      },
+      error: () => this.syncing.set(false),
+    });
+  }
+
+  private describeDraft(d: LocalOfflineDraft): { id: string; label: string; amount: number; people: number; failed: string | null } {
+    let body: Record<string, unknown> = {};
+    try {
+      const data = JSON.parse(d.payload_json) as Record<string, unknown>;
+      body = (data['kind'] === 'rich_expense' ? data['payload'] : data) as Record<string, unknown>;
+    } catch {
+      /* keep the empty body: the row still shows as waiting */
+    }
+    const splits = (body['splits'] as unknown[] | undefined) ?? [];
+    return {
+      id: d.id,
+      label: String(body['merchant'] || body['note'] || 'Expense'),
+      amount: Number(body['amount'] ?? 0),
+      people: Math.max(splits.length - 1, 0),
+      failed: d.status === 'failed' ? (d.last_error ?? 'Could not sync') : null,
+    };
   }
 
   activeFilterCount(): number {

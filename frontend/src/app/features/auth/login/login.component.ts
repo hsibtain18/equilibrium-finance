@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { timeout } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
+import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
 
 const DEMO_EMAIL = 'demo@equilibrium.finance';
@@ -22,6 +23,7 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
@@ -38,6 +40,11 @@ export class LoginComponent {
     ],
     remember: [true],
   });
+
+  /** Where to go after signing in: the page an email link pointed at, otherwise home. */
+  private landing(): string {
+    return safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+  }
 
   togglePassword(): void {
     this.showPassword.update((v) => !v);
@@ -59,7 +66,7 @@ export class LoginComponent {
           this.auth.loadMe().subscribe({
             next: () => {
               this.submitting.set(false);
-              void this.router.navigateByUrl('/home');
+              void this.router.navigateByUrl(this.landing());
             },
             error: () => {
               this.submitting.set(false);
@@ -86,7 +93,7 @@ export class LoginComponent {
 
   onSocialSignedIn(): void {
     this.auth.loadMe().subscribe({
-      next: () => void this.router.navigateByUrl('/home'),
+      next: () => void this.router.navigateByUrl(this.landing()),
       error: () => {
         this.auth.logout();
         this.error.set('Social sign-in could not be verified.');

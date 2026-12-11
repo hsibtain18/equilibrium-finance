@@ -1,0 +1,144 @@
+<section class="page">
+  <header class="topbar">
+    <a routerLink="/friends" class="icon-btn" aria-label="Back to friends">
+      <span class="material-symbols-outlined">arrow_back</span>
+    </a>
+    <h1>{{ history()?.person?.display_name || 'Friend' }}</h1>
+  </header>
+
+  @if (preview()) {
+    <app-sample-banner />
+  }
+  @if (message()) {
+    <p class="ok" role="status">{{ message() }}</p>
+  }
+  @if (error() && state() !== 'error') {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @switch (state()) {
+    @case ('loading') {
+      <p class="muted center">Loading…</p>
+    }
+    @case ('error') {
+      <article class="eq-card empty">
+        <p class="error">{{ error() }}</p>
+        <button type="button" class="eq-cta-secondary" (click)="load()">Try again</button>
+      </article>
+    }
+    @case ('ready') {
+      @if (history(); as h) {
+        <article class="eq-card hero">
+          <div class="who">
+            <div class="avatar">{{ initials(h.person.display_name) }}</div>
+            <div class="mid">
+              <p class="name">
+                {{ h.person.display_name }}
+                @if (h.person.status === 'on_app') {
+                  <span class="eq-pill safe">On app</span>
+                } @else if (h.person.status === 'invited') {
+                  <span class="eq-pill invited">Invited</span>
+                }
+              </p>
+              <p class="muted">{{ h.person.email || h.person.phone || 'No contact saved' }}</p>
+            </div>
+          </div>
+
+          <p class="eq-label">{{ net() >= 0 ? 'Owes you overall' : 'You owe them overall' }}</p>
+          <p class="big" [class.pos]="net() >= 0" [class.neg]="net() < 0">
+            {{ (net() < 0 ? -net() : net()) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+          </p>
+          <p class="muted">{{ h.open_count }} open {{ h.open_count === 1 ? 'bill' : 'bills' }}</p>
+
+          <div class="split-totals">
+            <div>
+              <p class="muted">They owe you</p>
+              <p class="pos small">{{ theyOwe() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</p>
+            </div>
+            <div>
+              <p class="muted">You owe them</p>
+              <p class="neg small">{{ iOwe() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</p>
+            </div>
+          </div>
+
+          <div class="actions">
+            @if (theyOwe() > 0) {
+              <button type="button" class="eq-cta-primary" [disabled]="busy() || preview()" (click)="settle('they_owe')">
+                <span class="material-symbols-outlined">payments</span> They paid me
+              </button>
+            }
+            @if (iOwe() > 0) {
+              <button type="button" class="eq-cta-secondary" [disabled]="busy() || preview()" (click)="settle('i_owe')">
+                <span class="material-symbols-outlined">send</span> I paid them
+              </button>
+            }
+            @if (theyOwe() <= 0 && iOwe() <= 0) {
+              <p class="muted">All settled up. Nothing is open between you.</p>
+            }
+          </div>
+        </article>
+
+        @if (theyRecorded() > 0) {
+          <article class="eq-card note">
+            <span class="material-symbols-outlined">info</span>
+            <p>
+              {{ h.person.display_name }} has noted that you owe them
+              {{ theyRecorded() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} in their own ledger.
+            </p>
+          </article>
+        }
+
+        <div class="chips" role="tablist" aria-label="Filter history">
+          <button type="button" role="tab" class="chip" [class.active]="filter() === 'all'" (click)="filter.set('all')">All</button>
+          <button type="button" role="tab" class="chip" [class.active]="filter() === 'bills'" (click)="filter.set('bills')">Bills</button>
+          <button type="button" role="tab" class="chip" [class.active]="filter() === 'payments'" (click)="filter.set('payments')">Payments</button>
+        </div>
+
+        <ul class="timeline">
+          @for (e of events(); track $index) {
+            <li class="eq-card event" [class.paid]="e.status === 'settled'">
+              <span class="ico" [attr.data-kind]="e.kind">
+                <span class="material-symbols-outlined">{{ icon(e) }}</span>
+              </span>
+              <div class="mid">
+                <p class="title">
+                  @if (e.transaction_id) {
+                    <a [routerLink]="['/transactions', e.transaction_id]">{{ e.title }}</a>
+                  } @else {
+                    {{ e.title }}
+                  }
+                  @if (e.status === 'settled') {
+                    <span class="eq-pill">Settled</span>
+                  }
+                </p>
+                <p class="muted">
+                  {{ e.at | date: 'MMM d, y' }}
+                  @if (e.detail) {
+                    · {{ e.detail }}
+                  }
+                </p>
+                @if (e.kind === 'split' || e.kind === 'iou') {
+                  @if (e.status === 'open' && num(e.remaining) < num(e.amount)) {
+                    <p class="muted">
+                      {{ num(e.remaining) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} still open
+                    </p>
+                  }
+                }
+              </div>
+              <p
+                class="amt"
+                [class.pos]="e.kind === 'settlement' || e.direction === 'they_owe'"
+                [class.neg]="e.kind !== 'settlement' && e.direction === 'i_owe'"
+              >
+                {{ e.kind === 'settlement' ? (sign(e) > 0 ? '+' : '-') : e.direction === 'they_owe' ? '+' : '-'
+                }}{{ num(e.amount) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+              </p>
+            </li>
+          } @empty {
+            <li class="eq-card empty"><p>Nothing here yet. Split a bill with {{ h.person.display_name }} and it shows up here.</p></li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

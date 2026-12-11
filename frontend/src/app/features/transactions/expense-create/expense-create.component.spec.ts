@@ -4,12 +4,15 @@ import { of, throwError } from 'rxjs';
 
 import { OnboardingStatus, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { LocalOfflineDraft } from '../../../core/offline/offline-db';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { ExpenseCreateComponent } from './expense-create.component';
 
 describe('ExpenseCreateComponent split', () => {
   let fixture: ComponentFixture<ExpenseCreateComponent>;
   let c: ExpenseCreateComponent;
   let ledger: jasmine.SpyObj<LedgerService>;
+  let offline: jasmine.SpyObj<OfflineSyncService>;
 
   const friends = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
 
@@ -25,6 +28,8 @@ describe('ExpenseCreateComponent split', () => {
       'matchCategory',
       'getAiStatus',
     ]);
+    offline = jasmine.createSpyObj<OfflineSyncService>('OfflineSyncService', ['enqueueRichExpense']);
+    offline.enqueueRichExpense.and.returnValue(of({ id: 'd1' } as LocalOfflineDraft));
     ledger.getAiStatus.and.returnValue(
       of({
         enabled: true,
@@ -47,7 +52,11 @@ describe('ExpenseCreateComponent split', () => {
 
     TestBed.configureTestingModule({
       imports: [ExpenseCreateComponent],
-      providers: [provideRouter([]), { provide: LedgerService, useValue: ledger }],
+      providers: [
+        provideRouter([]),
+        { provide: LedgerService, useValue: ledger },
+        { provide: OfflineSyncService, useValue: offline },
+      ],
     });
     fixture = TestBed.createComponent(ExpenseCreateComponent);
     c = fixture.componentInstance;
@@ -181,5 +190,26 @@ describe('ExpenseCreateComponent split', () => {
     c.setMode('equal');
     expect(c.isCustom()).toBeFalse();
     expect(c.unsettled()).toBe(0);
+  });
+  it('keeps a split expense on the phone when there is no connection, then syncs it later', () => {
+    ledger.createRichExpense.and.returnValue(throwError(() => ({ status: 0 })));
+    c.form.patchValue({ account_id: 'a1' });
+    c.submit();
+    expect(offline.enqueueRichExpense).toHaveBeenCalledTimes(1);
+    const queued = offline.enqueueRichExpense.calls.mostRecent().args[0];
+    expect(queued.amount).toBe(7000);
+    expect(queued.splits?.length).toBe(7);
+    expect(c.error()).toBeNull();
+    expect(c.submitting()).toBeFalse();
+  });
+
+  it('does not queue when the server rejects the expense', () => {
+    ledger.createRichExpense.and.returnValue(
+      throwError(() => ({ status: 400, error: { detail: 'Split amounts must equal expense amount' } })),
+    );
+    c.form.patchValue({ account_id: 'a1' });
+    c.submit();
+    expect(offline.enqueueRichExpense).not.toHaveBeenCalled();
+    expect(c.error()).toContain('Split amounts');
   });
 });

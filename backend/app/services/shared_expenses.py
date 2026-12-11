@@ -53,6 +53,7 @@ def notify_shared_expense(
             shares[person.linked_user_id] = shares.get(person.linked_user_id, Decimal("0")) + Decimal(line["amount"])
 
         recipients: dict[UUID, Decimal | None] = {}
+        history_path: dict[UUID, str] = {}
         group: ExpenseGroup | None = None
         if txn.group_id:
             group = db.get(ExpenseGroup, txn.group_id)
@@ -72,8 +73,11 @@ def notify_shared_expense(
             recipient = db.get(User, uid)
             if recipient is None:
                 continue
-            if uid in recipients or _friend_person(db, uid, adder):
+            mine = _friend_person(db, uid, adder)
+            if uid in recipients or mine:
                 recipients[uid] = share
+            if mine:
+                history_path[uid] = f"/friends/{mine.id}"
 
         recipients.pop(adder_id, None)
         if not recipients:
@@ -102,7 +106,9 @@ def notify_shared_expense(
                 f"{adder_name} added a shared expense",
                 [body],
                 cta_label="Open in Equilibrium",
-                cta_url=mailer.app_url(f"/groups/{txn.group_id}" if group else "/friends"),
+                cta_url=mailer.app_url(
+                    history_path.get(uid) or (f"/groups/{txn.group_id}" if group else "/friends")
+                ),
             )
             emails.append(
                 mailer.Outgoing(recipient.email, f"{adder_name} added \u201c{label}\u201d{where}", text, html_body)

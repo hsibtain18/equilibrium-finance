@@ -184,6 +184,7 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
     db.flush()
 
     payer_ids = set(payload.payer_person_ids)
+    label = txn.note or txn.merchant or "Split expense"
     for line in resolved_splits:
         is_self = line["is_self"]
         split_amount = Decimal(line["amount"])
@@ -208,9 +209,11 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         if not is_self and line["person_id"] is not None:
             owed = split_amount - (paid or Decimal("0"))
             if owed > 0:
-                _ensure_iou_from_split(db, user_id, line["person_id"], owed, txn.note)
+                _ensure_iou_from_split(db, user_id, line["person_id"], owed, label, transaction_id=txn.id)
             elif owed < 0:
-                _ensure_iou_from_split(db, user_id, line["person_id"], -owed, txn.note, direction="i_owe")
+                _ensure_iou_from_split(
+                    db, user_id, line["person_id"], -owed, label, direction="i_owe", transaction_id=txn.id
+                )
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
@@ -230,6 +233,7 @@ def _ensure_iou_from_split(
     amount: Decimal,
     note: str | None,
     direction: str = "they_owe",
+    transaction_id: UUID | None = None,
 ) -> None:
     person = db.scalar(
         select(Person).where(Person.id == person_id, Person.owner_user_id == owner_id)
@@ -239,6 +243,7 @@ def _ensure_iou_from_split(
     iou = Iou(
         owner_user_id=owner_id,
         person_id=person_id,
+        transaction_id=transaction_id,
         direction=direction,
         amount=amount,
         remaining_amount=amount,
@@ -535,6 +540,13 @@ def settle_iou(db: Session, user_id: UUID, iou_id: UUID, payload: SettleIou) -> 
     )
     db.commit()
     db.refresh(iou)
+    from app.services.person_ledger import notify_counterpart  # local import: avoids a cycle
+
+    person = db.get(Person, iou.person_id)
+    owner = db.get(User, user_id)
+    if person is not None and owner is not None:
+        notify_counterpart(db, owner, person, amount, iou.direction)
+        db.refresh(iou)
     return iou
 
 

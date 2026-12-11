@@ -27,12 +27,14 @@ import {
   OfflineDraftPublic,
   OnboardingStatus,
   ParseExpenseResponse,
+  PersonHistory,
   PersonPublic,
   QuickDefaults,
   RecurringPublic,
   RecurringRunResult,
   SavingsPublic,
   SettingsPublic,
+  SplitLine,
   TransactionEditPublic,
   TransactionPublic,
 } from './ledger.models';
@@ -261,6 +263,32 @@ export class LedgerService {
     invite?: boolean;
   }): Observable<PersonPublic> {
     return this.http.post<PersonPublic>(`${API_BASE_URL}/people`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  getPersonHistory(id: string): Observable<PersonHistory> {
+    return this.http.get<PersonHistory>(`${API_BASE_URL}/people/${id}/history`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  /** Pay (or collect) across all open IOUs with one person, oldest first. */
+  settleWithPerson(
+    id: string,
+    amount: number | string,
+    direction: 'they_owe' | 'i_owe',
+    note?: string,
+  ): Observable<PersonHistory> {
+    return this.http.post<PersonHistory>(
+      `${API_BASE_URL}/people/${id}/settle`,
+      { amount, direction, note },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listSplits(txnId: string): Observable<SplitLine[]> {
+    return this.http.get<SplitLine[]>(`${API_BASE_URL}/transactions/${txnId}/splits`, {
       headers: this.authHeaders(),
     });
   }

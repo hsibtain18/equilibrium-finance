@@ -35,6 +35,35 @@
     </button>
   </form>
 
+  @if (waiting().length) {
+    <article class="eq-card waiting" aria-label="Waiting to sync">
+      <div class="waiting-head">
+        <span class="material-symbols-outlined">cloud_off</span>
+        <strong>Waiting to sync ({{ waiting().length }})</strong>
+        <button type="button" class="sync" [disabled]="syncing()" (click)="syncNow()">
+          {{ syncing() ? 'Syncing…' : 'Sync now' }}
+        </button>
+      </div>
+      <ul>
+        @for (w of waiting(); track w.id) {
+          <li>
+            <span class="label">
+              {{ w.label }}
+              @if (w.people) {
+                <small>split with {{ w.people }}</small>
+              }
+              @if (w.failed) {
+                <small class="bad">{{ w.failed }}</small>
+              }
+            </span>
+            <span class="amt">{{ w.amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+          </li>
+        }
+      </ul>
+      <p class="hint">Saved on this phone. They are sent automatically once you're online.</p>
+    </article>
+  }
+
   <div class="chips" role="tablist" aria-label="Transaction type">
     @for (chip of typeChips; track chip.value) {
       <button
