@@ -119,6 +119,44 @@ textarea {
   max-width: 100%;
 }
 
+/* Ionic pins <body> in place (position: fixed; overflow: hidden) so that each
+   <ion-content> can scroll on its own. Our pages are plain sections, not
+   ion-content, so give scrolling back to the document. The tab bar, + button and
+   toast are position: fixed, so they need ancestors without transform/contain. */
+body {
+  position: static;
+  height: auto;
+  min-height: 100%;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transform: none;
+  overscroll-behavior-y: auto;
+}
+
+ion-app.ion-page {
+  position: relative;
+  inset: auto;
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  contain: none;
+  overflow: visible;
+}
+
+/* Small text-only links ("See all", "History", "Add person"...) keep their look but
+   get a 40px-tall touch area. */
+.see-all,
+.history,
+.text-btn,
+.add-toggle,
+a.sync,
+button.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
 /* Map Ionic tokens onto Equilibrium palette */
 :root {
   --ion-font-family: Inter, system-ui, sans-serif;

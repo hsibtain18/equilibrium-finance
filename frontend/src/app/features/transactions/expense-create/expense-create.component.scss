@@ -299,6 +299,9 @@ h1 {
 }
 
 .add-people {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
   color: var(--eq-primary);
   text-decoration: none;
 }

@@ -50,7 +50,10 @@ export function isSampleLock(err: { status?: number; error?: { detail?: unknown 
 
     a {
       flex: none;
-      padding: 0.45rem 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 0.9rem;
       border-radius: 999px;
       background: var(--eq-primary-container);
       color: #fff;

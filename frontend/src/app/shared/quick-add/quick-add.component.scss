@@ -5,6 +5,8 @@
 
 .sheet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.8rem;
   padding: 0.4rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom));
 }

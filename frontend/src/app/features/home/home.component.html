@@ -30,7 +30,7 @@
       </div>
     </div>
     <div class="quick">
-      <button type="button" class="icon-btn" (click)="toggleHide()" aria-label="Hide balances">
+      <button type="button" class="icon-btn" (click)="toggleHide()" [attr.aria-label]="hideBalances() ? 'Show balances' : 'Hide balances'" [attr.aria-pressed]="hideBalances()">
         <span class="material-symbols-outlined">{{ hideBalances() ? 'visibility_off' : 'visibility' }}</span>
       </button>
       <a routerLink="/friends" class="icon-btn" aria-label="Friends">
