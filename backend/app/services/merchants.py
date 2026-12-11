@@ -15,6 +15,9 @@ from app.services.ai_text import merchant_key
 from app.services.merchant_directory import DIRECTORY, DirectoryMerchant
 
 HISTORY_SCAN_LIMIT = 30
+# A merchant typed by at least this many different users is suggested to everyone. The
+# threshold keeps one person's private names (a tailor, a relative) from leaking to others.
+POPULAR_MIN_USERS = 5
 
 # Directory category -> words that identify the same idea in a user's own category names,
 # tried in order so the most specific wins (e.g. "Fuel" before falling back to "Transport").
@@ -97,6 +100,22 @@ def _history(db: Session, user_id: UUID, query: str) -> dict[str, tuple[str, int
         mem_display, uses = found.get(key, (display, 0))
         found[key] = (mem_display, max(uses, count))
     return found
+
+
+def _popular(db: Session, query: str) -> list[tuple[str, str, int]]:
+    """(merchant_key, display, distinct users) for merchants many users have saved."""
+    users = func.count(func.distinct(MerchantMemory.user_id))
+    return [
+        (key, display, n)
+        for key, display, n in db.execute(
+            select(MerchantMemory.merchant_key, func.max(MerchantMemory.merchant_display), users)
+            .where(MerchantMemory.merchant_key.like(f"%{query}%"))
+            .group_by(MerchantMemory.merchant_key)
+            .having(users >= POPULAR_MIN_USERS)
+            .order_by(users.desc())
+            .limit(HISTORY_SCAN_LIMIT)
+        ).all()
+    ]
 
 
 def _normalised_merchant():
@@ -235,6 +254,17 @@ def search_merchants(db: Session, user_id: UUID, q: str, limit: int = 8) -> list
                     name=entry.name, verified=True, source="directory", category_hint=entry.category
                 ),
             )
+        )
+
+    for key, display, users in _popular(db, query):
+        if key in seen or directory_entry(display):
+            continue
+        score = _match_score(query, [key])
+        if not score:
+            continue
+        seen.add(key)
+        ranked.append(
+            (score, 0, MerchantSuggestion(name=display, verified=False, source="popular", use_count=users))
         )
 
     ranked.sort(key=lambda item: (-item[0], -item[1], item[2].name.lower()))

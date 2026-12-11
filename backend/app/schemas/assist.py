@@ -25,6 +25,6 @@ class CategoryMatch(BaseModel):
 class MerchantSuggestion(BaseModel):
     name: str
     verified: bool
-    source: Literal["history", "directory"]
+    source: Literal["history", "directory", "popular"]
     category_hint: str | None = None
     use_count: int = 0

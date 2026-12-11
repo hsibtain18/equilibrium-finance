@@ -1,9 +1,15 @@
 """Merchant search: personal history first, verified directory after."""
 
+import json
+import uuid
 from datetime import date
 
-from app.services.merchant_directory import DIRECTORY
-from app.services.merchants import directory_entry
+from app.db.session import SessionLocal
+from app.models.merchant_memory import MerchantMemory
+from app.models.user import User
+from app.services.ai_text import merchant_key
+from app.services.merchant_directory import DIRECTORY, load_directory
+from app.services.merchants import POPULAR_MIN_USERS, directory_entry
 from tests.helpers import client, create_account, register_and_login
 
 
@@ -76,6 +82,50 @@ def test_history_matches_ignore_punctuation() -> None:
     results = _search(headers, "k electric")
     assert results[0]["name"] == "K-Electric"
     assert results[0]["source"] == "history"
+
+
+def test_extra_directory_file_adds_and_overrides(tmp_path) -> None:
+    extra = tmp_path / "extra.json"
+    extra.write_text(
+        json.dumps(
+            [
+                {"name": "Zameen Chai", "category": "Food", "aliases": ["zameen"]},
+                {"name": "Careem", "category": "Travel"},
+            ]
+        )
+    )
+    entries = {m.name: m for m in load_directory(str(extra))}
+    assert entries["Zameen Chai"].aliases == ("zameen",)
+    assert entries["Careem"].category == "Travel"
+    assert "Foodpanda" in entries
+
+
+def test_merchant_saved_by_many_users_becomes_popular() -> None:
+    tag = uuid.uuid4().hex[:8]
+    name = f"Chaiwala {tag}"
+    key = merchant_key(name)
+    db = SessionLocal()
+    try:
+        users = [User(email=f"pop-{tag}-{i}@example.com") for i in range(POPULAR_MIN_USERS)]
+        db.add_all(users)
+        db.flush()
+        # One short of the threshold: still private.
+        for u in users[:-1]:
+            db.add(MerchantMemory(user_id=u.id, merchant_key=key, merchant_display=name))
+        db.commit()
+        headers = register_and_login()["headers"]
+        assert all(r["name"] != name for r in _search(headers, f"chaiwala {tag}"))
+
+        db.add(MerchantMemory(user_id=users[-1].id, merchant_key=key, merchant_display=name))
+        db.commit()
+        hit = next(r for r in _search(headers, f"chaiwala {tag}") if r["name"] == name)
+        assert hit["source"] == "popular"
+        assert hit["verified"] is False
+    finally:
+        for u in db.query(User).filter(User.email.like(f"pop-{tag}-%")).all():
+            db.delete(u)
+        db.commit()
+        db.close()
 
 
 def test_search_requires_query() -> None:

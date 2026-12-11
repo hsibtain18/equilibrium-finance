@@ -50,6 +50,7 @@ export class MerchantSuggestionsComponent {
     const parts: string[] = [];
     if (item.category_hint) parts.push(item.category_hint);
     if (item.source === 'history') parts.push(item.use_count > 1 ? `Used ${item.use_count}×` : 'Used before');
+    if (item.source === 'popular') parts.push('Popular');
     return parts.join(' · ');
   }
 }

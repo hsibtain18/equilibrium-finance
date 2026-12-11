@@ -4,7 +4,7 @@
       <li role="option" [attr.aria-selected]="false">
         <button type="button" (mousedown)="$event.preventDefault()" (click)="pick(item)">
           <span class="ico" [class.mine]="item.source === 'history'">
-            <span class="material-symbols-outlined">{{ item.source === 'history' ? 'history' : 'storefront' }}</span>
+            <span class="material-symbols-outlined">{{ item.source === 'history' ? 'history' : item.source === 'popular' ? 'trending_up' : 'storefront' }}</span>
           </span>
           <span class="body">
             <span class="name">

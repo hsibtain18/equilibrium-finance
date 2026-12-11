@@ -310,7 +310,7 @@ export interface CategoryMatch {
 export interface MerchantSuggestion {
   name: string;
   verified: boolean;
-  source: 'history' | 'directory';
+  source: 'history' | 'directory' | 'popular';
   category_hint: string | null;
   use_count: number;
 }
