@@ -93,6 +93,9 @@ def update_settings(db: Session, user: User, payload: SettingsUpdate) -> Setting
     if payload.display_name is not None:
         row.display_name = payload.display_name.strip() or None
         user.full_name = row.display_name
+        from app.api.deps import forget_cached_user  # local import: deps sits above services
+
+        forget_cached_user(user.id)
     if payload.phone is not None:
         row.phone = payload.phone.strip() or None
     if payload.city is not None:
