@@ -39,14 +39,6 @@ interface NavItem {
   exact?: boolean;
 }
 
-addIcons({
-  gridOutline,
-  walletOutline,
-  addOutline,
-  pieChartOutline,
-  settingsOutline,
-});
-
 @Component({
   selector: 'app-shell',
   standalone: true,
