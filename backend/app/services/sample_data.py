@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -297,21 +297,99 @@ def _populate_pakistan(db: Session, user: User) -> None:
         status="name_only",
         is_sample=True,
     )
-    db.add_all([sara, ali, uncle])
+    hamza = Person(
+        owner_user_id=user.id,
+        display_name="Hamza Sheikh",
+        email="hamza.sample@example.com",
+        status="name_only",
+        is_sample=True,
+    )
+    ayesha = Person(
+        owner_user_id=user.id,
+        display_name="Ayesha Malik",
+        email="ayesha.sample@example.com",
+        phone="+923001112203",
+        status="name_only",
+        is_sample=True,
+    )
+    zainab = Person(owner_user_id=user.id, display_name="Zainab Noor", status="name_only", is_sample=True)
+    hassan = Person(
+        owner_user_id=user.id,
+        display_name="Hassan Iqbal",
+        phone="+923001112205",
+        status="name_only",
+        is_sample=True,
+    )
+    db.add_all([sara, ali, uncle, hamza, ayesha, zainab, hassan])
     db.flush()
 
-    db.add(
-        Iou(
-            owner_user_id=user.id,
-            person_id=sara.id,
-            direction="they_owe",
-            amount=Decimal("1500.00"),
-            remaining_amount=Decimal("1500.00"),
-            note="Dinner split — Kaybees",
-            status="open",
+    def shared_expense(
+        note: str, merchant: str, category: str, total: Decimal, days_ago: int, friends: list[Person]
+    ) -> dict[str, Iou]:
+        """A bill you paid and split equally. Each friend gets an IOU linked to it."""
+        when = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        txn = Transaction(
+            user_id=user.id,
+            account_id=accounts["HBL Current"].id,
+            category_id=categories[category].id,
+            txn_type="expense",
+            amount=total,
+            currency_code="PKR",
+            occurred_on=today - timedelta(days=days_ago),
+            note=note,
+            merchant=merchant,
+            tags="sample,split",
             is_sample=True,
         )
-    )
+        db.add(txn)
+        db.flush()
+        count = len(friends) + 1
+        share = (total / count).quantize(Decimal("0.01"))
+        mine = total - share * (count - 1)
+        db.add(
+            TransactionSplit(
+                transaction_id=txn.id, person_id=None, user_id=user.id, share_type="equal", shares=1, amount=mine
+            )
+        )
+        made: dict[str, Iou] = {}
+        for friend in friends:
+            db.add(
+                TransactionSplit(
+                    transaction_id=txn.id, person_id=friend.id, share_type="equal", shares=1, amount=share
+                )
+            )
+            iou = Iou(
+                owner_user_id=user.id,
+                person_id=friend.id,
+                transaction_id=txn.id,
+                direction="they_owe",
+                amount=share,
+                remaining_amount=share,
+                note=note,
+                status="open",
+                is_sample=True,
+                created_at=when,
+            )
+            db.add(iou)
+            made[friend.display_name] = iou
+        db.flush()
+        return made
+
+    # Four shared bills. Sara is in three, Ali in all four, Hamza and Hassan in one each.
+    dinner = shared_expense("Dinner at Kaybees", "Kaybees", "Food", Decimal("6000.00"), 3, [sara, ali, hamza])
+    groceries = shared_expense("Groceries", "Imtiaz", "Shopping", Decimal("4800.00"), 2, [sara, ali, ayesha])
+    shared_expense("Birthday cake", "Bread & Beyond", "Food", Decimal("2400.00"), 1, [sara, ali, ayesha, zainab])
+    shared_expense("Uber to airport", "Careem", "Transport", Decimal("1500.00"), 0, [ali, hassan])
+
+    # Sara paid back part of the dinner; Ayesha cleared her grocery share.
+    sara_dinner = dinner["Sara Khan"]
+    sara_dinner.remaining_amount = Decimal("500.00")
+    db.add(IouSettlement(iou_id=sara_dinner.id, amount=Decimal("1000.00"), note="JazzCash"))
+    ayesha_groceries = groceries["Ayesha Malik"]
+    db.add(IouSettlement(iou_id=ayesha_groceries.id, amount=ayesha_groceries.amount, note="Cash"))
+    ayesha_groceries.remaining_amount = Decimal("0.00")
+    ayesha_groceries.status = "settled"
+
     db.add(
         Iou(
             owner_user_id=user.id,

@@ -4,12 +4,19 @@
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
     <h1>Log expense</h1>
-    <span class="spacer"></span>
   </header>
+
+  @if (preview()) {
+    <app-sample-banner />
+  }
 
   <div class="type-pills">
     <button type="button" class="active">Expense</button>
-    <a routerLink="/expenses/ai">AI text</a>
+    @if (ai.reachable()) {
+      <a routerLink="/expenses/ai">AI text</a>
+    } @else {
+      <button type="button" disabled title="AI is off until the local model responds">AI text</button>
+    }
     <a routerLink="/transfers/new">Transfer</a>
   </div>
 
@@ -24,103 +31,279 @@
       <p class="hint">Tap to adjust · Split evenly or customize below</p>
     </article>
 
-    <label class="eq-card field-card">
-      <span class="eq-label">Merchant or recipient</span>
-      <div class="inline">
-        <span class="material-symbols-outlined">storefront</span>
-        <input formControlName="merchant" placeholder="Optional" />
+    <article class="eq-card field-card details">
+      <div class="field wide">
+        <label class="field">
+          <span class="eq-label">Merchant or recipient</span>
+          <span class="inline">
+            <span class="material-symbols-outlined">storefront</span>
+            <input
+              formControlName="merchant"
+              placeholder="Search or type a name"
+              autocomplete="off"
+              (focus)="merchantFocused.set(true)"
+              (blur)="merchantFocused.set(false)"
+            />
+          </span>
+        </label>
+        <app-merchant-suggestions
+          [query]="merchant()"
+          [active]="merchantFocused()"
+          (picked)="pickMerchant($event)"
+        />
       </div>
-    </label>
 
-    <div class="eq-card field-card">
-      <span class="eq-label">Category</span>
-      <select formControlName="category_id">
-        <option value="">Uncategorized</option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
+      <app-smart-match
+        class="wide"
+        [merchant]="merchant()"
+        [categoryId]="categoryId()"
+        (apply)="form.controls.category_id.setValue($event)"
+      />
+
+      <div class="field wide">
+        <span class="eq-label">Category</span>
+        <div class="chips" role="radiogroup" aria-label="Category">
+          <label class="chip" [class.on]="!categoryId()">
+            <input type="radio" formControlName="category_id" value="" />
+            Uncategorized
+          </label>
+          @for (category of categories(); track category.id) {
+            <label class="chip" [class.on]="categoryId() === category.id">
+              <input type="radio" formControlName="category_id" [value]="category.id" />
+              @if (category.icon) {
+                <span class="material-symbols-outlined">{{ category.icon }}</span>
+              }
+              {{ category.name }}
+            </label>
+          }
+          <a class="chip add" routerLink="/categories/new" aria-label="Add category">
+            <span class="material-symbols-outlined">add</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="field wide">
+        <span class="eq-label">Paid via account</span>
+        @if (accounts().length) {
+          <div class="chips" role="radiogroup" aria-label="Account">
+            @for (account of accounts(); track account.id) {
+              <label class="chip account" [class.on]="accountId() === account.id">
+                <input type="radio" formControlName="account_id" [value]="account.id" />
+                <span class="material-symbols-outlined">{{ accountIcon(account.account_type) }}</span>
+                {{ account.name }}
+              </label>
+            }
+          </div>
+        } @else {
+          <a class="empty-account" routerLink="/accounts/new">
+            <span class="material-symbols-outlined">add_card</span>
+            <span><strong>Add an account first</strong><small>Bank, cash, wallet or card — takes 10 seconds</small></span>
+            <span class="material-symbols-outlined">chevron_right</span>
+          </a>
         }
-      </select>
-    </div>
+      </div>
 
-    <div class="eq-card field-card">
-      <span class="eq-label">Paid via account</span>
-      <select formControlName="account_id">
-        @for (account of accounts(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
-        }
-      </select>
-    </div>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Date</span>
-      <input formControlName="occurred_on" type="date" />
-    </div>
-
-    <div class="eq-card field-card">
-      <span class="eq-label">Trip / group</span>
-      <select formControlName="group_id">
-        <option value="">None</option>
-        @for (g of groups(); track g.id) {
-          <option [value]="g.id">{{ g.name }}</option>
-        }
-      </select>
-    </div>
-
-    <label class="eq-card field-card">
-      <span class="eq-label">Notes & tags</span>
-      <input formControlName="note" placeholder="Note" />
-      <input formControlName="tags" placeholder="tags,comma,separated" />
-      <input formControlName="receipt_url" placeholder="Receipt URL (optional)" />
-      <label class="file-pick">
-        <span>{{ receiptFile()?.name || 'Attach receipt image/PDF' }}</span>
-        <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
+      <label class="field">
+        <span class="eq-label">Date</span>
+        <input formControlName="occurred_on" type="date" />
       </label>
-    </label>
+
+      <label class="field">
+        <span class="eq-label">Trip / group</span>
+        <select formControlName="group_id">
+          <option value="">None</option>
+          @for (g of groups(); track g.id) {
+            <option [value]="g.id">{{ g.name }}</option>
+          }
+        </select>
+      </label>
+
+      <div class="field wide">
+        <span class="eq-label">Notes & tags</span>
+        <input formControlName="note" placeholder="Note" aria-label="Note" />
+        <input formControlName="tags" placeholder="tags,comma,separated" aria-label="Tags" />
+        <input formControlName="receipt_url" placeholder="Receipt URL (optional)" aria-label="Receipt URL" />
+        <label class="file-pick">
+          <span class="material-symbols-outlined">attach_file</span>
+          <span>{{ receiptFile()?.name || 'Attach receipt image/PDF' }}</span>
+          <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
+        </label>
+      </div>
+    </article>
 
     <article class="eq-card split-card">
       <div class="split-head">
         <div>
           <h2>Split with friends</h2>
-          <p class="hint">{{ splitWith().length ? splitWith().length + 1 : 0 }} people included</p>
+          <p class="hint">
+            {{ participants() ? participants() + ' people included' : 'Just you, nothing to split' }}
+          </p>
         </div>
-      </div>
-      <div class="mode-pills">
-        @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
-          <button type="button" [class.active]="splitMode() === mode" (click)="setMode($any(mode))">
-            {{ mode }}
-          </button>
+        @if (participants()) {
+          <span class="each">
+            {{ isCustom() ? 'Custom split' : (eachShare() | currency: 'PKR' : 'symbol-narrow' : '1.0-2') + ' each' }}
+          </span>
         }
       </div>
-      @for (p of people(); track p.id) {
-        <div class="person-row">
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="splitWith().includes(p.id)"
-              (change)="toggleSplit(p.id, $any($event.target).checked)"
-            />
-            <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
-            {{ p.display_name }}
-          </label>
+
+      @if (participants()) {
+        <div class="mode-pills" role="radiogroup" aria-label="Split mode">
+          @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="splitMode() === mode"
+              [class.active]="splitMode() === mode"
+              (click)="setMode($any(mode))"
+            >
+              {{ mode }}
+            </button>
+          }
+        </div>
+
+        <div class="person-row you">
+          <span class="lead-gap" aria-hidden="true"></span>
+          <span class="who"><span class="avatar">Y</span><span class="name">You</span><em>Payer</em></span>
+          <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
+        </div>
+
+        @for (p of people(); track p.id) {
           @if (splitWith().includes(p.id)) {
-            <label class="payer">
-              <input
-                type="checkbox"
-                [checked]="coPayers().includes(p.id)"
-                (change)="togglePayer(p.id, $any($event.target).checked)"
-              />
-              Co-payer
-            </label>
+            <div class="person-row">
+              <button type="button" class="remove" (click)="removePerson(p.id)" [attr.aria-label]="'Remove ' + p.display_name">
+                <span class="material-symbols-outlined">close</span>
+              </button>
+              <span class="who"><span class="avatar">{{ p.display_name.slice(0, 1) }}</span><span class="name">{{ p.display_name }}</span></span>
+              <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }" />
+              <div class="payer">
+                <label class="payer-toggle">
+                  <input
+                    type="checkbox"
+                    [checked]="coPayers().includes(p.id)"
+                    (change)="togglePayer(p.id, $any($event.target).checked)"
+                  />
+                  Paid
+                </label>
+                @if (coPayers().includes(p.id)) {
+                  <label class="paid-input">
+                    <span>Rs</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      inputmode="decimal"
+                      [placeholder]="'' + (amounts()[p.id] ?? 0)"
+                      [attr.aria-label]="'Amount ' + p.display_name + ' paid'"
+                      [value]="paidText(p.id)"
+                      (input)="setPaid(p.id, $any($event.target).value)"
+                    />
+                  </label>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+
+      @if (pickerOpen()) {
+        <div class="picker">
+          <label class="picker-search">
+            <span class="material-symbols-outlined">search</span>
+            <input
+              type="search"
+              placeholder="Search friends"
+              autocomplete="off"
+              [value]="pickerQuery()"
+              (input)="pickerQuery.set($any($event.target).value)"
+            />
+          </label>
+          <div class="picker-list" role="group" aria-label="Friends">
+            @for (p of pickable(); track p.id) {
+              <label class="picker-item">
+                <input
+                  type="checkbox"
+                  [checked]="pending().includes(p.id)"
+                  (change)="togglePending(p.id, $any($event.target).checked)"
+                />
+                <span class="avatar">{{ p.display_name.slice(0, 1) }}</span>
+                <span class="name">{{ p.display_name }}</span>
+              </label>
+            } @empty {
+              <p class="hint">{{ pickerQuery() ? 'No friend matches that name.' : 'Everyone is already in the split.' }}</p>
+            }
+          </div>
+          <div class="picker-actions">
+            <button type="button" class="eq-cta-secondary" (click)="closePicker()">Cancel</button>
+            <button type="button" class="eq-cta-primary" [disabled]="!pending().length" (click)="addPending()">
+              Add {{ pending().length || '' }}
+            </button>
+          </div>
+        </div>
+      } @else if (peopleState() === 'loading') {
+        <p class="hint people-status" role="status">Loading your friends…</p>
+      } @else if (peopleState() === 'error') {
+        <p class="hint people-status" role="alert">
+          Couldn't load your friends.
+          <button type="button" class="retry" (click)="loadPeople()">Try again</button>
+        </p>
+      } @else if (!people().length) {
+        <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
+      } @else {
+        <button type="button" class="eq-cta-secondary add-btn" (click)="openPicker()">
+          <span class="material-symbols-outlined">person_add</span>
+          {{ participants() ? 'Add more people' : 'Split with friends' }}
+        </button>
+      }
+
+      @if (participants() && unsettled() !== 0) {
+        <div class="unsettled" role="status">
+          <p>
+            <strong>{{ unsettledText() }} {{ unsettled() > 0 ? 'unsettled' : 'over the total' }}</strong>
+            @if (unlockedKeys().length) {
+              <small>Spread it over the {{ unlockedKeys().length }} you haven't edited.</small>
+            } @else {
+              <small>Adjust an amount so the shares add up to the total.</small>
+            }
+          </p>
+          @if (unlockedKeys().length) {
+            <button type="button" class="settle" (click)="settleRest()">
+              Settle {{ unlockedKeys().length }} remaining
+            </button>
           }
         </div>
       }
     </article>
 
+    <ng-template #editor let-key="key" let-label="label">
+      <span class="share-cell">
+        <label class="share-edit" [class.edited]="locked().includes(key)">
+          @if (unit() === 'Rs') {
+            <span>Rs</span>
+          }
+          <input
+            type="number"
+            min="0"
+            [step]="unit() === '×' ? 1 : 0.01"
+            inputmode="decimal"
+            [attr.aria-label]="label"
+            [value]="inputText(key)"
+            (input)="editAmount(key, $any($event.target).value)"
+          />
+          @if (unit() !== 'Rs') {
+            <span>{{ unit() }}</span>
+          }
+        </label>
+        @if (unit() !== 'Rs') {
+          <small class="money">{{ amounts()[key] | currency: 'PKR' : 'symbol-narrow' : '1.0-2' }}</small>
+        }
+      </span>
+    </ng-template>
+
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary save" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview() || splitIncomplete()">
       {{ submitting() ? 'Saving…' : 'Save transaction' }}
     </button>
     <p class="sync-note">Instant sync with your Equilibrium ledger</p>

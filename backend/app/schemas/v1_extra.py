@@ -30,6 +30,8 @@ class SplitLine(BaseModel):
     percent: Decimal | None = Field(default=None, gt=0, le=100)
     shares: int = Field(default=1, ge=1)
     is_payer: bool = False
+    # Cash handed over by a co-payer. Omitted means they paid exactly their share.
+    paid_amount: Decimal | None = Field(default=None, gt=0)
 
 
 class ExpenseCreateV2(BaseModel):
@@ -126,6 +128,7 @@ class IouPublic(BaseModel):
     currency_code: str
     note: str | None
     status: str
+    transaction_id: UUID | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -278,6 +281,23 @@ class GroupBalancePublic(BaseModel):
     net_amount: Decimal
 
 
+class GroupPoolMember(BaseModel):
+    person_id: UUID | None = None
+    user_id: UUID | None = None
+    display_name: str
+    share: Decimal
+    paid: Decimal
+
+
+class GroupPool(BaseModel):
+    total_spent: Decimal
+    expense_count: int
+    average_per_member: Decimal
+    your_share: Decimal
+    you_paid: Decimal
+    members: list[GroupPoolMember]
+
+
 class GroupDetailPublic(BaseModel):
     id: UUID
     name: str
@@ -286,6 +306,7 @@ class GroupDetailPublic(BaseModel):
     members: list[GroupMemberPublic]
     expenses: list[TransactionPublic]
     balances: list[GroupBalancePublic]
+    pool: GroupPool | None = None
     created_at: datetime
 
 

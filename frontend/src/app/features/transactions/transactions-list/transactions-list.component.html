@@ -1,79 +1,195 @@
 <section class="page">
-  <header>
-    <a routerLink="/home" class="back" aria-label="Back">
+  <header class="topbar">
+    <a routerLink="/home" class="icon-btn back" aria-label="Back">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
     <h1>Transactions</h1>
-    <button type="button" class="linkish" (click)="exportCsv()">CSV</button>
+    <button
+      type="button"
+      class="icon-btn"
+      [class.on]="showFilters() || activeFilterCount() > 0"
+      (click)="showFilters.set(!showFilters())"
+      [attr.aria-expanded]="showFilters()"
+      aria-label="More filters"
+    >
+      <span class="material-symbols-outlined">tune</span>
+      @if (activeFilterCount() > 0) {
+        <span class="badge">{{ activeFilterCount() }}</span>
+      }
+    </button>
   </header>
 
-  <form class="filters" [formGroup]="filters" (ngSubmit)="search()">
-    <input formControlName="q" placeholder="Search note, merchant, tags" />
-    <select formControlName="txn_type">
-      <option value="">All types</option>
-      <option value="expense">Expense</option>
-      <option value="income">Income</option>
-      <option value="transfer">Transfer</option>
-    </select>
-    <select formControlName="account_id">
-      <option value="">All accounts</option>
-      @for (a of accounts(); track a.id) {
-        <option [value]="a.id">{{ a.name }}</option>
+  <form class="toolbar" [formGroup]="filters" (ngSubmit)="search()">
+    <label class="search">
+      <span class="material-symbols-outlined">search</span>
+      <input formControlName="q" placeholder="Search merchant, note or tag" aria-label="Search transactions" />
+      @if (filters.controls.q.value) {
+        <button type="button" class="clear" (click)="clearQuery()" aria-label="Clear search">
+          <span class="material-symbols-outlined">cancel</span>
+        </button>
       }
-    </select>
-    <select formControlName="category_id">
-      <option value="">All categories</option>
-      @for (c of categories(); track c.id) {
-        <option [value]="c.id">{{ c.name }}</option>
-      }
-    </select>
-    <input formControlName="tag" placeholder="Tag" />
-    <button class="cta" type="submit">Filter</button>
+    </label>
+    <button type="button" class="export" (click)="exportCsv()">
+      <span class="material-symbols-outlined">download</span>
+      <span>Export</span>
+    </button>
   </form>
 
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
+  @if (waiting().length) {
+    <article class="eq-card waiting" aria-label="Waiting to sync">
+      <div class="waiting-head">
+        <span class="material-symbols-outlined">cloud_off</span>
+        <strong>Waiting to sync ({{ waiting().length }})</strong>
+        <button type="button" class="sync" [disabled]="syncing()" (click)="syncNow()">
+          {{ syncing() ? 'Syncing…' : 'Sync now' }}
+        </button>
+      </div>
+      <ul>
+        @for (w of waiting(); track w.id) {
+          <li>
+            <span class="label">
+              {{ w.label }}
+              @if (w.people) {
+                <small>split with {{ w.people }}</small>
+              }
+              @if (w.failed) {
+                <small class="bad">{{ w.failed }}</small>
+              }
+            </span>
+            <span class="amt">{{ w.amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+          </li>
+        }
+      </ul>
+      <p class="hint">Saved on this phone. They are sent automatically once you're online.</p>
+    </article>
   }
 
-  <ul class="list">
-    @for (row of rows(); track row.id) {
-      <li>
-        <a class="row-main" [routerLink]="['/transactions', row.id]">
-          <strong>{{ row.merchant || row.note || row.txn_type }}</strong>
-          <span class="amt" [class.in]="row.txn_type === 'income'">
-            {{ row.txn_type === 'expense' || row.txn_type === 'transfer' ? '-' : '+' }}
-            {{ row.amount }} {{ row.currency_code }}
-          </span>
-        </a>
-        <div class="meta">
-          {{ row.occurred_on }} · {{ row.account_name }}
-          @if (row.category_name) {
-            · {{ row.category_name }}
-          }
-          @if (row.tags) {
-            · #{{ row.tags }}
-          }
-          @if (row.receipt_url) {
-            · receipt
-          }
-        </div>
-        <div class="actions">
-          <a [routerLink]="['/transactions', row.id]">Edit</a>
-          <button type="button" (click)="quickTag(row.id, row.tags)">Tags</button>
-          <button type="button" (click)="showEdits(row.id)">History</button>
-        </div>
-      </li>
-    } @empty {
-      <li class="empty">No transactions match.</li>
+  <div class="chips" role="tablist" aria-label="Transaction type">
+    @for (chip of typeChips; track chip.value) {
+      <button
+        type="button"
+        role="tab"
+        class="chip"
+        [class.active]="filters.controls.txn_type.value === chip.value"
+        [attr.aria-selected]="filters.controls.txn_type.value === chip.value"
+        (click)="setType(chip.value)"
+      >
+        {{ chip.label }}
+      </button>
     }
-  </ul>
+  </div>
+
+  @if (showFilters()) {
+    <form class="eq-card advanced" [formGroup]="filters" (ngSubmit)="search()">
+      <label>
+        <span class="eq-label">Account</span>
+        <select formControlName="account_id">
+          <option value="">All accounts</option>
+          @for (a of accounts(); track a.id) {
+            <option [value]="a.id">{{ a.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span class="eq-label">Category</span>
+        <select formControlName="category_id">
+          <option value="">All categories</option>
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        <span class="eq-label">Tag</span>
+        <input formControlName="tag" placeholder="e.g. murree" />
+      </label>
+      <div class="advanced-actions">
+        <button type="button" class="eq-cta-secondary" (click)="resetFilters()">Reset</button>
+        <button type="submit" class="eq-cta-primary">Apply</button>
+      </div>
+    </form>
+  }
+
+  <article class="eq-card summary">
+    <div>
+      <p class="eq-label"><span class="dot"></span> Filtered ledger</p>
+      <p class="count">
+        {{ loading() ? 'Loading…' : rows().length + (rows().length === 1 ? ' transaction found' : ' transactions found') }}
+      </p>
+    </div>
+    <div class="net">
+      <p class="muted">Net flow</p>
+      <p class="net-amt" [class.neg]="netFlow() < 0">
+        @if (loading()) { — } @else { {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | currency: currency() : 'symbol-narrow' : '1.0-0' }} }
+      </p>
+    </div>
+  </article>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="days">
+    @for (group of groups(); track group.key) {
+      <section class="day">
+        <div class="day-head">
+          <h2 class="eq-label">{{ group.label }}</h2>
+          <span class="muted">{{ group.rows.length }} {{ group.rows.length === 1 ? 'entry' : 'entries' }}</span>
+        </div>
+        <ul class="eq-card rows">
+          @for (row of group.rows; track row.id) {
+            <li>
+              <a class="row" [routerLink]="['/transactions', row.id]">
+                <span class="ico" [class.in]="row.txn_type === 'income'">
+                  <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
+                </span>
+                <span class="body">
+                  <span class="title">{{ row.merchant || row.note || row.category_name || (row.txn_type | titlecase) }}</span>
+                  <span class="meta">
+                    <span [class.in-text]="row.txn_type === 'income'">{{ row.category_name || (row.txn_type | titlecase) }}</span>
+                    · {{ row.account_name }}
+                    @if (row.tags) {
+                      · {{ hashtags(row.tags) }}
+                    }
+                  </span>
+                </span>
+                <span class="amt" [class.in]="row.txn_type === 'income'">
+                  {{ signed(row) > 0 ? '+' : '' }}{{ signed(row) | currency: row.currency_code : 'symbol-narrow' : '1.0-0' }}
+                </span>
+              </a>
+              <div class="row-actions">
+                <button type="button" (click)="quickTag(row.id, row.tags)" aria-label="Edit tags">
+                  <span class="material-symbols-outlined">sell</span>
+                </button>
+                <button type="button" (click)="showEdits(row.id)" aria-label="Edit history">
+                  <span class="material-symbols-outlined">history</span>
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (!loading()) {
+        <article class="eq-card empty">
+          <span class="material-symbols-outlined">search_off</span>
+          <p>No transactions match these filters.</p>
+        </article>
+      }
+    }
+  </div>
 
   @if (edits().length) {
-    <div class="history">
-      <h2>Edit history</h2>
+    <aside class="eq-card history">
+      <div class="day-head">
+        <h2 class="eq-label">Edit history</h2>
+        <button type="button" class="icon-btn" (click)="edits.set([])" aria-label="Close history">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
       @for (e of edits(); track e.id) {
-        <p>{{ e.at }} — {{ e.summary }}</p>
+        <p><span class="muted">{{ e.at }}</span> — {{ e.summary }}</p>
       }
-    </div>
+    </aside>
   }
 </section>

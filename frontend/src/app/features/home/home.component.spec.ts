@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -19,12 +19,14 @@ describe('HomeComponent', () => {
           provide: AuthService,
           useValue: {
             loadMe: () => of({ id: 'u1', email: 'demo@example.com', full_name: 'Demo User' }),
+            getUserId: () => 'u1',
             logout: () => undefined,
           },
         },
         {
           provide: LedgerService,
           useValue: {
+            changed: new Subject<void>(),
             getHomeSummary: () =>
               of({
                 spendable_today: '1500',
@@ -79,6 +81,15 @@ describe('HomeComponent', () => {
               }),
             listBudgets: () => of([]),
             listSavings: () => of([]),
+            getAiNudges: () => of([]),
+            getAiStatus: () =>
+              of({
+                enabled: true,
+                llm_reachable: false,
+                model: 'qwen2.5:1.5b',
+                base_url: 'http://127.0.0.1:11434',
+                fallback_heuristic: true,
+              }),
             runDueRecurring: () => of({ created: 0, rules_processed: 0 }),
           },
         },

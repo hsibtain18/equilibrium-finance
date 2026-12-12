@@ -1,6 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import {
   InvitePublic,
@@ -12,6 +13,8 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-settings',
@@ -25,6 +28,7 @@ export class SettingsComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly confirm = inject(ConfirmService);
   readonly theme = inject(ThemeService);
 
   readonly settings = signal<SettingsPublic | null>(null);
@@ -34,6 +38,21 @@ export class SettingsComponent implements OnInit {
   readonly localDrafts = signal<{ id: string; created_at: string; status: string }[]>([]);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly editing = signal(false);
+
+  readonly unreadCount = computed(() => this.notifications().filter((n) => !n.is_read).length);
+
+  initials(): string {
+    const s = this.settings();
+    const source = (s?.display_name || s?.email || '?').trim();
+    return (
+      source
+        .split(/[\s@.]+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
+  }
 
   readonly profileForm = this.fb.nonNullable.group({
     display_name: [''],
@@ -79,9 +98,10 @@ export class SettingsComponent implements OnInit {
         next: (s) => {
           this.settings.set(s);
           this.message.set('Profile saved');
+          this.editing.set(false);
           this.auth.loadMe().subscribe();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not save settings'),
+        error: (err) => this.error.set(apiErrorMessage(err, 'Could not save settings')),
       });
   }
 
@@ -100,15 +120,27 @@ export class SettingsComponent implements OnInit {
       });
   }
 
-  queueDraft(): void {
+  async queueDraft(): Promise<void> {
+    const accounts = await firstValueFrom(this.ledger.listAccounts()).catch(() => []);
+    if (!accounts.length) {
+      this.error.set('Add an account first');
+      return;
+    }
+    const amount = await this.confirm.askText({
+      header: 'Queue draft expense',
+      message: `Saved to ${accounts[0].name} when you are back online.`,
+      value: '500',
+      type: 'number',
+      confirmText: 'Queue',
+    });
+    if (!amount || Number(amount) <= 0) return;
     const payload = {
-      account_id: prompt('Account UUID for draft expense'),
-      amount: prompt('Amount', '500'),
+      account_id: accounts[0].id,
+      amount,
       occurred_on: new Date().toISOString().slice(0, 10),
       note: 'Offline draft',
       merchant: 'Offline',
     };
-    if (!payload.account_id || !payload.amount) return;
     this.offline.enqueueExpenseDraft(payload).subscribe({
       next: () => {
         this.message.set('Draft saved to local device queue');
@@ -134,8 +166,14 @@ export class SettingsComponent implements OnInit {
     this.ledger.markNotificationRead(id).subscribe({ next: () => this.reload() });
   }
 
-  resetFirstLogin(): void {
-    if (!confirm('Clear your ledger and restart the first-login tutorial?')) return;
+  async resetFirstLogin(): Promise<void> {
+    const ok = await this.confirm.ask({
+      header: 'Reset to first login?',
+      message: 'This clears your ledger and restarts the tutorial.',
+      confirmText: 'Reset',
+      destructive: true,
+    });
+    if (!ok) return;
     this.ledger.resetFirstLogin().subscribe({
       next: () => {
         this.message.set('Reset to first login — open Home for the tutorial');

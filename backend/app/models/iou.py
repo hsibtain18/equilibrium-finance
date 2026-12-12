@@ -21,6 +21,10 @@ class Iou(Base):
     person_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("people.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    # The shared expense this IOU came from (None for IOUs recorded by hand).
+    transaction_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     direction: Mapped[str] = mapped_column(String(20), nullable=False)  # they_owe | i_owe
     amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     remaining_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)

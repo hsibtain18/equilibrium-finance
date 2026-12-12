@@ -1,0 +1,105 @@
+<form class="sheet" [formGroup]="form" (ngSubmit)="submit()">
+  <header>
+    <h2>Quick add</h2>
+    <button type="button" class="icon-btn" aria-label="Close" (click)="closed.emit()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </header>
+
+  @if (preview()) {
+    <p class="preview" role="status">
+      <span class="material-symbols-outlined">visibility</span>
+      Sample data is view-only. Clear it from Home to start logging.
+    </p>
+  }
+
+  <label class="amount">
+    <span class="rs">Rs</span>
+    <input
+      #amountInput
+      formControlName="amount"
+      type="number"
+      inputmode="decimal"
+      min="0.01"
+      step="0.01"
+      placeholder="0"
+      aria-label="Amount"
+    />
+  </label>
+
+  <div>
+    <label class="merchant">
+      <span class="material-symbols-outlined">storefront</span>
+      <input
+        formControlName="merchant"
+        placeholder="Where? (optional)"
+        aria-label="Merchant"
+        autocomplete="off"
+        (focus)="merchantFocused.set(true)"
+        (blur)="merchantFocused.set(false)"
+      />
+    </label>
+    <app-merchant-suggestions
+      [query]="merchant()"
+      [active]="merchantFocused()"
+      (picked)="pickMerchant($event)"
+    />
+  </div>
+
+  <app-smart-match
+    [merchant]="merchant()"
+    [categoryId]="categoryId()"
+    [autoApply]="!categoryChosen()"
+    (apply)="form.controls.category_id.setValue($event)"
+  />
+
+  <p class="label">Category</p>
+  <div class="chips" role="radiogroup" aria-label="Category" (change)="categoryChosen.set(true)">
+    <label class="chip" [class.on]="!categoryId()">
+      <input type="radio" formControlName="category_id" value="" />
+      None
+    </label>
+    @for (c of categories(); track c.id) {
+      <label class="chip" [class.on]="categoryId() === c.id">
+        <input type="radio" formControlName="category_id" [value]="c.id" />
+        @if (c.icon) {
+          <span class="material-symbols-outlined">{{ c.icon }}</span>
+        }
+        {{ c.name }}
+      </label>
+    }
+  </div>
+
+  <p class="label">Paid from</p>
+  @if (accounts().length) {
+    <div class="chips" role="radiogroup" aria-label="Account">
+      @for (a of accounts(); track a.id) {
+        <label class="chip" [class.on]="accountId() === a.id">
+          <input type="radio" formControlName="account_id" [value]="a.id" />
+          <span class="material-symbols-outlined">{{ accountIcon(a.account_type) }}</span>
+          {{ a.name }}
+        </label>
+      }
+    </div>
+  } @else if (!loading()) {
+    <a class="empty" routerLink="/accounts/new" (click)="closed.emit()">
+      <span class="material-symbols-outlined">add_card</span>
+      Add an account first
+    </a>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <div class="actions">
+    <button type="button" class="eq-cta-secondary" (click)="moreOptions()">More options</button>
+    <button
+      type="submit"
+      class="eq-cta-primary"
+      [disabled]="submitting() || preview() || loading() || !accounts().length"
+    >
+      {{ submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </div>
+</form>

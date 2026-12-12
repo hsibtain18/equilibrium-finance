@@ -5,6 +5,16 @@
   margin: 0 auto;
   padding: 0 var(--eq-margin) 2rem;
   overflow: hidden;
+
+  @media (min-width: 768px) {
+    min-height: 0;
+    max-width: 460px;
+    margin: max(2rem, 8vh) auto;
+    padding: 0 2rem 2rem;
+    border-radius: 28px;
+    background: var(--eq-surface-container-low);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
 }
 
 .auth-top {
@@ -172,7 +182,7 @@
   border: 0;
   border-radius: var(--eq-radius-lg);
   background: var(--eq-primary-container);
-  color: var(--eq-on-primary);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -1,60 +1,86 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, firstValueFrom, of } from 'rxjs';
 
+import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
 import {
   AccountPublic,
-  AiStatus,
+  AiDraft,
+  AiDraftKind,
+  AskResponse,
   CategoryPublic,
-  ExpenseDraft,
+  PersonRef,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
+
+export interface EditableDraft {
+  kind: AiDraftKind;
+  amount: number;
+  occurred_on: string;
+  merchant: string;
+  note: string;
+  account_id: string;
+  to_account_id: string;
+  category_id: string;
+  split_with: PersonRef[];
+  person_name: string;
+  person_id: string | null;
+  iou_direction: 'they_owe' | 'i_owe';
+  memory_applied: boolean;
+  confidence: number;
+  warnings: string[];
+  saved: boolean;
+  error: string | null;
+}
+
+const ASK_EXAMPLES = [
+  'How much did I spend on food this month?',
+  'Who owes me?',
+  'Top categories last month',
+  'pichle hafte kitna kharcha hua?',
+];
 
 @Component({
   selector: 'app-ai-expense',
   standalone: true,
-  imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './ai-expense.component.html',
   styleUrl: './ai-expense.component.scss',
 })
 export class AiExpenseComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  readonly ai = inject(AiAvailabilityService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
-  readonly aiStatus = signal<AiStatus | null>(null);
-  readonly draftMeta = signal<{ source: string; model: string | null; confidence: number; warnings: string[] } | null>(
-    null,
-  );
+  readonly tab = signal<'log' | 'ask'>('log');
+  readonly step = signal<'compose' | 'confirm'>('compose');
+  readonly drafts = signal<EditableDraft[]>([]);
+  readonly parseMeta = signal<{ source: string; model: string | null } | null>(null);
   readonly parsing = signal(false);
   readonly submitting = signal(false);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
-  readonly step = signal<'compose' | 'confirm'>('compose');
 
-  readonly compose = this.fb.nonNullable.group({
-    text: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
-  });
+  readonly askExamples = ASK_EXAMPLES;
+  readonly asking = signal(false);
+  readonly askResult = signal<AskResponse | null>(null);
+  readonly askError = signal<string | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
-    account_id: ['', Validators.required],
-    category_id: [''],
-    txn_type: ['expense' as 'expense' | 'income', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
-    occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
-    merchant: [''],
-    note: [''],
-  });
+  text = '';
+  question = '';
+
+  readonly pendingCount = computed(() => this.drafts().filter((d) => !d.saved).length);
 
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
+        this.preview.set(ob.sample_data_active);
         this.loadFormData();
       },
       error: () => {
@@ -65,74 +91,80 @@ export class AiExpenseComponent implements OnInit {
   }
 
   private loadFormData(): void {
-    this.ledger.getAiStatus().subscribe({
-      next: (status) => this.aiStatus.set(status),
-      error: () => this.aiStatus.set(null),
-    });
-    this.ledger.listAccounts().subscribe({
-      next: (accounts) => {
-        this.accounts.set(accounts);
-        if (accounts.length && !this.form.controls.account_id.value) {
-          this.form.controls.account_id.setValue(accounts[0].id);
-        }
-      },
-    });
-    this.ledger.listCategories().subscribe({
-      next: (categories) => this.categories.set(categories),
-    });
+    this.ledger.listAccounts().subscribe({ next: (accounts) => this.accounts.set(accounts) });
+    this.ledger.listCategories().subscribe({ next: (categories) => this.categories.set(categories) });
   }
 
   statusLabel(): string {
-    const status = this.aiStatus();
+    const status = this.ai.status();
     if (!status) return 'Checking local AI…';
     if (status.llm_reachable) return `Local LLM ready · ${status.model}`;
-    if (status.fallback_heuristic) return 'Offline heuristic ready (Ollama offline)';
-    if (!status.enabled) return 'AI disabled in API config';
-    return 'Local LLM unreachable';
+    return "The local model isn't responding, so AI is off.";
+  }
+
+  categoriesFor(kind: AiDraftKind): CategoryPublic[] {
+    const wanted = kind === 'income' ? 'income' : 'expense';
+    return this.categories().filter((c) => c.kind === wanted);
+  }
+
+  myShare(draft: EditableDraft): number {
+    return draft.amount / (draft.split_with.length + 1);
   }
 
   parse(): void {
-    if (this.compose.invalid || this.parsing()) {
-      this.compose.markAllAsTouched();
-      return;
-    }
+    const text = this.text.trim();
+    if (!this.ai.reachable() || text.length < 3 || this.parsing()) return;
     this.parsing.set(true);
     this.error.set(null);
-    const text = this.compose.controls.text.value.trim();
     this.ledger.parseExpenseText(text).subscribe({
       next: (res) => {
         this.parsing.set(false);
-        this.applyDraft(res.draft);
-        this.draftMeta.set({
-          source: res.source,
-          model: res.model,
-          confidence: res.draft.confidence,
-          warnings: res.draft.warnings ?? [],
-        });
+        this.drafts.set(res.drafts.map((d) => this.toEditable(d)));
+        this.parseMeta.set({ source: res.source, model: res.model });
         this.step.set('confirm');
       },
       error: (err) => {
         this.parsing.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not parse that text.');
+        this.error.set(apiErrorMessage(err, 'Could not parse that text.'));
       },
     });
   }
 
-  private applyDraft(draft: ExpenseDraft): void {
-    const amount = draft.amount == null ? 0 : Number(draft.amount);
-    const accountId =
-      draft.account_id ||
-      this.accounts()[0]?.id ||
-      this.form.controls.account_id.value;
-    this.form.patchValue({
-      account_id: accountId || '',
-      category_id: draft.category_id || '',
-      txn_type: draft.txn_type === 'income' ? 'income' : 'expense',
+  private toEditable(d: AiDraft): EditableDraft {
+    const amount = d.amount == null ? 0 : Number(d.amount);
+    const fallbackAccount = this.accounts().length === 1 ? this.accounts()[0].id : '';
+    return {
+      kind: d.kind,
       amount: Number.isFinite(amount) ? amount : 0,
-      occurred_on: draft.occurred_on || new Date().toISOString().slice(0, 10),
-      merchant: draft.merchant || '',
-      note: draft.note || '',
-    });
+      occurred_on: d.occurred_on || new Date().toISOString().slice(0, 10),
+      merchant: d.merchant ?? '',
+      note: d.note ?? '',
+      account_id: d.account_id ?? fallbackAccount,
+      to_account_id: d.to_account_id ?? '',
+      category_id: d.category_id ?? '',
+      split_with: [...(d.split_with ?? [])],
+      person_name: d.person?.name ?? '',
+      person_id: d.person?.person_id ?? null,
+      iou_direction: d.iou_direction ?? 'they_owe',
+      memory_applied: d.memory_applied,
+      confidence: d.confidence,
+      warnings: d.warnings ?? [],
+      saved: false,
+      error: null,
+    };
+  }
+
+  removeDraft(index: number): void {
+    this.drafts.update((list) => list.filter((_, i) => i !== index));
+    if (!this.drafts().length) this.backToCompose();
+  }
+
+  removeSplitPerson(draft: EditableDraft, index: number): void {
+    draft.split_with = draft.split_with.filter((_, i) => i !== index);
+  }
+
+  onPersonNameChange(draft: EditableDraft): void {
+    draft.person_id = null;
   }
 
   backToCompose(): void {
@@ -140,37 +172,155 @@ export class AiExpenseComponent implements OnInit {
     this.error.set(null);
   }
 
-  confirm(): void {
-    if (this.form.invalid || this.submitting()) {
-      this.form.markAllAsTouched();
-      return;
+  validationError(d: EditableDraft): string | null {
+    if (!(d.amount > 0)) return 'Amount must be more than 0.';
+    if (!d.occurred_on) return 'Pick a date.';
+    if (d.kind === 'transfer') {
+      if (!d.account_id || !d.to_account_id) return 'Pick both accounts.';
+      if (d.account_id === d.to_account_id) return 'From and to accounts must differ.';
+      return null;
     }
+    if (d.kind === 'iou') {
+      return d.person_name.trim() ? null : 'Who is it with?';
+    }
+    return d.account_id ? null : 'Pick an account.';
+  }
+
+  canConfirm(): boolean {
+    const pending = this.drafts().filter((d) => !d.saved);
+    return pending.length > 0 && pending.every((d) => this.validationError(d) === null);
+  }
+
+  async confirmAll(): Promise<void> {
+    if (this.preview()) return;
+    if (this.submitting() || !this.canConfirm()) return;
     this.submitting.set(true);
     this.error.set(null);
-    const value = this.form.getRawValue();
-    this.ledger
-      .createTransaction({
-        txn_type: value.txn_type,
-        account_id: value.account_id,
-        category_id: value.category_id || null,
-        amount: Number(value.amount),
-        occurred_on: value.occurred_on,
-        merchant: value.merchant || null,
-        note: value.note || null,
-      })
-      .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          void this.router.navigateByUrl('/home');
-        },
-        error: (err) => {
-          this.submitting.set(false);
-          if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+    const people = new Map<string, string>();
+    try {
+      for (const draft of this.drafts()) {
+        if (draft.saved) continue;
+        draft.error = null;
+        try {
+          await this.saveDraft(draft, people);
+          draft.saved = true;
+        } catch (err: unknown) {
+          const e = err as { status?: number; error?: { detail?: unknown } };
+          if (isSampleLock(e)) {
+            this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not save transaction.');
-        },
-      });
+          draft.error = apiErrorMessage(e, 'Could not save this item.');
+          this.error.set('Some items were not saved. Fix them and confirm again.');
+          return;
+        }
+      }
+      void this.router.navigateByUrl('/home');
+    } finally {
+      this.submitting.set(false);
+      this.drafts.update((list) => [...list]);
+    }
+  }
+
+  private async personId(ref: { person_id: string | null; name: string }, cache: Map<string, string>): Promise<string> {
+    if (ref.person_id) return ref.person_id;
+    const key = ref.name.trim().toLowerCase();
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const created = await firstValueFrom(this.ledger.createPerson({ display_name: ref.name.trim() }));
+    cache.set(key, created.id);
+    return created.id;
+  }
+
+  private async saveDraft(d: EditableDraft, people: Map<string, string>): Promise<void> {
+    const merchant = d.merchant.trim() || null;
+    const note = d.note.trim() || null;
+
+    if (d.kind === 'transfer') {
+      await firstValueFrom(
+        this.ledger.createTransfer({
+          from_account_id: d.account_id,
+          to_account_id: d.to_account_id,
+          amount: d.amount,
+          occurred_on: d.occurred_on,
+          note,
+        }),
+      );
+      return;
+    }
+
+    if (d.kind === 'iou') {
+      const id = await this.personId({ person_id: d.person_id, name: d.person_name }, people);
+      d.person_id = id;
+      await firstValueFrom(
+        this.ledger.createIou({ person_id: id, direction: d.iou_direction, amount: d.amount, note: note ?? merchant }),
+      );
+      return;
+    }
+
+    if (d.kind === 'expense' && d.split_with.length) {
+      const ids: string[] = [];
+      for (const ref of d.split_with) {
+        const id = await this.personId(ref, people);
+        ref.person_id = id;
+        ids.push(id);
+      }
+      await firstValueFrom(
+        this.ledger.createRichExpense({
+          account_id: d.account_id,
+          category_id: d.category_id || null,
+          amount: d.amount,
+          occurred_on: d.occurred_on,
+          merchant,
+          note,
+          split_mode: 'equal',
+          payer_person_ids: [],
+          splits: [{ person_id: null, is_payer: false }, ...ids.map((id) => ({ person_id: id, is_payer: false }))],
+        }),
+      );
+    } else {
+      await firstValueFrom(
+        this.ledger.createTransaction({
+          txn_type: d.kind === 'income' ? 'income' : 'expense',
+          account_id: d.account_id,
+          category_id: d.category_id || null,
+          amount: d.amount,
+          occurred_on: d.occurred_on,
+          merchant,
+          note,
+        }),
+      );
+    }
+
+    if (merchant && (d.category_id || d.account_id)) {
+      await firstValueFrom(
+        this.ledger
+          .learnMerchant({ merchant, category_id: d.category_id || null, account_id: d.account_id || null })
+          .pipe(catchError(() => of(null))),
+      );
+    }
+  }
+
+  ask(question?: string): void {
+    const q = (question ?? this.question).trim();
+    if (!this.ai.reachable() || q.length < 3 || this.asking()) return;
+    this.question = q;
+    this.asking.set(true);
+    this.askError.set(null);
+    this.ledger.askLedger(q).subscribe({
+      next: (res) => {
+        this.asking.set(false);
+        this.askResult.set(res);
+      },
+      error: (err) => {
+        this.asking.set(false);
+        this.askResult.set(null);
+        this.askError.set(apiErrorMessage(err, 'Could not answer that.'));
+      },
+    });
+  }
+
+  toNumber(value: string | number | null): number {
+    return value == null ? 0 : Number(value);
   }
 }

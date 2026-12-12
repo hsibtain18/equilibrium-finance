@@ -1,29 +1,69 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { apiErrorMessage } from '../../core/api/api-status.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+
+const CATEGORY_ICONS: [RegExp, string][] = [
+  [/food|dining|restaurant|cafe/i, 'restaurant'],
+  [/grocer/i, 'shopping_basket'],
+  [/transport|commute|fuel|ride/i, 'directions_car'],
+  [/util|electric|bill|internet/i, 'bolt'],
+  [/rent|home/i, 'home'],
+  [/health|medic/i, 'medical_services'],
+  [/shop|cloth/i, 'shopping_bag'],
+  [/entertain|tech|subscri/i, 'devices'],
+  [/travel|trip/i, 'luggage'],
+];
 
 @Component({
   selector: 'app-budgets',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
 })
 export class BudgetsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly Math = Math;
   readonly budgets = signal<BudgetPublic[]>([]);
   readonly savings = signal<SavingsPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(true);
+  readonly showBudgetForm = signal(false);
+  readonly showGoalForm = signal(false);
+  readonly preview = signal(false);
 
   private readonly now = new Date();
+  readonly monthLabel = this.now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  private readonly daysInMonth = new Date(this.now.getFullYear(), this.now.getMonth() + 1, 0).getDate();
+  readonly daysLeft = this.daysInMonth - this.now.getDate() + 1;
+
+  readonly totals = computed(() => {
+    const list = this.budgets();
+    const limit = list.reduce((s, b) => s + Number(b.limit_amount), 0);
+    const spent = list.reduce((s, b) => s + Number(b.spent_amount), 0);
+    const left = limit - spent;
+    const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+    const elapsed = Math.max(1, this.now.getDate());
+    return {
+      limit,
+      spent,
+      left,
+      pct,
+      dailyAllowed: Math.max(0, left) / Math.max(1, this.daysLeft),
+      avgBurn: spent / elapsed,
+    };
+  });
 
   readonly budgetForm = this.fb.nonNullable.group({
     category_id: ['', Validators.required],
@@ -39,6 +79,9 @@ export class BudgetsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.ledger.listCategories('expense').subscribe((c) => {
       this.categories.set(c);
       if (c.length) this.budgetForm.patchValue({ category_id: c[0].id });
@@ -47,37 +90,72 @@ export class BudgetsComponent implements OnInit {
   }
 
   reload(): void {
-    this.ledger.listBudgets().subscribe((b) => this.budgets.set(b));
+    this.ledger.listBudgets().subscribe({
+      next: (b) => {
+        this.budgets.set(b);
+        this.loading.set(false);
+      },
+      error: () => this.loading.set(false),
+    });
     this.ledger.listSavings().subscribe((s) => this.savings.set(s));
   }
 
   saveBudget(): void {
-    if (this.budgetForm.invalid) return;
+    if (this.budgetForm.invalid || this.preview()) return;
     const v = this.budgetForm.getRawValue();
     this.ledger.createBudget(v).subscribe({
-      next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Budget failed'),
+      next: () => {
+        this.showBudgetForm.set(false);
+        this.reload();
+      },
+      error: (err) => this.fail(err, 'Budget failed'),
     });
   }
 
   saveSavings(): void {
-    if (this.savingsForm.invalid) return;
+    if (this.savingsForm.invalid || this.preview()) return;
     const v = this.savingsForm.getRawValue();
     this.ledger.createSavings(v).subscribe({
       next: () => {
         this.savingsForm.reset({ name: '', target_amount: 100000, current_amount: 0 });
+        this.showGoalForm.set(false);
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Savings failed'),
+      error: (err) => this.fail(err, 'Savings failed'),
     });
   }
 
-  contribute(id: string): void {
-    const amount = prompt('Contribute amount (PKR)');
-    if (!amount) return;
+  async contribute(id: string): Promise<void> {
+    if (this.preview()) return;
+    const amount = await this.confirm.askText({
+      header: 'Add to savings',
+      placeholder: 'Amount in Rs',
+      type: 'number',
+      confirmText: 'Add',
+    });
+    if (!amount || Number(amount) <= 0) return;
     this.ledger.contributeSavings(id, amount).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Contribute failed'),
+      error: (err) => this.fail(err, 'Contribute failed'),
     });
+  }
+
+  private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
+    if (isSampleLock(err)) this.preview.set(true);
+    this.error.set(apiErrorMessage(err, fallback));
+  }
+
+  status(b: BudgetPublic): 'ok' | 'near' | 'over' {
+    if (b.progress_pct > 100) return 'over';
+    if (b.progress_pct >= 80) return 'near';
+    return 'ok';
+  }
+
+  remaining(b: BudgetPublic): number {
+    return Number(b.limit_amount) - Number(b.spent_amount);
+  }
+
+  iconFor(name: string | null): string {
+    return CATEGORY_ICONS.find(([re]) => re.test(name ?? ''))?.[1] ?? 'category';
   }
 }

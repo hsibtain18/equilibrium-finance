@@ -1,0 +1,140 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { HistoryEvent, PersonHistory } from '../../../core/api/ledger.models';
+import { LedgerService } from '../../../core/api/ledger.service';
+import { ConfirmService } from '../../../shared/confirm/confirm.service';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+
+type Filter = 'all' | 'bills' | 'payments';
+
+@Component({
+  selector: 'app-friend-detail',
+  standalone: true,
+  imports: [CurrencyPipe, DatePipe, RouterLink, SampleBannerComponent],
+  templateUrl: './friend-detail.component.html',
+  styleUrl: './friend-detail.component.scss',
+})
+export class FriendDetailComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
+  private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
+
+  readonly history = signal<PersonHistory | null>(null);
+  readonly state = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly error = signal<string | null>(null);
+  readonly message = signal<string | null>(null);
+  readonly busy = signal(false);
+  readonly preview = signal(false);
+  readonly filter = signal<Filter>('all');
+
+  readonly theyOwe = computed(() => Number(this.history()?.they_owe ?? 0));
+  readonly iOwe = computed(() => Number(this.history()?.i_owe ?? 0));
+  readonly net = computed(() => Number(this.history()?.net ?? 0));
+  readonly theyRecorded = computed(() => Number(this.history()?.they_recorded ?? 0));
+
+  readonly events = computed(() => {
+    const all = this.history()?.events ?? [];
+    switch (this.filter()) {
+      case 'bills':
+        return all.filter((e) => e.kind !== 'settlement');
+      case 'payments':
+        return all.filter((e) => e.kind === 'settlement');
+      default:
+        return all;
+    }
+  });
+
+  private id = '';
+
+  ngOnInit(): void {
+    this.id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.ledger.getOnboardingStatus().subscribe({ next: (ob) => this.preview.set(ob.sample_data_active) });
+    this.load();
+  }
+
+  load(): void {
+    if (!this.id) {
+      this.state.set('error');
+      this.error.set('Friend not found');
+      return;
+    }
+    this.state.set('loading');
+    this.ledger.getPersonHistory(this.id).subscribe({
+      next: (h) => {
+        this.history.set(h);
+        this.state.set('ready');
+      },
+      error: (err) => {
+        this.state.set('error');
+        this.error.set(apiErrorMessage(err, 'Could not load this friend.'));
+      },
+    });
+  }
+
+  async settle(direction: 'they_owe' | 'i_owe'): Promise<void> {
+    if (this.preview() || this.busy()) return;
+    const open = direction === 'they_owe' ? this.theyOwe() : this.iOwe();
+    if (open <= 0) return;
+    const name = this.history()?.person.display_name ?? 'them';
+    const raw = await this.confirm.askText({
+      header: direction === 'they_owe' ? `Got money from ${name}?` : `Pay ${name}`,
+      message: `Open: Rs ${open.toLocaleString('en-PK')}. The oldest bills are cleared first.`,
+      value: String(open),
+      type: 'number',
+      confirmText: direction === 'they_owe' ? 'Record payment' : 'Pay',
+    });
+    const amount = Number(raw);
+    if (!raw || !Number.isFinite(amount) || amount <= 0) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.ledger.settleWithPerson(this.id, amount, direction).subscribe({
+      next: (h) => {
+        this.busy.set(false);
+        this.history.set(h);
+        this.message.set(`Recorded Rs ${amount.toLocaleString('en-PK')} with ${name}.`);
+      },
+      error: (err) => {
+        this.busy.set(false);
+        if (isSampleLock(err)) this.preview.set(true);
+        this.error.set(apiErrorMessage(err, 'Could not record that payment.'));
+      },
+    });
+  }
+
+  icon(e: HistoryEvent): string {
+    switch (e.kind) {
+      case 'settlement':
+        return 'payments';
+      case 'shared_by_them':
+        return 'call_received';
+      case 'split':
+        return 'call_split';
+      default:
+        return 'handshake';
+    }
+  }
+
+  /** Positive when the friend owes you, negative when you owe them, 0 for informational rows. */
+  sign(e: HistoryEvent): 1 | -1 {
+    const theyOwe = e.direction === 'they_owe';
+    return e.kind === 'settlement' ? (theyOwe ? 1 : -1) : theyOwe ? 1 : -1;
+  }
+
+  initials(name: string): string {
+    return (
+      name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
+  }
+
+  num(value: string | number | null | undefined): number {
+    return Number(value ?? 0);
+  }
+}

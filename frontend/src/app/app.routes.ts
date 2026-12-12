@@ -101,6 +101,18 @@ export const routes: Routes = [
           import('./features/friends/friends.component').then((m) => m.FriendsComponent),
       },
       {
+        path: 'friends/add',
+        loadComponent: () =>
+          import('./features/friends/add-friend/add-friend.component').then((m) => m.AddFriendComponent),
+      },
+      {
+        path: 'friends/:id',
+        loadComponent: () =>
+          import('./features/friends/friend-detail/friend-detail.component').then(
+            (m) => m.FriendDetailComponent,
+          ),
+      },
+      {
         path: 'groups',
         loadComponent: () =>
           import('./features/groups/groups.component').then((m) => m.GroupsComponent),

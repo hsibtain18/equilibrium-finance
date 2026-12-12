@@ -1,14 +1,17 @@
+import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
+import { SplitLine, TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -20,9 +23,11 @@ export class TransactionDetailComponent implements OnInit {
 
   readonly txn = signal<TransactionPublic | null>(null);
   readonly edits = signal<TransactionEditPublic[]>([]);
+  readonly splits = signal<SplitLine[]>([]);
   readonly receiptPreview = signal<string | null>(null);
   readonly saving = signal(false);
   readonly message = signal<string | null>(null);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -41,10 +46,7 @@ export class TransactionDetailComponent implements OnInit {
     }
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
+        this.preview.set(ob.sample_data_active);
         this.load(id);
       },
       error: () => this.load(id),
@@ -66,6 +68,10 @@ export class TransactionDetailComponent implements OnInit {
       },
       error: () => this.error.set('Transaction not found'),
     });
+    this.ledger.listSplits(id).subscribe({
+      next: (lines) => this.splits.set(lines),
+      error: () => this.splits.set([]),
+    });
     this.ledger.listEdits(id).subscribe({
       next: (edits) => this.edits.set(edits),
       error: () => this.edits.set([]),
@@ -73,6 +79,7 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   save(): void {
+    if (this.preview()) return;
     const current = this.txn();
     if (!current || this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -98,16 +105,17 @@ export class TransactionDetailComponent implements OnInit {
         },
         error: (err) => {
           this.saving.set(false);
-          if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+          if (isSampleLock(err)) {
+            this.preview.set(true);
             return;
           }
-          this.error.set(err?.error?.detail ?? 'Could not save');
+          this.error.set(apiErrorMessage(err, 'Could not save'));
         },
       });
   }
 
   onReceiptSelected(event: Event): void {
+    if (this.preview()) return;
     const current = this.txn();
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -120,13 +128,14 @@ export class TransactionDetailComponent implements OnInit {
         this.load(txn.id);
       },
       error: (err) => {
-        if (err?.status === 409) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
+        if (isSampleLock(err)) {
+          this.preview.set(true);
           return;
         }
-        this.error.set(err?.error?.detail ?? 'Receipt upload failed');
+        this.error.set(apiErrorMessage(err, 'Receipt upload failed'));
       },
     });
     input.value = '';
   }
 }
+

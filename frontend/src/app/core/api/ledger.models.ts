@@ -60,7 +60,43 @@ export interface IouPublic {
   currency_code: string;
   note: string | null;
   status: string;
+  transaction_id?: string | null;
   created_at: string;
+}
+
+export interface HistoryEvent {
+  kind: 'split' | 'iou' | 'settlement' | 'shared_by_them' | string;
+  at: string;
+  title: string;
+  detail: string | null;
+  amount: string | number;
+  direction: 'they_owe' | 'i_owe' | string | null;
+  transaction_id: string | null;
+  iou_id: string | null;
+  remaining: string | number | null;
+  status: string | null;
+}
+
+export interface PersonHistory {
+  person: PersonPublic;
+  they_owe: string | number;
+  i_owe: string | number;
+  net: string | number;
+  open_count: number;
+  they_recorded: string | number;
+  events: HistoryEvent[];
+}
+
+export interface SplitLine {
+  person_id: string | null;
+  name: string;
+  is_you: boolean;
+  amount: string | number;
+  paid: string | number;
+  owes: string | number;
+  iou_status: 'open' | 'settled' | 'none' | string;
+  iou_remaining: string | number;
+  iou_direction: string | null;
 }
 
 export interface GroupPublic {
@@ -95,7 +131,25 @@ export interface GroupDetailPublic {
   members: GroupMemberPublic[];
   expenses: TransactionPublic[];
   balances: GroupBalancePublic[];
+  pool: GroupPool | null;
   created_at: string;
+}
+
+export interface GroupPoolMember {
+  person_id: string | null;
+  user_id: string | null;
+  display_name: string;
+  share: string | number;
+  paid: string | number;
+}
+
+export interface GroupPool {
+  total_spent: string | number;
+  expense_count: number;
+  average_per_member: string | number;
+  your_share: string | number;
+  you_paid: string | number;
+  members: GroupPoolMember[];
 }
 
 export interface SettingsPublic {
@@ -198,22 +252,37 @@ export interface TransactionEditPublic {
   created_at: string;
 }
 
-export interface ExpenseDraft {
-  txn_type: 'expense' | 'income' | string;
+export type AiDraftKind = 'expense' | 'income' | 'transfer' | 'iou';
+
+export interface PersonRef {
+  person_id: string | null;
+  name: string;
+}
+
+export interface AiDraft {
+  kind: AiDraftKind;
   amount: string | number | null;
-  occurred_on: string | null;
+  occurred_on: string;
   merchant: string | null;
   note: string | null;
   account_id: string | null;
   account_hint: string | null;
+  to_account_id: string | null;
+  to_account_hint: string | null;
   category_id: string | null;
   category_hint: string | null;
+  split_with: PersonRef[];
+  split_mode: 'equal' | null;
+  person: PersonRef | null;
+  iou_direction: 'they_owe' | 'i_owe' | null;
+  memory_applied: boolean;
   confidence: number;
   warnings: string[];
+  source_text: string | null;
 }
 
 export interface ParseExpenseResponse {
-  draft: ExpenseDraft;
+  drafts: AiDraft[];
   source: 'llm' | 'heuristic' | string;
   raw_text: string;
   model: string | null;
@@ -225,4 +294,97 @@ export interface AiStatus {
   model: string;
   base_url: string;
   fallback_heuristic: boolean;
+}
+
+export type FriendRelationship = 'none' | 'self' | 'friend' | 'request_sent' | 'request_received';
+
+export interface FriendSearchResult {
+  email: string;
+  found: boolean;
+  name: string | null;
+  relationship: FriendRelationship;
+  request_id: string | null;
+}
+
+export interface FriendRequestPublic {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+  other_name: string;
+  other_email: string;
+  other_on_app: boolean;
+  email_status: 'sent' | 'failed' | 'not_configured' | null;
+  created_at: string;
+}
+
+export interface FriendRequestResult {
+  request: FriendRequestPublic;
+  outcome: 'request_sent' | 'invite_sent' | 'accepted';
+  message: string;
+  invite_link: string | null;
+  person_id?: string | null;
+}
+
+export interface FriendRequestsResponse {
+  incoming: FriendRequestPublic[];
+  outgoing: FriendRequestPublic[];
+}
+
+export interface QuickDefaults {
+  account_id: string | null;
+  category_id: string | null;
+  recent_category_ids: string[];
+}
+
+export interface CategoryMatch {
+  category_id: string | null;
+  category_name: string | null;
+  reason: 'memory' | 'history' | 'directory' | null;
+  confidence: 'high' | 'medium' | null;
+  detail: string | null;
+}
+
+export interface MerchantSuggestion {
+  name: string;
+  verified: boolean;
+  source: 'history' | 'directory' | 'popular';
+  category_hint: string | null;
+  use_count: number;
+}
+
+export interface MerchantMemoryPublic {
+  id: string;
+  merchant_display: string;
+  category_id: string | null;
+  category_name: string | null;
+  account_id: string | null;
+  account_name: string | null;
+  use_count: number;
+  updated_at: string;
+}
+
+export interface AskRow {
+  label: string;
+  amount: string | number;
+  detail: string | null;
+}
+
+export interface AskResponse {
+  intent: string;
+  answer: string;
+  period_label: string | null;
+  date_from: string | null;
+  date_to: string | null;
+  total: string | number | null;
+  rows: AskRow[];
+  source: 'rules' | 'llm' | string;
+}
+
+export interface NudgePublic {
+  id: string;
+  kind: 'budget' | 'recurring' | 'iou' | 'pace' | 'quiet' | string;
+  severity: 'info' | 'warn' | 'critical';
+  title: string;
+  body: string;
+  action_url: string | null;
 }

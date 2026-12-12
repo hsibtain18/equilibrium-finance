@@ -1,0 +1,151 @@
+.page {
+  max-width: var(--eq-form-max);
+  margin: 0 auto;
+  padding: 0.85rem var(--eq-margin) 1.5rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.topbar,
+.row,
+.btns,
+.search-row,
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.topbar {
+  gap: 0.5rem;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  color: var(--eq-on-surface);
+  text-decoration: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.eq-card {
+  padding: 0.95rem;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--eq-surface-container-high);
+  color: var(--eq-on-surface);
+  font-weight: 700;
+  font-size: 12px;
+  flex: none;
+}
+
+.mid {
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.muted,
+.hint {
+  margin: 0;
+  color: var(--eq-on-surface-variant);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  font-size: 12px;
+}
+
+input {
+  border: 0;
+  border-radius: var(--eq-radius-xl);
+  background: var(--eq-surface-container-high);
+  padding: 0.85rem 0.95rem;
+  color: var(--eq-on-surface);
+  font-size: 15px;
+  min-width: 0;
+  width: 100%;
+}
+
+.search-row input,
+.link-row input {
+  flex: 1;
+}
+
+.search-row button,
+.link-row button {
+  flex: none;
+  padding: 0 1.1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.btns {
+  justify-content: flex-end;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.empty {
+  color: var(--eq-on-surface-variant);
+  font-size: 13px;
+}
+
+.state {
+  margin: 0;
+  font-size: 14px;
+}
+
+.state.ok,
+.notice p {
+  color: var(--eq-secondary);
+}
+
+.notice p {
+  margin: 0;
+}
+
+.link {
+  border: 0;
+  background: transparent;
+  color: var(--eq-primary);
+  padding: 0;
+  font-weight: 600;
+  justify-self: start;
+}
+
+.error {
+  margin: 0;
+  color: var(--eq-error);
+}

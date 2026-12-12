@@ -3,34 +3,53 @@
     <a routerLink="/accounts" class="back" aria-label="Back">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
-    <h1>Create account</h1>
+    <div>
+      <h1>Create account</h1>
+      <p class="sub">Bank, cash, wallet or card — all in PKR</p>
+    </div>
   </header>
 
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="field">
-      <span>Account name</span>
-      <input formControlName="name" placeholder="e.g. HBL Savings" />
-    </label>
+  @if (preview()) {
+    <app-sample-banner />
+  }
 
-    <label class="field">
-      <span>Type</span>
-      <select formControlName="account_type">
-        @for (type of types; track type.value) {
-          <option [value]="type.value">{{ type.label }}</option>
-        }
-      </select>
-    </label>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="eq-card amount">
+      <label for="opening">Opening balance</label>
+      <div class="amount-row">
+        <span class="cur">Rs</span>
+        <input id="opening" formControlName="opening_balance" type="number" step="0.01" inputmode="decimal"
+          [style.width.ch]="('' + form.controls.opening_balance.value).length + 1" />
+      </div>
+      <small>Use a negative number for credit card debt</small>
+    </div>
 
-    <label class="field">
-      <span>Opening balance (PKR)</span>
-      <input formControlName="opening_balance" type="number" step="0.01" />
-    </label>
+    <div class="eq-card fields">
+      <label class="field">
+        <span>Account name</span>
+        <input formControlName="name" placeholder="e.g. HBL Savings" />
+      </label>
+
+      <fieldset class="field">
+        <legend>Type</legend>
+        <div class="types" role="radiogroup">
+          @for (type of types; track type.value) {
+            <label class="type" [class.on]="form.controls.account_type.value === type.value">
+              <input type="radio" formControlName="account_type" [value]="type.value" />
+              <span class="material-symbols-outlined">{{ type.icon }}</span>
+              {{ type.label }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    </div>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
+      <span class="material-symbols-outlined">check</span>
       {{ submitting() ? 'Saving…' : 'Save account' }}
     </button>
   </form>

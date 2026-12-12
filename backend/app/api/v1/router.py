@@ -6,10 +6,12 @@ from app.api.v1 import (
     auth,
     budgets,
     categories,
+    friends,
     groups,
     health,
     home,
     ious,
+    merchants,
     onboarding,
     people,
     platform,
@@ -31,6 +33,7 @@ api_router.include_router(categories.router)
 api_router.include_router(transactions.router)
 api_router.include_router(transfers.router)
 api_router.include_router(people.router)
+api_router.include_router(friends.router)
 api_router.include_router(ious.router)
 api_router.include_router(groups.router)
 api_router.include_router(budgets.router)
@@ -41,4 +44,5 @@ api_router.include_router(onboarding.router)
 api_router.include_router(receipts.router)
 api_router.include_router(recurring.router)
 api_router.include_router(ai.router)
+api_router.include_router(merchants.router)
 api_router.include_router(home.router)

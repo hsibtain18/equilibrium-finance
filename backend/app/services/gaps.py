@@ -4,6 +4,7 @@ import secrets
 import uuid
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import quote
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -15,7 +16,7 @@ from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou
 from app.models.person import Person
 from app.models.settings import Invite, PushSubscription, UserSettings
-from app.models.split import TransactionSplit
+from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ledger import TransactionPublic
@@ -23,11 +24,15 @@ from app.schemas.v1_extra import (
     GroupBalancePublic,
     GroupDetailPublic,
     GroupMemberPublic,
+    GroupPool,
+    GroupPoolMember,
     InvitePublic,
     SettingsPublic,
     SettingsUpdate,
 )
+from app.services import mailer
 from app.services.auth import AuthError
+from app.services.friends import display_name_for
 from app.services.ledger import to_transaction_public
 from app.services.v1_features import _user_in_group
 
@@ -88,6 +93,9 @@ def update_settings(db: Session, user: User, payload: SettingsUpdate) -> Setting
     if payload.display_name is not None:
         row.display_name = payload.display_name.strip() or None
         user.full_name = row.display_name
+        from app.api.deps import forget_cached_user  # local import: deps sits above services
+
+        forget_cached_user(user.id)
     if payload.phone is not None:
         row.phone = payload.phone.strip() or None
     if payload.city is not None:
@@ -115,13 +123,46 @@ def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
         token=secrets.token_urlsafe(24),
         status="queued",
     )
-    person.status = "invited"
+    if person.status != "on_app":
+        person.status = "invited"
     db.add(invite)
+    db.flush()
+
+    pending_email = None
+    if channel == "email":
+        inviter = db.get(User, user_id)
+        inviter_name = display_name_for(db, inviter) if inviter else "A friend"
+        link = mailer.app_url(f"/auth/register?email={quote(target)}&invite={invite.token}")
+        text, html_body = mailer.render_email(
+            f"{inviter_name} invited you to Equilibrium Finance",
+            [
+                f"{inviter_name} wants to split expenses and track IOUs with you on Equilibrium Finance.",
+                "Create a free account with this email address to connect.",
+            ],
+            cta_label="Join Equilibrium Finance",
+            cta_url=link,
+        )
+        pending_email = mailer.Outgoing(
+            target, f"{inviter_name} invited you to Equilibrium Finance", text, html_body
+        )
+    db.commit()
+
+    if pending_email is not None:
+        invite.status = mailer.send_email(pending_email)
+        body = {
+            mailer.SENT: f"Invitation emailed to {person.display_name} ({target}).",
+            mailer.FAILED: f"Invitation for {person.display_name} saved, but the email to {target} failed.",
+            mailer.NOT_CONFIGURED: (
+                f"Invitation for {person.display_name} saved, but this server has no email set up (SMTP)."
+            ),
+        }[invite.status]
+    else:
+        body = f"Invite for {person.display_name} saved. SMS isn't available, so share the app with {target} yourself."
     db.add(
         AppNotification(
             user_id=user_id,
-            title="Invite queued",
-            body=f"{channel.title()} invite for {person.display_name} → {target} (demo: not sent)",
+            title="Invitation sent" if invite.status == mailer.SENT else "Invitation not delivered",
+            body=body,
             kind="invite",
         )
     )
@@ -220,15 +261,19 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         if not splits:
             continue
         for s in splits:
+            # What is still owed on this line: the share minus any cash the co-payer handed over.
+            owed = Decimal(s.amount) - covered_amount(s)
+            if owed == 0:
+                continue
             if s.user_id == txn.user_id or (s.person_id is None and s.user_id is None):
                 key = f"user:{txn.user_id}"
                 names[key] = "You" if txn.user_id == user_id else "Member"
-                nets[key] = nets.get(key, Decimal("0")) + Decimal(s.amount)
+                nets[key] = nets.get(key, Decimal("0")) + owed
             elif s.person_id:
                 key = f"person:{s.person_id}"
                 pname = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
                 names[key] = pname
-                nets[key] = nets.get(key, Decimal("0")) - Decimal(s.amount)
+                nets[key] = nets.get(key, Decimal("0")) - owed
 
     balances = [
         GroupBalancePublic(
@@ -248,7 +293,65 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         members=members,
         expenses=expenses,
         balances=balances,
+        pool=_group_pool(db, user_id, members, txn_rows),
         created_at=group.created_at,
+    )
+
+
+def _group_pool(
+    db: Session, user_id: UUID, members: list[GroupMemberPublic], txn_rows: list[Transaction]
+) -> GroupPool:
+    """Trip totals: what was spent, and each member's share of it versus what they paid."""
+    zero = Decimal("0")
+    rows: dict[str, GroupPoolMember] = {}
+
+    def row(key: str, name: str, *, person_id: UUID | None = None, uid: UUID | None = None) -> GroupPoolMember:
+        if key not in rows:
+            rows[key] = GroupPoolMember(person_id=person_id, user_id=uid, display_name=name, share=zero, paid=zero)
+        return rows[key]
+
+    for m in members:
+        if m.user_id:
+            row(f"user:{m.user_id}", "You" if m.user_id == user_id else (m.display_name or "Member"), uid=m.user_id)
+        elif m.person_id:
+            row(f"person:{m.person_id}", m.display_name or "Member", person_id=m.person_id)
+
+    total = zero
+    expense_rows = [t for t in txn_rows if t.txn_type == "expense"]
+    for txn in expense_rows:
+        amount = Decimal(txn.amount)
+        total += amount
+        payer = row(f"user:{txn.user_id}", "You" if txn.user_id == user_id else "Member", uid=txn.user_id)
+        payer.paid += amount
+
+        splits = db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all()
+        if not splits:
+            payer.share += amount
+            continue
+        for s in splits:
+            if s.person_id:
+                name = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
+                member = row(f"person:{s.person_id}", name, person_id=s.person_id)
+                member.share += Decimal(s.amount)
+                cash = covered_amount(s)
+                if cash:
+                    # Friends without an account can still pay: cash they handed over counts as paid.
+                    member.paid += cash
+                    payer.paid -= cash
+            elif s.user_id and s.user_id != txn.user_id:
+                row(f"user:{s.user_id}", "Member", uid=s.user_id).share += Decimal(s.amount)
+            else:
+                payer.share += Decimal(s.amount)
+
+    mine = rows.get(f"user:{user_id}")
+    count = len(rows) or 1
+    return GroupPool(
+        total_spent=total,
+        expense_count=len(expense_rows),
+        average_per_member=(total / count).quantize(Decimal("0.01")),
+        your_share=mine.share if mine else zero,
+        you_paid=mine.paid if mine else zero,
+        members=sorted(rows.values(), key=lambda r: (r.display_name != "You", -r.share)),
     )
 
 

@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+
+.smart {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--eq-radius-lg);
+  background: color-mix(in srgb, var(--eq-primary-container) 14%, var(--eq-surface-container));
+  color: var(--eq-on-surface);
+
+  > .material-symbols-outlined {
+    color: var(--eq-primary);
+    font-size: 20px;
+  }
+}
+
+.copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    font-size: 13px;
+  }
+
+  small {
+    overflow: hidden;
+    font-size: 12px;
+    color: var(--eq-on-surface-variant);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--eq-primary-container);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.done {
+  color: var(--eq-secondary);
+}

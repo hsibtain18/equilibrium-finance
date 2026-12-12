@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-register',
@@ -17,6 +19,7 @@ export class RegisterComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
@@ -27,6 +30,22 @@ export class RegisterComponent {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(10)]],
   });
+
+  constructor() {
+    // Invite emails link here with ?email=… so the invited address is pre-filled.
+    const invited = this.route.snapshot.queryParamMap.get('email');
+    if (invited && invited.length <= 254) {
+      this.form.patchValue({ email: invited });
+    }
+  }
+
+  /** An invited person lands on the friend requests waiting for them, everyone else on home. */
+  private landing(): string {
+    const query = this.route.snapshot.queryParamMap;
+    const wanted = safeReturnUrl(query.get('returnUrl'), '');
+    if (wanted) return wanted;
+    return query.get('invite') ? '/friends/add?tab=requests' : '/home';
+  }
 
   togglePassword(): void {
     this.showPassword.update((v) => !v);
@@ -43,19 +62,19 @@ export class RegisterComponent {
     this.auth.register(email, password, fullName || undefined).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigateByUrl('/home');
+        void this.router.navigateByUrl(this.landing());
       },
       error: (err) => {
         this.submitting.set(false);
-        this.error.set(err?.error?.detail ?? 'Could not create account.');
+        this.error.set(apiErrorMessage(err, 'Could not create account.'));
       },
     });
   }
 
   onSocialSignedIn(): void {
     this.auth.loadMe().subscribe({
-      next: () => void this.router.navigateByUrl('/home'),
-      error: () => void this.router.navigateByUrl('/home'),
+      next: () => void this.router.navigateByUrl(this.landing()),
+      error: () => void this.router.navigateByUrl(this.landing()),
     });
   }
 }

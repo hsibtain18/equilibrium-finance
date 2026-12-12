@@ -1,5 +1,5 @@
 .home {
-  max-width: 430px;
+  max-width: var(--eq-page-max);
   margin: 0 auto;
   padding: 0.85rem var(--eq-margin) 1.5rem;
   display: grid;
@@ -116,11 +116,27 @@
 .hero-actions {
   margin-top: 1rem;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
 
-  @media (min-width: 380px) {
-    grid-template-columns: 1.1fr 1fr 1fr;
+  button {
+    white-space: nowrap;
+    min-width: 0;
+    padding: 0 1.1rem;
+    font-size: 14px;
+  }
+
+  button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Only go three-across when "Log expense" has room to breathe. */
+  @media (min-width: 640px) {
+    grid-template-columns: auto 1fr 1fr;
+
+    button:first-child {
+      grid-column: auto;
+    }
   }
 }
 
@@ -364,5 +380,135 @@
     color: var(--eq-primary);
     font-weight: 600;
     white-space: nowrap;
+  }
+}
+
+.nudges {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.nudge {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.75rem 0.85rem;
+  border-left: 4px solid var(--eq-secondary, #2f6f4e);
+
+  &[data-severity='warn'] {
+    border-left-color: #d97706;
+  }
+
+  &[data-severity='critical'] {
+    border-left-color: #b42318;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .nudge-title {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .nudge-body {
+    font-size: 13px;
+    color: var(--eq-on-surface-variant);
+  }
+
+  a {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--eq-primary);
+  }
+}
+
+.nudge-close {
+  border: 0;
+  background: transparent;
+  color: var(--eq-on-surface-variant);
+  cursor: pointer;
+  padding: 0;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+}
+
+/* Desktop dashboard: hero + insights, balances grid, transactions beside budget/goal */
+@media (min-width: 1024px) {
+  .home {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    gap: 1.25rem;
+    padding-top: 1.5rem;
+  }
+
+  .home > :not(.hero):not(.nudges):not(.budget-card):not(.goal-card):not(.txns) {
+    grid-column: 1 / -1;
+  }
+
+  .topbar .logo,
+  .topbar .top-actions .avatar {
+    display: none;
+  }
+
+  .sample-banner {
+    margin-bottom: 0;
+  }
+
+  .hero {
+    grid-column: 1;
+    padding: 1.75rem;
+  }
+
+  .spendable {
+    font-size: 44px;
+  }
+
+  .hero-actions {
+    max-width: 560px;
+  }
+
+  .nudges {
+    grid-column: 2;
+    align-self: stretch;
+    align-content: start;
+  }
+
+  .scroller {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    overflow: visible;
+  }
+
+  .account-chip {
+    width: auto;
+  }
+
+  .budget-card,
+  .goal-card {
+    grid-column: 2;
+  }
+
+  .txns {
+    grid-column: 1;
+    grid-row: span 2;
+  }
+
+  .txn-list li {
+    padding: 0.9rem 0.25rem;
+  }
+
+  .tutorial,
+  .empty {
+    width: min(100%, 440px);
+  }
+
+  .empty {
+    justify-self: center;
   }
 }

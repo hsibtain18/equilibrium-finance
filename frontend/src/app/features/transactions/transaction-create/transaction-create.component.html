@@ -6,59 +6,77 @@
     <h1>Add transaction</h1>
   </header>
 
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="field">
-      <span>Type</span>
-      <select formControlName="txn_type">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-    </label>
+  @if (preview()) {
+    <app-sample-banner />
+  }
 
-    <label class="field">
-      <span>Amount (PKR)</span>
-      <input formControlName="amount" type="number" min="0.01" step="0.01" />
-    </label>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="segmented" role="radiogroup" aria-label="Type">
+      <label [class.on]="form.controls.txn_type.value === 'expense'">
+        <input type="radio" formControlName="txn_type" value="expense" />
+        <span class="material-symbols-outlined">north_east</span>
+        Expense
+      </label>
+      <label [class.on]="form.controls.txn_type.value === 'income'">
+        <input type="radio" formControlName="txn_type" value="income" />
+        <span class="material-symbols-outlined">south_west</span>
+        Income
+      </label>
+    </div>
 
-    <label class="field">
-      <span>Account</span>
-      <select formControlName="account_id">
-        @for (account of accounts(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
-        }
-      </select>
-    </label>
+    <div class="eq-card amount">
+      <label for="txn-amount">Amount</label>
+      <div class="amount-row">
+        <span class="cur">Rs</span>
+        <input id="txn-amount" formControlName="amount" type="number" min="0.01" step="0.01" inputmode="decimal"
+          [style.width.ch]="('' + form.controls.amount.value).length + 1" />
+      </div>
+    </div>
 
-    <label class="field">
-      <span>Category</span>
-      <select formControlName="category_id">
-        <option value="">Uncategorized</option>
-        @for (category of categories(); track category.id) {
-          <option [value]="category.id">{{ category.name }}</option>
-        }
-      </select>
-    </label>
+    <div class="eq-card fields">
+      <label class="field">
+        <span>Merchant</span>
+        <input formControlName="merchant" placeholder="Optional" />
+      </label>
 
-    <label class="field">
-      <span>Date</span>
-      <input formControlName="occurred_on" type="date" />
-    </label>
+      <div class="row">
+        <label class="field">
+          <span>Account</span>
+          <select formControlName="account_id">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select formControlName="category_id">
+            <option value="">Uncategorized</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
 
-    <label class="field">
-      <span>Merchant</span>
-      <input formControlName="merchant" placeholder="Optional" />
-    </label>
-
-    <label class="field">
-      <span>Note</span>
-      <input formControlName="note" placeholder="Optional" />
-    </label>
+      <div class="row">
+        <label class="field">
+          <span>Date</span>
+          <input formControlName="occurred_on" type="date" />
+        </label>
+        <label class="field">
+          <span>Note</span>
+          <input formControlName="note" placeholder="Optional" />
+        </label>
+      </div>
+    </div>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
+      <span class="material-symbols-outlined">check</span>
       {{ submitting() ? 'Saving…' : 'Save transaction' }}
     </button>
   </form>

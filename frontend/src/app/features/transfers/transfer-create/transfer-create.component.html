@@ -3,48 +3,67 @@
     <a routerLink="/accounts" class="back" aria-label="Back">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
-    <h1>Transfer</h1>
+    <div>
+      <h1>Transfer</h1>
+      <p class="sub">Move money between your own accounts</p>
+    </div>
   </header>
 
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-    <label class="field">
-      <span>From</span>
-      <select formControlName="from_account_id">
-        @for (account of accounts(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
-        }
-      </select>
-    </label>
+  @if (preview()) {
+    <app-sample-banner />
+  }
 
-    <label class="field">
-      <span>To</span>
-      <select formControlName="to_account_id">
-        @for (account of accounts(); track account.id) {
-          <option [value]="account.id">{{ account.name }}</option>
-        }
-      </select>
-    </label>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="eq-card amount">
+      <label for="transfer-amount">Amount</label>
+      <div class="amount-row">
+        <span class="cur">Rs</span>
+        <input id="transfer-amount" formControlName="amount" type="number" min="0.01" step="0.01" inputmode="decimal"
+          [style.width.ch]="('' + form.controls.amount.value).length + 1" />
+      </div>
+    </div>
 
-    <label class="field">
-      <span>Amount (PKR)</span>
-      <input formControlName="amount" type="number" min="0.01" step="0.01" />
-    </label>
+    <div class="eq-card fields">
+      <div class="route">
+        <label class="field">
+          <span>From</span>
+          <select formControlName="from_account_id">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="swap" aria-label="Swap accounts" (click)="swap()">
+          <span class="material-symbols-outlined">swap_horiz</span>
+        </button>
+        <label class="field">
+          <span>To</span>
+          <select formControlName="to_account_id">
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id">{{ account.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
 
-    <label class="field">
-      <span>Date</span>
-      <input formControlName="occurred_on" type="date" />
-    </label>
-
-    <label class="field">
-      <span>Note</span>
-      <input formControlName="note" placeholder="Optional" />
-    </label>
+      <div class="row">
+        <label class="field">
+          <span>Date</span>
+          <input formControlName="occurred_on" type="date" />
+        </label>
+        <label class="field">
+          <span>Note</span>
+          <input formControlName="note" placeholder="Optional" />
+        </label>
+      </div>
+    </div>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="cta" type="submit" [disabled]="submitting()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
+      <span class="material-symbols-outlined">sync_alt</span>
       {{ submitting() ? 'Moving…' : 'Transfer' }}
     </button>
   </form>

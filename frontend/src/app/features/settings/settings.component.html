@@ -1,123 +1,189 @@
 <section class="page">
   <header class="topbar">
-    <div class="brand">
-      <div class="logo"><span class="material-symbols-outlined">settings</span></div>
-      <h1>Settings</h1>
-    </div>
+    <h1>Settings & profile</h1>
   </header>
 
   @if (message()) {
-    <p class="ok">{{ message() }}</p>
+    <p class="ok" role="status">{{ message() }}</p>
   }
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 
-  <form class="eq-card block" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
-    <h2>Profile</h2>
-    <p class="hint">{{ settings()?.email }}</p>
-    <label class="field">
-      <span>Display name</span>
-      <input formControlName="display_name" />
-    </label>
-    <label class="field">
-      <span>Phone</span>
-      <input formControlName="phone" />
-    </label>
-    <label class="field">
-      <span>City</span>
-      <input formControlName="city" />
-    </label>
-    <label class="check">
-      <input type="checkbox" formControlName="hide_balances" />
-      Hide balances by default
-    </label>
-    <button type="submit" class="eq-cta-primary">Save profile</button>
-  </form>
+  <div class="col main-col">
+    <article class="eq-card profile">
+      <div class="profile-row">
+        <span class="avatar">{{ initials() }}</span>
+        <div class="who">
+          <strong>{{ settings()?.display_name || 'Your profile' }}</strong>
+          <span class="hint">{{ settings()?.email }}</span>
+          @if (settings()?.city) {
+            <span class="hint">{{ settings()?.city }}</span>
+          }
+        </div>
+        <button type="button" class="chip-btn" (click)="editing.set(!editing())" [attr.aria-expanded]="editing()">
+          <span class="material-symbols-outlined">{{ editing() ? 'close' : 'edit' }}</span>
+          {{ editing() ? 'Close' : 'Edit' }}
+        </button>
+      </div>
 
-  <div class="eq-card block">
-    <h2>Appearance</h2>
-    <button type="button" class="eq-cta-primary" (click)="theme.toggle()">
-      Switch to {{ theme.mode() === 'light' ? 'dark' : 'light' }}
-    </button>
-  </div>
-
-  <div class="eq-card block">
-    <h2>Shortcuts</h2>
-    <a routerLink="/friends" class="row-link">Friends & IOUs</a>
-    <a routerLink="/groups" class="row-link">Trips & groups</a>
-    <a routerLink="/transactions" class="row-link">Transactions & export</a>
-  </div>
-
-  <div class="eq-card block">
-    <h2>Invites</h2>
-    <ul class="list">
-      @for (i of invites(); track i.id) {
-        <li>
-          <strong>{{ i.person_name }}</strong>
-          <div class="meta">{{ i.channel }} → {{ i.target }} · {{ i.status }}</div>
-        </li>
-      } @empty {
-        <li class="empty">No invites queued. Invite from Friends.</li>
+      @if (editing()) {
+        <form class="profile-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
+          <label class="field">
+            <span>Display name</span>
+            <input formControlName="display_name" autocomplete="name" />
+          </label>
+          <div class="two">
+            <label class="field">
+              <span>Phone</span>
+              <input formControlName="phone" inputmode="tel" autocomplete="tel" />
+            </label>
+            <label class="field">
+              <span>City</span>
+              <input formControlName="city" />
+            </label>
+          </div>
+          <label class="toggle-row">
+            <span>Hide balances by default</span>
+            <input type="checkbox" class="switch" formControlName="hide_balances" />
+          </label>
+          <button type="submit" class="eq-cta-primary">Save profile</button>
+        </form>
       }
-    </ul>
-  </div>
+    </article>
 
-  <div class="eq-card block">
-    <h2>Push notifications</h2>
-    <p class="hint">Persists a subscription endpoint and creates an in-app notification.</p>
-    <button type="button" class="eq-cta-primary" (click)="enablePush()">Enable push</button>
-  </div>
-
-  <div class="eq-card block">
-    <h2>Offline draft queue</h2>
-    <p class="hint">Saved on-device (IndexedDB), then posted when online.</p>
-    <div class="row">
-      <button type="button" class="eq-cta-primary" (click)="queueDraft()">Queue local draft</button>
-      <button type="button" class="eq-cta-secondary" (click)="pushDrafts()">Sync now</button>
+    <h2 class="eq-label">Preferences</h2>
+    <div class="eq-card group">
+      <div class="item">
+        <span class="ico"><span class="material-symbols-outlined">dark_mode</span></span>
+        <span class="item-text">Dark mode</span>
+        <input
+          type="checkbox"
+          class="switch"
+          role="switch"
+          aria-label="Dark mode"
+          [checked]="theme.mode() === 'dark'"
+          (change)="theme.toggle()"
+        />
+      </div>
+      <div class="item">
+        <span class="ico"><span class="material-symbols-outlined">notifications_active</span></span>
+        <span class="item-text">
+          Push notifications
+          <small>Get alerts for requests and shared expenses</small>
+        </span>
+        <button type="button" class="chip-btn" (click)="enablePush()">Enable</button>
+      </div>
+      <div class="item">
+        <span class="ico"><span class="material-symbols-outlined">payments</span></span>
+        <span class="item-text">Primary currency</span>
+        <span class="value">PKR (Rs)</span>
+      </div>
     </div>
-    <h3 class="sub">On this device</h3>
-    <ul class="list">
-      @for (d of localDrafts(); track d.id) {
-        <li>{{ d.status }} · {{ d.created_at }}</li>
-      } @empty {
-        <li class="empty">No local drafts.</li>
-      }
-    </ul>
-    <h3 class="sub">Server queue</h3>
-    <ul class="list">
-      @for (d of drafts(); track d.id) {
-        <li>{{ d.status }} · {{ d.created_at }}</li>
-      } @empty {
-        <li class="empty">No server drafts.</li>
-      }
-    </ul>
+
+    <h2 class="eq-label">Data & shortcuts</h2>
+    <div class="eq-card group">
+      <a routerLink="/transactions" class="item">
+        <span class="ico"><span class="material-symbols-outlined">download</span></span>
+        <span class="item-text">Export ledger <small>CSV from Transactions</small></span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </a>
+      <a routerLink="/friends" class="item">
+        <span class="ico"><span class="material-symbols-outlined">group</span></span>
+        <span class="item-text">Friends & IOUs</span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </a>
+      <a routerLink="/groups" class="item">
+        <span class="ico"><span class="material-symbols-outlined">luggage</span></span>
+        <span class="item-text">Trips & groups</span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </a>
+      <a routerLink="/recurring" class="item">
+        <span class="ico"><span class="material-symbols-outlined">event_repeat</span></span>
+        <span class="item-text">Recurring payments</span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </a>
+    </div>
+
+    <details class="eq-card advanced">
+      <summary>
+        <span class="ico"><span class="material-symbols-outlined">cloud_sync</span></span>
+        <span class="item-text">Offline drafts <small>{{ localDrafts().length }} on device · {{ drafts().length }} on server</small></span>
+        <span class="material-symbols-outlined chev">expand_more</span>
+      </summary>
+      <p class="hint">Saved on this device first, then posted when you are back online.</p>
+      <div class="two">
+        <button type="button" class="eq-cta-secondary" (click)="queueDraft()">Queue local draft</button>
+        <button type="button" class="eq-cta-primary" (click)="pushDrafts()">Sync now</button>
+      </div>
+      <h3 class="sub">On this device</h3>
+      <ul class="list">
+        @for (d of localDrafts(); track d.id) {
+          <li>{{ d.status }} · {{ d.created_at }}</li>
+        } @empty {
+          <li class="empty">No local drafts.</li>
+        }
+      </ul>
+      <h3 class="sub">Server queue</h3>
+      <ul class="list">
+        @for (d of drafts(); track d.id) {
+          <li>{{ d.status }} · {{ d.created_at }}</li>
+        } @empty {
+          <li class="empty">No server drafts.</li>
+        }
+      </ul>
+    </details>
+
+    <div class="danger">
+      <button type="button" class="eq-cta-secondary" (click)="resetFirstLogin()">
+        <span class="material-symbols-outlined">restart_alt</span>
+        Reset to first login
+      </button>
+      <button type="button" class="eq-cta-secondary signout" (click)="logout()">
+        <span class="material-symbols-outlined">logout</span>
+        Sign out
+      </button>
+    </div>
   </div>
 
-  <div class="eq-card block">
-    <h2>Notifications</h2>
-    <ul class="list">
+  <div class="col side-col">
+    <h2 class="eq-label">
+      Notifications
+      @if (unreadCount() > 0) {
+        <span class="badge">{{ unreadCount() }}</span>
+      }
+    </h2>
+    <ul class="eq-card feed">
       @for (n of notifications(); track n.id) {
         <li [class.unread]="!n.is_read">
-          <strong>{{ n.title }}</strong>
-          <div class="meta">{{ n.body }}</div>
+          <span class="dot" aria-hidden="true"></span>
+          <div class="feed-body">
+            <strong>{{ n.title }}</strong>
+            <p class="hint">{{ n.body }}</p>
+          </div>
           @if (!n.is_read) {
             <button type="button" class="link" (click)="markRead(n.id)">Mark read</button>
           }
         </li>
       } @empty {
-        <li class="empty">No notifications.</li>
+        <li class="empty">You're all caught up.</li>
+      }
+    </ul>
+
+    <h2 class="eq-label">Invites sent</h2>
+    <ul class="eq-card feed">
+      @for (i of invites(); track i.id) {
+        <li>
+          <span class="mini">{{ (i.person_name || '?')[0] }}</span>
+          <div class="feed-body">
+            <strong>{{ i.person_name }}</strong>
+            <p class="hint">{{ i.target }}</p>
+          </div>
+          <span class="status" [attr.data-status]="i.status">{{ i.status }}</span>
+        </li>
+      } @empty {
+        <li class="empty">No invites yet. Invite people from Friends.</li>
       }
     </ul>
   </div>
-
-  <div class="eq-card block">
-    <h2>First-login preview</h2>
-    <p class="hint">Clears this account’s ledger and shows the tutorial + empty state again.</p>
-    <button type="button" class="eq-cta-secondary" (click)="resetFirstLogin()">
-      Reset to first login
-    </button>
-  </div>
-
-  <button type="button" class="eq-cta-secondary signout" (click)="logout()">Sign out</button>
 </section>

@@ -1,28 +1,40 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
   AiStatus,
+  AskResponse,
   BudgetPublic,
+  CategoryMatch,
   CategoryPublic,
+  FriendRequestPublic,
+  FriendRequestResult,
+  FriendRequestsResponse,
+  FriendSearchResult,
   GroupDetailPublic,
   GroupPublic,
   HomeSummary,
   InvitePublic,
   IouPublic,
+  MerchantMemoryPublic,
+  MerchantSuggestion,
   NotificationPublic,
+  NudgePublic,
   OfflineDraftPublic,
   OnboardingStatus,
   ParseExpenseResponse,
+  PersonHistory,
   PersonPublic,
+  QuickDefaults,
   RecurringPublic,
   RecurringRunResult,
   SavingsPublic,
   SettingsPublic,
+  SplitLine,
   TransactionEditPublic,
   TransactionPublic,
 } from './ledger.models';
@@ -56,6 +68,7 @@ export interface RichExpensePayload extends ExpenseCreatePayload {
     percent?: number | string | null;
     shares?: number;
     is_payer?: boolean;
+    paid_amount?: number;
   }[];
 }
 
@@ -93,6 +106,9 @@ export class LedgerService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
 
+  /** Emits after a write made outside the page that shows the data (e.g. the quick-add sheet). */
+  readonly changed = new Subject<void>();
+
   private authHeaders() {
     return { Authorization: `Bearer ${this.auth.getAccessToken()}` };
   }
@@ -118,6 +134,26 @@ export class LedgerService {
   listCategories(kind?: string): Observable<CategoryPublic[]> {
     const params = kind ? `?kind=${encodeURIComponent(kind)}` : '';
     return this.http.get<CategoryPublic[]>(`${API_BASE_URL}/categories${params}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  searchMerchants(q: string): Observable<MerchantSuggestion[]> {
+    return this.http.get<MerchantSuggestion[]>(`${API_BASE_URL}/merchants/search`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('q', q),
+    });
+  }
+
+  matchCategory(merchant: string): Observable<CategoryMatch> {
+    return this.http.get<CategoryMatch>(`${API_BASE_URL}/merchants/match`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('merchant', merchant),
+    });
+  }
+
+  getQuickDefaults(): Observable<QuickDefaults> {
+    return this.http.get<QuickDefaults>(`${API_BASE_URL}/transactions/quick-defaults`, {
       headers: this.authHeaders(),
     });
   }
@@ -227,6 +263,32 @@ export class LedgerService {
     invite?: boolean;
   }): Observable<PersonPublic> {
     return this.http.post<PersonPublic>(`${API_BASE_URL}/people`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  getPersonHistory(id: string): Observable<PersonHistory> {
+    return this.http.get<PersonHistory>(`${API_BASE_URL}/people/${id}/history`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  /** Pay (or collect) across all open IOUs with one person, oldest first. */
+  settleWithPerson(
+    id: string,
+    amount: number | string,
+    direction: 'they_owe' | 'i_owe',
+    note?: string,
+  ): Observable<PersonHistory> {
+    return this.http.post<PersonHistory>(
+      `${API_BASE_URL}/people/${id}/settle`,
+      { amount, direction, note },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listSplits(txnId: string): Observable<SplitLine[]> {
+    return this.http.get<SplitLine[]>(`${API_BASE_URL}/transactions/${txnId}/splits`, {
       headers: this.authHeaders(),
     });
   }
@@ -477,10 +539,83 @@ export class LedgerService {
 
   parseExpenseText(text: string): Observable<ParseExpenseResponse> {
     return this.http.post<ParseExpenseResponse>(
-      `${API_BASE_URL}/ai/parse-expense`,
+      `${API_BASE_URL}/ai/parse`,
       { text },
       { headers: this.authHeaders() },
     );
+  }
+
+  searchFriendByEmail(email: string): Observable<FriendSearchResult> {
+    return this.http.get<FriendSearchResult>(`${API_BASE_URL}/friends/search`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('email', email),
+    });
+  }
+
+  sendFriendRequest(email: string, name?: string | null): Observable<FriendRequestResult> {
+    return this.http.post<FriendRequestResult>(
+      `${API_BASE_URL}/friends/requests`,
+      { email, name: name || null },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  listFriendRequests(): Observable<FriendRequestsResponse> {
+    return this.http.get<FriendRequestsResponse>(`${API_BASE_URL}/friends/requests`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  acceptFriendRequest(id: string): Observable<FriendRequestResult> {
+    return this.http.post<FriendRequestResult>(
+      `${API_BASE_URL}/friends/requests/${id}/accept`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  declineFriendRequest(id: string): Observable<FriendRequestPublic> {
+    return this.http.post<FriendRequestPublic>(
+      `${API_BASE_URL}/friends/requests/${id}/decline`,
+      {},
+      { headers: this.authHeaders() },
+    );
+  }
+
+  cancelFriendRequest(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/friends/requests/${id}`, { headers: this.authHeaders() });
+  }
+
+  learnMerchant(payload: {
+    merchant: string;
+    category_id?: string | null;
+    account_id?: string | null;
+  }): Observable<MerchantMemoryPublic> {
+    return this.http.post<MerchantMemoryPublic>(`${API_BASE_URL}/ai/learn`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  listMerchantMemory(): Observable<MerchantMemoryPublic[]> {
+    return this.http.get<MerchantMemoryPublic[]>(`${API_BASE_URL}/ai/memory`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  deleteMerchantMemory(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/ai/memory/${id}`, { headers: this.authHeaders() });
+  }
+
+  askLedger(question: string): Observable<AskResponse> {
+    return this.http.post<AskResponse>(
+      `${API_BASE_URL}/ai/ask`,
+      { question },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  getAiNudges(): Observable<NudgePublic[]> {
+    return this.http.get<NudgePublic[]>(`${API_BASE_URL}/ai/nudges`, { headers: this.authHeaders() });
   }
 
   getOnboardingStatus(): Observable<OnboardingStatus> {

@@ -57,18 +57,20 @@ describe('AuthService', () => {
       token_type: 'bearer',
     });
 
+    // Local draft wipe runs on IndexedDB, so wait for the redirect rather than a fixed delay.
+    navigateByUrl.and.callFake((url: string) => {
+      expect(url).toBe('/auth/login');
+      expect(service.getAccessToken()).toBeNull();
+      expect(localStorage.getItem('eq_access_token')).toBeNull();
+      done();
+      return Promise.resolve(true);
+    });
+
     service.logout();
     const req = http.expectOne(`${API_BASE_URL}/auth/logout`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ refresh_token: 'refresh' });
     req.flush(null, { status: 204, statusText: 'No Content' });
-
-    setTimeout(() => {
-      expect(service.getAccessToken()).toBeNull();
-      expect(localStorage.getItem('eq_access_token')).toBeNull();
-      expect(navigateByUrl).toHaveBeenCalledWith('/auth/login');
-      done();
-    }, 50);
   });
 
   it('refreshes session tokens', () => {

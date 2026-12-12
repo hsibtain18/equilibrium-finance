@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.assist import QuickDefaultsPublic
 from app.schemas.ledger import ExpenseCreate, TransactionCreate, TransactionPublic
+from app.schemas.person_ledger import SplitLinePublic
 from app.schemas.v1_extra import ExpenseCreateV2, TransactionEditPublic, TransactionUpdate
 from app.services.auth import AuthError
 from app.services.gaps import get_transaction, save_receipt
@@ -17,6 +19,9 @@ from app.services.ledger import (
     list_recent_transactions,
     to_transaction_public,
 )
+from app.services.merchants import remember_category
+from app.services.person_ledger import transaction_split_lines
+from app.services.quick_add import quick_defaults
 from app.services.v1_features import (
     create_expense_v2,
     export_transactions_csv,
@@ -80,6 +85,7 @@ def post_expense(
         txn = create_expense(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    remember_category(db, current_user.id, txn.merchant, txn.category_id)
     return to_transaction_public(db, txn)
 
 
@@ -93,6 +99,7 @@ def post_expense_rich(
         txn = create_expense_v2(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    remember_category(db, current_user.id, txn.merchant, txn.category_id)
     return to_transaction_public(db, txn)
 
 
@@ -107,6 +114,14 @@ def post_transaction(
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return to_transaction_public(db, txn)
+
+
+@router.get("/quick-defaults", response_model=QuickDefaultsPublic)
+def get_quick_defaults(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> QuickDefaultsPublic:
+    return quick_defaults(db, current_user.id)
 
 
 @router.get("/{txn_id}", response_model=TransactionPublic)
@@ -157,5 +172,17 @@ def get_edits(
 ) -> list[TransactionEditPublic]:
     try:
         return list_edits(db, current_user.id, txn_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.get("/{txn_id}/splits", response_model=list[SplitLinePublic])
+def get_splits(
+    txn_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[SplitLinePublic]:
+    try:
+        return transaction_split_lines(db, current_user, txn_id)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc

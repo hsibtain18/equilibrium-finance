@@ -1,14 +1,17 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { GroupPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })
@@ -20,6 +23,14 @@ export class GroupsComponent implements OnInit {
   readonly people = signal<PersonPublic[]>([]);
   readonly selected = signal<string[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(true);
+  readonly showForm = signal(false);
+  readonly tab = signal<'active' | 'past'>('active');
+  readonly preview = signal(false);
+
+  readonly activeGroups = computed(() => this.groups().filter((g) => g.status === 'active'));
+  readonly pastGroups = computed(() => this.groups().filter((g) => g.status !== 'active'));
+  readonly visible = computed(() => (this.tab() === 'active' ? this.activeGroups() : this.pastGroups()));
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -27,12 +38,24 @@ export class GroupsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.reload();
     this.ledger.listPeople().subscribe((p) => this.people.set(p));
   }
 
   reload(): void {
-    this.ledger.listGroups().subscribe((g) => this.groups.set(g));
+    this.ledger.listGroups().subscribe({
+      next: (g) => {
+        this.groups.set(g);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('Could not load trips.');
+      },
+    });
   }
 
   togglePerson(id: string, checked: boolean): void {
@@ -42,6 +65,7 @@ export class GroupsComponent implements OnInit {
   }
 
   create(): void {
+    if (this.preview()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -57,9 +81,31 @@ export class GroupsComponent implements OnInit {
         next: () => {
           this.form.reset({ name: '', group_type: 'trip' });
           this.selected.set([]);
+          this.showForm.set(false);
+          this.tab.set('active');
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not create group'),
+        error: (err) => {
+          if (isSampleLock(err)) this.preview.set(true);
+          this.error.set(apiErrorMessage(err, 'Could not create group'));
+        },
       });
+  }
+
+  typeIcon(type: string): string {
+    if (type === 'household') return 'home';
+    if (type === 'group') return 'groups';
+    return 'landscape';
+  }
+
+  initials(name: string): string {
+    return (
+      name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0]?.toUpperCase() ?? '')
+        .join('') || '?'
+    );
   }
 }

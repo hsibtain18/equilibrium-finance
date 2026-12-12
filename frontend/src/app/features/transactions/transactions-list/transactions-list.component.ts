@@ -1,43 +1,165 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { CurrencyPipe, TitleCasePipe } from '@angular/common';
+import { ConfirmService } from '../../../shared/confirm/confirm.service';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
+import { LocalOfflineDraft } from '../../../core/offline/offline-db';
+
+type TypeFilter = '' | 'expense' | 'income' | 'transfer';
+
+interface DayGroup {
+  key: string;
+  label: string;
+  rows: TransactionPublic[];
+}
+
+const CATEGORY_ICONS: [RegExp, string][] = [
+  [/food|dining|restaurant|cafe|coffee/i, 'restaurant'],
+  [/grocer|mart|super/i, 'shopping_cart'],
+  [/transport|commute|ride|careem|uber|rickshaw/i, 'directions_car'],
+  [/fuel|petrol/i, 'local_gas_station'],
+  [/util|electric|bill|gas|water|internet/i, 'bolt'],
+  [/rent|home|house/i, 'home'],
+  [/health|medic|pharma/i, 'medical_services'],
+  [/shop|cloth/i, 'shopping_bag'],
+  [/salary|payroll|income/i, 'account_balance'],
+  [/travel|trip/i, 'luggage'],
+];
 
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
 export class TransactionsListComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly offline = inject(OfflineSyncService);
 
   readonly rows = signal<TransactionPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly edits = signal<{ id: string; summary: string; at: string }[]>([]);
   readonly error = signal<string | null>(null);
+  readonly loading = signal(true);
+  readonly showFilters = signal(false);
+  readonly waiting = signal<{ id: string; label: string; amount: number; people: number; failed: string | null }[]>([]);
+  readonly syncing = signal(false);
+
+  readonly typeChips: { value: TypeFilter; label: string }[] = [
+    { value: '', label: 'All' },
+    { value: 'expense', label: 'Expenses' },
+    { value: 'income', label: 'Income' },
+    { value: 'transfer', label: 'Transfers' },
+  ];
 
   readonly filters = this.fb.nonNullable.group({
     q: [''],
-    txn_type: [''],
+    txn_type: ['' as TypeFilter],
     account_id: [''],
     category_id: [''],
     tag: [''],
+  });
+
+  readonly netFlow = computed(() =>
+    this.rows().reduce((sum, r) => {
+      const amt = Number(r.amount) || 0;
+      if (r.txn_type === 'income') return sum + amt;
+      if (r.txn_type === 'expense') return sum - amt;
+      return sum;
+    }, 0),
+  );
+
+  readonly currency = computed(() => this.rows()[0]?.currency_code ?? 'PKR');
+
+  readonly groups = computed<DayGroup[]>(() => {
+    const map = new Map<string, TransactionPublic[]>();
+    for (const r of this.rows()) {
+      const key = r.occurred_on;
+      const list = map.get(key);
+      if (list) list.push(r);
+      else map.set(key, [r]);
+    }
+    return [...map.entries()].map(([key, rows]) => ({ key, label: this.dayLabel(key), rows }));
   });
 
   ngOnInit(): void {
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
     this.ledger.listCategories().subscribe((c) => this.categories.set(c));
     this.search();
+    this.loadWaiting();
+  }
+
+  /** Expenses saved on this phone that haven't reached the server yet. */
+  loadWaiting(): void {
+    this.offline.listLocal().subscribe({
+      next: (drafts) => this.waiting.set(drafts.map((d) => this.describeDraft(d))),
+      error: () => this.waiting.set([]),
+    });
+  }
+
+  syncNow(): void {
+    if (this.syncing()) return;
+    this.syncing.set(true);
+    this.offline.syncNow().subscribe({
+      next: () => {
+        this.syncing.set(false);
+        this.loadWaiting();
+        this.search();
+      },
+      error: () => this.syncing.set(false),
+    });
+  }
+
+  private describeDraft(d: LocalOfflineDraft): { id: string; label: string; amount: number; people: number; failed: string | null } {
+    let body: Record<string, unknown> = {};
+    try {
+      const data = JSON.parse(d.payload_json) as Record<string, unknown>;
+      body = (data['kind'] === 'rich_expense' ? data['payload'] : data) as Record<string, unknown>;
+    } catch {
+      /* keep the empty body: the row still shows as waiting */
+    }
+    const splits = (body['splits'] as unknown[] | undefined) ?? [];
+    return {
+      id: d.id,
+      label: String(body['merchant'] || body['note'] || 'Expense'),
+      amount: Number(body['amount'] ?? 0),
+      people: Math.max(splits.length - 1, 0),
+      failed: d.status === 'failed' ? (d.last_error ?? 'Could not sync') : null,
+    };
+  }
+
+  activeFilterCount(): number {
+    const v = this.filters.getRawValue();
+    return [v.account_id, v.category_id, v.tag].filter(Boolean).length;
+  }
+
+  setType(value: TypeFilter): void {
+    this.filters.patchValue({ txn_type: value });
+    this.search();
+  }
+
+  clearQuery(): void {
+    this.filters.patchValue({ q: '' });
+    this.search();
+  }
+
+  resetFilters(): void {
+    this.filters.patchValue({ account_id: '', category_id: '', tag: '' });
+    this.search();
   }
 
   search(): void {
     const value = this.filters.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
     this.ledger
       .listTransactions({
         q: value.q || undefined,
@@ -48,8 +170,14 @@ export class TransactionsListComponent implements OnInit {
         limit: 100,
       })
       .subscribe({
-        next: (rows) => this.rows.set(rows),
-        error: () => this.error.set('Could not load transactions.'),
+        next: (rows) => {
+          this.rows.set(rows);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.error.set('Could not load transactions.');
+        },
       });
   }
 
@@ -75,11 +203,48 @@ export class TransactionsListComponent implements OnInit {
     });
   }
 
-  quickTag(id: string, tags: string | null | undefined): void {
-    const next = prompt('Tags (comma-separated)', tags ?? '') ?? null;
+  hashtags(tags: string): string {
+    return tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((t) => `#${t}`)
+      .join(' ');
+  }
+
+  async quickTag(id: string, tags: string | null | undefined): Promise<void> {
+    const next = await this.confirm.askText({
+      header: 'Tags',
+      message: 'Separate tags with commas',
+      value: tags ?? '',
+      placeholder: 'trip, office',
+    });
     if (next === null) return;
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
       next: () => this.search(),
     });
+  }
+
+  signed(row: TransactionPublic): number {
+    const amt = Number(row.amount) || 0;
+    return row.txn_type === 'income' ? amt : -amt;
+  }
+
+  iconFor(row: TransactionPublic): string {
+    if (row.txn_type === 'transfer') return 'swap_horiz';
+    if (row.txn_type === 'income') return 'south_west';
+    const hay = `${row.category_name ?? ''} ${row.merchant ?? ''}`;
+    return CATEGORY_ICONS.find(([re]) => re.test(hay))?.[1] ?? 'receipt_long';
+  }
+
+  private dayLabel(iso: string): string {
+    const d = new Date(`${iso}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return iso;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   }
 }

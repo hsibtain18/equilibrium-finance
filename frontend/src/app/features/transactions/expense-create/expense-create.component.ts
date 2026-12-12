@@ -1,16 +1,56 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { AccountPublic, CategoryPublic, GroupPublic, PersonPublic } from '../../../core/api/ledger.models';
-import { LedgerService } from '../../../core/api/ledger.service';
+import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
+import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
+import { SmartMatchComponent } from '../../../shared/smart-match/smart-match.component';
+
+import {
+  AccountPublic,
+  CategoryPublic,
+  GroupPublic,
+  MerchantSuggestion,
+  PersonPublic,
+} from '../../../core/api/ledger.models';
+import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** Split `total` across `keys` in whole paisa; the last one absorbs the rounding. */
+function distribute(total: number, keys: string[]): Record<string, number> {
+  const each = round2(total / keys.length);
+  let used = 0;
+  return Object.fromEntries(
+    keys.map((k, i) => {
+      const v = i === keys.length - 1 ? round2(total - used) : each;
+      used += v;
+      return [k, v];
+    }),
+  );
+}
 
 @Component({
   selector: 'app-expense-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [
+    CurrencyPipe,
+    NgTemplateOutlet,
+    ReactiveFormsModule,
+    RouterLink,
+    SampleBannerComponent,
+    MerchantSuggestionsComponent,
+    SmartMatchComponent,
+  ],
   templateUrl: './expense-create.component.html',
   styleUrl: './expense-create.component.scss',
 })
@@ -18,15 +58,20 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  readonly ai = inject(AiAvailabilityService);
+  private readonly offline = inject(OfflineSyncService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly people = signal<PersonPublic[]>([]);
+  readonly peopleState = signal<'loading' | 'ready' | 'error'>('loading');
   readonly groups = signal<GroupPublic[]>([]);
   readonly splitWith = signal<string[]>([]);
   readonly coPayers = signal<string[]>([]);
   readonly splitMode = signal<SplitMode>('equal');
   readonly submitting = signal(false);
+  readonly preview = signal(false);
   readonly error = signal<string | null>(null);
   readonly receiptFile = signal<File | null>(null);
 
@@ -34,7 +79,8 @@ export class ExpenseCreateComponent implements OnInit {
     account_id: ['', Validators.required],
     category_id: [''],
     group_id: [''],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    // Starts empty (not 0) so typing "123" gives 123, not "0123".
+    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
     occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
     merchant: [''],
     note: [''],
@@ -42,15 +88,120 @@ export class ExpenseCreateComponent implements OnInit {
     receipt_url: [''],
   });
 
+  private readonly amount = toSignal(this.form.controls.amount.valueChanges, { initialValue: 0 });
+  readonly categoryId = toSignal(this.form.controls.category_id.valueChanges, { initialValue: '' });
+  readonly accountId = toSignal(this.form.controls.account_id.valueChanges, { initialValue: '' });
+  readonly merchant = toSignal(this.form.controls.merchant.valueChanges, { initialValue: '' });
+  readonly merchantFocused = signal(false);
+
+  readonly participants = computed(() => (this.splitWith().length ? this.splitWith().length + 1 : 0));
+  readonly eachShare = computed(() => {
+    const n = this.participants();
+    return n ? Math.round((Number(this.amount()) / n) * 100) / 100 : 0;
+  });
+
+  /** Keys of everyone in the split: 'me' plus each friend's id. */
+  readonly keys = computed(() => (this.splitWith().length ? ['me', ...this.splitWith()] : []));
+  /**
+   * Values the user has typed, in the current mode's unit: rupees (exact),
+   * percent (percent) or share count (shares). Once any is set, the split is custom.
+   */
+  private readonly custom = signal<Record<string, number>>({});
+  /** Fields the user edited by hand: "settle" never touches these. */
+  readonly locked = signal<string[]>([]);
+  /** Raw text of edited inputs, so typing "12." is not rewritten under the cursor. */
+  private readonly drafts = signal<Record<string, string>>({});
+
+  readonly isCustom = computed(() => Object.keys(this.custom()).length > 0);
+  /** What the per-person values must add up to: the total, 100 %, or nothing (shares). */
+  readonly target = computed(() => {
+    const mode = this.splitMode();
+    if (mode === 'percent') return 100;
+    if (mode === 'shares') return null;
+    return Number(this.amount()) || 0;
+  });
+  /** Per-person values in the current mode's unit. */
+  readonly values = computed<Record<string, number>>(() => {
+    const keys = this.keys();
+    if (!keys.length) return {};
+    if (this.isCustom()) {
+      const custom = this.custom();
+      return Object.fromEntries(keys.map((k) => [k, custom[k] ?? 0]));
+    }
+    if (this.splitMode() === 'shares') return Object.fromEntries(keys.map((k) => [k, 1]));
+    const target = this.splitMode() === 'percent' ? 100 : Number(this.amount()) || 0;
+    return distribute(target, keys);
+  });
+  /** Per-person rupee amounts, whatever the mode. */
+  readonly amounts = computed<Record<string, number>>(() => {
+    const keys = this.keys();
+    const values = this.values();
+    const total = Number(this.amount()) || 0;
+    const mode = this.splitMode();
+    if (mode === 'exact' || mode === 'equal') return values;
+    const base = mode === 'percent' ? 100 : keys.reduce((s, k) => s + (values[k] ?? 0), 0);
+    return Object.fromEntries(keys.map((k) => [k, base ? round2((total * (values[k] ?? 0)) / base) : 0]));
+  });
+  /** Target minus everything assigned; non-zero means the split does not add up yet. */
+  readonly unsettled = computed(() => {
+    const target = this.target();
+    if (!this.keys().length || target === null) return 0;
+    const assigned = Object.values(this.values()).reduce((a, b) => a + b, 0);
+    return round2(target - assigned);
+  });
+  readonly unlockedKeys = computed(() => this.keys().filter((k) => !this.locked().includes(k)));
+
+  /** Short label for the unit typed into each row. */
+  readonly unit = computed(() => {
+    const mode = this.splitMode();
+    return mode === 'percent' ? '%' : mode === 'shares' ? '×' : 'Rs';
+  });
+
+  /** How the unsettled remainder reads in the current unit. */
+  unsettledText(): string {
+    const v = Math.abs(this.unsettled());
+    return this.splitMode() === 'percent' ? `${v}%` : `Rs ${v.toLocaleString('en-PK')}`;
+  }
+
+  inputText(key: string): string | number {
+    return this.drafts()[key] ?? this.values()[key] ?? 0;
+  }
+
+  editAmount(key: string, text: string): void {
+    if (this.splitMode() === 'equal') this.splitMode.set('exact');
+    const raw = Math.max(0, Number(text) || 0);
+    const value = this.splitMode() === 'shares' ? Math.round(raw) : round2(raw);
+    const base = this.isCustom() ? this.custom() : this.values();
+    this.custom.set({ ...base, [key]: value });
+    this.drafts.update((d) => ({ ...d, [key]: text }));
+    this.locked.update((l) => (l.includes(key) ? l : [...l, key]));
+  }
+
+  /** Give whatever is still unassigned to everyone you did not edit. */
+  settleRest(): void {
+    const free = this.unlockedKeys();
+    const target = this.target();
+    if (!free.length || target === null) return;
+    const values = this.values();
+    const lockedSum = this.locked().reduce((sum, k) => sum + (values[k] ?? 0), 0);
+    const remaining = round2(target - lockedSum);
+    if (remaining < 0) return;
+    this.custom.set({ ...values, ...distribute(remaining, free) });
+    this.drafts.set({});
+  }
+
+  private resetCustom(): void {
+    this.custom.set({});
+    this.locked.set([]);
+    this.drafts.set({});
+  }
+
   ngOnInit(): void {
+    // Fetch the form data in parallel with the sample-lock check; waiting for it first
+    // added a full database round trip before anything could appear.
+    this.loadFormData();
     this.ledger.getOnboardingStatus().subscribe({
-      next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-          return;
-        }
-        this.loadFormData();
-      },
+      next: (ob) => this.preview.set(ob.sample_data_active),
       error: () => {
         // Fail closed: unknown sample-lock status → send home instead of inviting writes.
         this.error.set('Could not verify ledger status. Try again from Home.');
@@ -60,38 +211,153 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   private loadFormData(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const amount = Number(query.get('amount'));
+    if (amount > 0) this.form.patchValue({ amount });
+    if (query.get('merchant')) this.form.patchValue({ merchant: query.get('merchant')! });
+
     this.ledger.listAccounts().subscribe({
       next: (accounts) => {
         this.accounts.set(accounts);
-        if (accounts.length && !this.form.controls.account_id.value) {
+        const wanted = query.get('account');
+        if (wanted && accounts.some((a) => a.id === wanted)) {
+          this.form.controls.account_id.setValue(wanted);
+        } else if (accounts.length && !this.form.controls.account_id.value) {
           this.form.controls.account_id.setValue(accounts[0].id);
         }
       },
     });
     this.ledger.listCategories('expense').subscribe({
-      next: (categories) => this.categories.set(categories),
+      next: (categories) => {
+        this.categories.set(categories);
+        const wanted = query.get('category');
+        if (wanted && categories.some((c) => c.id === wanted)) this.form.patchValue({ category_id: wanted });
+      },
     });
-    this.ledger.listPeople().subscribe((p) => this.people.set(p));
-    this.ledger.listGroups().subscribe((g) => this.groups.set(g));
+    this.loadPeople();
+    this.ledger.listGroups().subscribe((g) => {
+      this.groups.set(g);
+      const groupId = this.route.snapshot.queryParamMap.get('group');
+      if (groupId && g.some((x) => x.id === groupId)) this.form.patchValue({ group_id: groupId });
+    });
+  }
+
+  loadPeople(): void {
+    this.peopleState.set('loading');
+    this.ledger.listPeople().subscribe({
+      next: (p) => {
+        this.people.set(p);
+        this.peopleState.set('ready');
+      },
+      error: () => this.peopleState.set('error'),
+    });
+  }
+
+  pickMerchant(item: MerchantSuggestion): void {
+    this.form.controls.merchant.setValue(item.name);
+  }
+
+  accountIcon(type: string): string {
+    switch (type) {
+      case 'cash':
+        return 'payments';
+      case 'wallet':
+        return 'account_balance_wallet';
+      case 'credit':
+        return 'credit_card';
+      default:
+        return 'account_balance';
+    }
   }
 
   setMode(mode: SplitMode): void {
+    if (mode !== this.splitMode()) this.resetCustom();
     this.splitMode.set(mode);
   }
 
-  toggleSplit(id: string, checked: boolean): void {
-    this.splitWith.update((ids) =>
-      checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
+  readonly pickerOpen = signal(false);
+  readonly pickerQuery = signal('');
+  readonly pending = signal<string[]>([]);
+
+  /** Friends not in the split yet, narrowed by the search box. */
+  readonly pickable = computed(() => {
+    const q = this.pickerQuery().trim().toLowerCase();
+    const added = this.splitWith();
+    return this.people().filter(
+      (p) => !added.includes(p.id) && (!q || p.display_name.toLowerCase().includes(q)),
     );
-    if (!checked) {
-      this.coPayers.update((ids) => ids.filter((x) => x !== id));
+  });
+
+  /** Everyone in the split must be accounted for before the expense can be saved. */
+  readonly splitIncomplete = computed(() => this.keys().length > 0 && this.unsettled() !== 0);
+
+  openPicker(): void {
+    this.pending.set([]);
+    this.pickerQuery.set('');
+    this.pickerOpen.set(true);
+  }
+
+  closePicker(): void {
+    this.pickerOpen.set(false);
+  }
+
+  togglePending(id: string, checked: boolean): void {
+    this.pending.update((ids) => (checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id)));
+  }
+
+  addPending(): void {
+    const ids = this.pending();
+    if (ids.length) {
+      this.resetCustom();
+      this.splitWith.update((cur) => Array.from(new Set([...cur, ...ids])));
     }
+    this.pickerOpen.set(false);
+  }
+
+  /**
+   * Take someone out of the split. Everyone else keeps the amount they had, so the
+   * removed share shows up as unsettled until it is given to someone.
+   */
+  removePerson(id: string): void {
+    const remaining = this.splitWith().filter((x) => x !== id);
+    const kept = Object.fromEntries(Object.entries(this.values()).filter(([k]) => k !== id));
+    this.coPayers.update((ids) => ids.filter((x) => x !== id));
+    this.paidDrafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+    this.splitWith.set(remaining);
+    if (!remaining.length) {
+      this.resetCustom();
+      this.splitMode.set('equal');
+      return;
+    }
+    if (this.splitMode() === 'equal') this.splitMode.set('exact');
+    this.custom.set(kept);
+    this.locked.update((l) => l.filter((k) => k !== id));
+    this.drafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
   }
 
   togglePayer(id: string, checked: boolean): void {
     this.coPayers.update((ids) =>
       checked ? Array.from(new Set([...ids, id])) : ids.filter((x) => x !== id),
     );
+    if (!checked) this.paidDrafts.update((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)));
+  }
+
+  /** Cash each co-payer says they handed over, as typed. Blank means "paid their share". */
+  readonly paidDrafts = signal<Record<string, string>>({});
+
+  paidText(id: string): string {
+    return this.paidDrafts()[id] ?? '';
+  }
+
+  setPaid(id: string, text: string): void {
+    this.paidDrafts.update((d) => ({ ...d, [id]: text }));
+  }
+
+  /** Rupees a co-payer handed over, or undefined to let the server use their share. */
+  private coPaid(personId: string | null, coPayers: string[]): number | undefined {
+    if (!personId || !coPayers.includes(personId)) return undefined;
+    const n = Number(this.paidDrafts()[personId]);
+    return n > 0 ? round2(n) : undefined;
   }
 
   onReceiptPicked(event: Event): void {
@@ -100,8 +366,17 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.preview()) return;
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
+      return;
+    }
+    if (this.keys().length && this.unsettled() !== 0) {
+      this.error.set('The split does not add up to the total yet. Settle the remaining amount first.');
+      return;
+    }
+    if (this.keys().length && !Object.values(this.values()).some((v) => v > 0)) {
+      this.error.set('Give at least one person a share of the bill.');
       return;
     }
     this.submitting.set(true);
@@ -119,6 +394,7 @@ export class ExpenseCreateComponent implements OnInit {
       percent?: number;
       shares?: number;
       is_payer?: boolean;
+      paid_amount?: number;
     }[] = [];
 
     if (others.length) {
@@ -128,56 +404,45 @@ export class ExpenseCreateComponent implements OnInit {
           person_id,
           shares: 1,
           is_payer: person_id ? coPayers.includes(person_id) : false,
+          paid_amount: this.coPaid(person_id, coPayers),
         }));
-      } else if (mode === 'shares') {
-        splits = participants.map((person_id) => ({
-          person_id,
-          shares: person_id ? 1 : 1,
-          is_payer: person_id ? coPayers.includes(person_id) : false,
-        }));
-      } else if (mode === 'percent') {
-        const each = Math.floor((100 / participants.length) * 100) / 100;
-        let used = 0;
-        splits = participants.map((person_id, idx) => {
-          const percent = idx === participants.length - 1 ? Math.round((100 - used) * 100) / 100 : each;
-          used += percent;
-          return {
-            person_id,
-            percent,
-            is_payer: person_id ? coPayers.includes(person_id) : false,
-          };
-        });
       } else {
-        const each = Math.round((amount / participants.length) * 100) / 100;
-        let used = 0;
-        splits = participants.map((person_id, idx) => {
-          const lineAmount =
-            idx === participants.length - 1 ? Math.round((amount - used) * 100) / 100 : each;
-          used += lineAmount;
-          return {
+        // The API rejects zero lines, so people set to 0 are simply left out of the split.
+        const values = this.values();
+        const field = mode === 'shares' ? 'shares' : mode === 'percent' ? 'percent' : 'amount';
+        splits = participants
+          .filter((person_id) => (values[person_id ?? 'me'] ?? 0) > 0)
+          .map((person_id) => ({
             person_id,
-            amount: lineAmount,
+            [field]: values[person_id ?? 'me'],
             is_payer: person_id ? coPayers.includes(person_id) : false,
-          };
-        });
+            paid_amount: this.coPaid(person_id, coPayers),
+          }));
       }
     }
 
+    const body: RichExpensePayload = {
+      account_id: value.account_id,
+      category_id: value.category_id || null,
+      group_id: value.group_id || null,
+      amount,
+      occurred_on: value.occurred_on,
+      merchant: value.merchant || null,
+      note: value.note || null,
+      tags: value.tags || null,
+      receipt_url: value.receipt_url || null,
+      split_mode: others.length ? mode : 'exact',
+      payer_person_ids: coPayers,
+      splits,
+    };
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.saveOnDevice(body);
+      return;
+    }
+
     this.ledger
-      .createRichExpense({
-        account_id: value.account_id,
-        category_id: value.category_id || null,
-        group_id: value.group_id || null,
-        amount,
-        occurred_on: value.occurred_on,
-        merchant: value.merchant || null,
-        note: value.note || null,
-        tags: value.tags || null,
-        receipt_url: value.receipt_url || null,
-        split_mode: others.length ? mode : 'exact',
-        payer_person_ids: coPayers,
-        splits,
-      })
+      .createRichExpense(body)
       .subscribe({
         next: (txn) => {
           const file = this.receiptFile();
@@ -193,19 +458,38 @@ export class ExpenseCreateComponent implements OnInit {
             },
             error: (err) => {
               this.submitting.set(false);
-              this.error.set(err?.error?.detail ?? 'Expense saved, but receipt upload failed.');
+              this.error.set(apiErrorMessage(err, 'Expense saved, but receipt upload failed.'));
             },
           });
         },
         error: (err) => {
+          // No connection: keep the expense on this phone and send it when we are back online.
+          if (err?.status === 0) {
+            this.saveOnDevice(body);
+            return;
+          }
           this.submitting.set(false);
-          const detail = err?.error?.detail ?? 'Could not save expense.';
-          if (err?.status === 409) {
-            void this.router.navigateByUrl('/home?sampleLock=1');
+          const detail = apiErrorMessage(err, 'Could not save expense.');
+          if (isSampleLock(err)) {
+            this.preview.set(true);
             return;
           }
           this.error.set(detail);
         },
       });
+  }
+
+  /** Local-first save: the expense (splits included) is stored on the device and synced automatically. */
+  private saveOnDevice(body: RichExpensePayload): void {
+    this.offline.enqueueRichExpense(body).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        void this.router.navigateByUrl('/transactions');
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+      },
+    });
   }
 }

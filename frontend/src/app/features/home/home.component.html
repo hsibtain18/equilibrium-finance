@@ -30,7 +30,7 @@
       </div>
     </div>
     <div class="quick">
-      <button type="button" class="icon-btn" (click)="toggleHide()" aria-label="Hide balances">
+      <button type="button" class="icon-btn" (click)="toggleHide()" [attr.aria-label]="hideBalances() ? 'Show balances' : 'Hide balances'" [attr.aria-pressed]="hideBalances()">
         <span class="material-symbols-outlined">{{ hideBalances() ? 'visibility_off' : 'visibility' }}</span>
       </button>
       <a routerLink="/friends" class="icon-btn" aria-label="Friends">
@@ -84,7 +84,7 @@
         <strong>Pakistan sample data</strong>
         <p>This is demo content only — clear it when you start tracking real money.</p>
       </div>
-      <button type="button" class="link" [disabled]="busy()" (click)="clearSample()">Clear sample</button>
+      <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">Clear sample</button>
     </div>
   }
 
@@ -104,7 +104,13 @@
           <span class="material-symbols-outlined">add_circle</span>
           Log expense
         </button>
-        <button type="button" class="eq-cta-secondary" (click)="requestAlteration('/expenses/ai')">
+        <button
+          type="button"
+          class="eq-cta-secondary"
+          [disabled]="!ai.reachable()"
+          [title]="ai.reachable() ? 'Log with AI' : 'AI is off until the local model responds'"
+          (click)="requestAlteration('/expenses/ai')"
+        >
           <span class="material-symbols-outlined" style="color: var(--eq-secondary)">auto_awesome</span>
           AI text
         </button>
@@ -114,6 +120,26 @@
         </button>
       </div>
     </article>
+
+    @if (visibleNudges().length) {
+      <section class="nudges" aria-label="Insights">
+        @for (n of visibleNudges(); track n.id) {
+          <article class="eq-card nudge" [attr.data-severity]="n.severity">
+            <span class="material-symbols-outlined">{{ nudgeIcon(n.kind) }}</span>
+            <div>
+              <p class="nudge-title">{{ n.title }}</p>
+              <p class="nudge-body">{{ n.body }}</p>
+              @if (n.action_url) {
+                <a [routerLink]="n.action_url">Open</a>
+              }
+            </div>
+            <button type="button" class="nudge-close" (click)="dismissNudge(n.id)" aria-label="Dismiss">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </article>
+        }
+      </section>
+    }
 
     <section class="strip">
       <div class="block-head">
@@ -185,7 +211,7 @@
             <div class="txn-body">
               <p class="title">{{ txn.merchant || txn.note || txn.category_name || 'Transaction' }}</p>
               <p class="meta">
-                {{ txn.category_name || txn.txn_type }} · {{ txn.account_name }}
+                {{ txn.category_name || (txn.txn_type | titlecase) }} · {{ txn.account_name }}
               </p>
             </div>
             <div class="txn-right">

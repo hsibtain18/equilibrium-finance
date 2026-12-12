@@ -97,7 +97,8 @@ def _resolve_splits(
                 "percent": Decimal(line.percent) if line.percent is not None else None,
                 "amount": Decimal(line.amount) if line.amount is not None else None,
                 "is_self": is_self,
-                "is_payer": line.is_payer,
+                "is_payer": line.is_payer or line.paid_amount is not None,
+                "paid_amount": Decimal(line.paid_amount) if line.paid_amount is not None else None,
             }
         )
 
@@ -183,9 +184,15 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
     db.flush()
 
     payer_ids = set(payload.payer_person_ids)
+    label = txn.note or txn.merchant or "Split expense"
     for line in resolved_splits:
         is_self = line["is_self"]
         split_amount = Decimal(line["amount"])
+        co_payer = not is_self and (line["person_id"] in payer_ids or bool(line.get("is_payer")))
+        # A co-payer paid their share unless they told us how much they actually handed over.
+        paid = None
+        if co_payer:
+            paid = line["paid_amount"] if line.get("paid_amount") is not None else split_amount
         db.add(
             TransactionSplit(
                 transaction_id=txn.id,
@@ -194,25 +201,39 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
                 share_type=payload.split_mode,
                 shares=line["shares"],
                 amount=split_amount,
+                is_payer=co_payer,
+                paid_amount=paid,
             )
         )
-        # Multi-payer: if this person is marked as a co-payer, they don't owe me.
-        if (
-            not is_self
-            and line["person_id"] is not None
-            and line["person_id"] not in payer_ids
-            and not line.get("is_payer")
-        ):
-            _ensure_iou_from_split(db, user_id, line["person_id"], split_amount, txn.note)
+        # Whatever they still owe (or are owed back) becomes an IOU with that person.
+        if not is_self and line["person_id"] is not None:
+            owed = split_amount - (paid or Decimal("0"))
+            if owed > 0:
+                _ensure_iou_from_split(db, user_id, line["person_id"], owed, label, transaction_id=txn.id)
+            elif owed < 0:
+                _ensure_iou_from_split(
+                    db, user_id, line["person_id"], -owed, label, direction="i_owe", transaction_id=txn.id
+                )
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
     db.refresh(txn)
+    if payload.group_id is not None or resolved_splits:
+        from app.services.shared_expenses import notify_shared_expense  # local import: avoids a cycle
+
+        notify_shared_expense(db, user_id, txn, resolved_splits)
+        db.refresh(txn)
     return txn
 
 
 def _ensure_iou_from_split(
-    db: Session, owner_id: UUID, person_id: UUID, amount: Decimal, note: str | None
+    db: Session,
+    owner_id: UUID,
+    person_id: UUID,
+    amount: Decimal,
+    note: str | None,
+    direction: str = "they_owe",
+    transaction_id: UUID | None = None,
 ) -> None:
     person = db.scalar(
         select(Person).where(Person.id == person_id, Person.owner_user_id == owner_id)
@@ -222,18 +243,24 @@ def _ensure_iou_from_split(
     iou = Iou(
         owner_user_id=owner_id,
         person_id=person_id,
-        direction="they_owe",
+        transaction_id=transaction_id,
+        direction=direction,
         amount=amount,
         remaining_amount=amount,
         note=note or "Split expense",
         status="open",
     )
     db.add(iou)
+    body = (
+        f"{person.display_name} owes you PKR {amount}"
+        if direction == "they_owe"
+        else f"You owe {person.display_name} PKR {amount}"
+    )
     db.add(
         AppNotification(
             user_id=owner_id,
             title="IOU created from split",
-            body=f"{person.display_name} owes you PKR {amount}",
+            body=body,
             kind="iou",
         )
     )
@@ -427,17 +454,13 @@ def create_person(db: Session, user_id: UUID, payload: PersonCreate) -> Person:
         status=status,
     )
     db.add(person)
-    if status == "invited":
-        db.add(
-            AppNotification(
-                user_id=user_id,
-                title="Invite queued",
-                body=f"Invite for {payload.display_name} is ready (email/phone not sent in demo)",
-                kind="invite",
-            )
-        )
     db.commit()
     db.refresh(person)
+    if status == "invited" and (person.email or person.phone):
+        from app.services.gaps import queue_invite  # local import: gaps imports this module
+
+        queue_invite(db, user_id, person.id)  # sends the email + records the notification
+        db.refresh(person)
     return person
 
 
@@ -517,6 +540,13 @@ def settle_iou(db: Session, user_id: UUID, iou_id: UUID, payload: SettleIou) -> 
     )
     db.commit()
     db.refresh(iou)
+    from app.services.person_ledger import notify_counterpart  # local import: avoids a cycle
+
+    person = db.get(Person, iou.person_id)
+    owner = db.get(User, user_id)
+    if person is not None and owner is not None:
+        notify_counterpart(db, owner, person, amount, iou.direction)
+        db.refresh(iou)
     return iou
 
 

@@ -1,13 +1,98 @@
 <div class="shell">
+  <nav class="side-nav" aria-label="Main menu">
+    <a routerLink="/home" class="brand" aria-label="Equilibrium home">
+      <span class="brand-mark"><span class="material-symbols-outlined">balance</span></span>
+      <span class="brand-text">
+        <strong>Equilibrium</strong>
+        <small>Finance PK</small>
+      </span>
+    </a>
+
+    <div class="side-actions">
+      <a routerLink="/expenses/new" class="side-cta primary" title="New transaction">
+        <span class="material-symbols-outlined">add</span>
+        <span class="side-label">New transaction</span>
+      </a>
+      @if (ai.reachable()) {
+        <a routerLink="/expenses/ai" class="side-cta" title="AI log">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <span class="side-label">AI log</span>
+        </a>
+      } @else {
+        <span class="side-cta off" title="AI is off until the local model responds" aria-disabled="true">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <span class="side-label">AI log</span>
+        </span>
+      }
+    </div>
+
+    @for (section of sections; track section.title) {
+      <div class="side-section">
+        <p class="side-title">{{ section.title }}</p>
+        @for (item of section.items; track item.path) {
+          <a
+            class="side-link"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            [title]="item.label"
+          >
+            <span class="material-symbols-outlined">{{ item.icon }}</span>
+            <span class="side-label">{{ item.label }}</span>
+          </a>
+        }
+      </div>
+    }
+
+    <div class="side-footer">
+      <a class="side-link" routerLink="/settings" routerLinkActive="active" title="Settings">
+        <span class="material-symbols-outlined">settings</span>
+        <span class="side-label">Settings</span>
+      </a>
+    </div>
+  </nav>
+
   <main class="content">
+    @if (api.offline() || api.loadFailed()) {
+      <div class="net-banner" role="alert">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ api.offline() ? 'wifi_off' : 'cloud_off' }}</span>
+        <span class="msg">
+          {{ api.offline() ? "You're offline. Changes will sync when you're back." : "Some data couldn't load." }}
+        </span>
+        @if (!api.offline()) {
+          <button type="button" (click)="retryPage()">Retry</button>
+          <button type="button" class="close" aria-label="Dismiss" (click)="api.dismiss()">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        }
+      </div>
+    }
     <router-outlet />
   </main>
 
   <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
-    <ion-fab-button routerLink="/expenses/new" color="primary" aria-label="Add transaction">
+    <ion-fab-button color="primary" aria-label="Quick add expense" (click)="quickOpen.set(true)">
       <ion-icon name="add-outline" />
     </ion-fab-button>
   </ion-fab>
+
+  <ion-modal
+    class="quick-add-modal"
+    [isOpen]="quickOpen()"
+    (didDismiss)="quickOpen.set(false)"
+  >
+    <ng-template>
+      <app-quick-add (saved)="onQuickSaved($event)" (closed)="quickOpen.set(false)" />
+    </ng-template>
+  </ion-modal>
+
+  @if (toast(); as t) {
+    <div class="shell-toast" role="status">
+      <span class="material-symbols-outlined">check_circle</span>
+      <span>{{ t.text }}</span>
+      <a [routerLink]="['/transactions', t.id]" (click)="toast.set(null)">View</a>
+    </div>
+  }
 
   <ion-tab-bar class="shell-tab-bar" aria-label="Primary">
     <ion-tab-button tab="home" routerLink="/home" routerLinkActive="tab-selected">

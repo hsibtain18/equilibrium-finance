@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 
-import { LedgerService } from '../api/ledger.service';
+import { LedgerService, RichExpensePayload } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
 import {
   LocalOfflineDraft,
@@ -40,6 +40,23 @@ export class OfflineSyncService {
       return throwError(() => new Error('Sign in before queuing offline drafts'));
     }
     const payload_json = JSON.stringify({ kind: 'expense', ...payload });
+    return from(enqueueLocalDraft(userId, payload_json)).pipe(
+      tap(() => {
+        void this.refreshLocalCount();
+        if (typeof navigator !== 'undefined' && navigator.onLine && this.auth.getAccessToken()) {
+          this.syncNow().subscribe();
+        }
+      }),
+    );
+  }
+
+  /** Save a full expense, splits included, on this device to send when the connection is back. */
+  enqueueRichExpense(payload: RichExpensePayload): Observable<LocalOfflineDraft> {
+    const userId = this.auth.getUserId();
+    if (!userId) {
+      return throwError(() => new Error('Sign in before saving offline'));
+    }
+    const payload_json = JSON.stringify({ kind: 'rich_expense', payload });
     return from(enqueueLocalDraft(userId, payload_json)).pipe(
       tap(() => {
         void this.refreshLocalCount();
@@ -120,30 +137,17 @@ export class OfflineSyncService {
       return 0;
     }
     for (const draft of drafts) {
+      // Drafts that already failed for a real reason are kept for the user to see, not retried forever.
+      if (draft.status === 'failed') continue;
       try {
         const data = JSON.parse(draft.payload_json) as Record<string, unknown>;
-        if (data['kind'] !== 'expense') {
-          await markLocalDraftFailed(draft.id, 'Unsupported draft kind');
-          continue;
-        }
-        await new Promise<void>((resolve, reject) => {
-          this.ledger
-            .createExpense({
-              account_id: String(data['account_id']),
-              category_id: (data['category_id'] as string | null | undefined) ?? null,
-              amount: data['amount'] as string | number,
-              occurred_on: String(data['occurred_on']),
-              note: (data['note'] as string | null | undefined) ?? null,
-              merchant: (data['merchant'] as string | null | undefined) ?? null,
-            })
-            .subscribe({
-              next: () => resolve(),
-              error: (err) => reject(err),
-            });
-        });
+        await this.sendDraft(data);
         await deleteLocalDraft(draft.id);
         pushed += 1;
       } catch (err) {
+        const status = (err as { status?: number })?.status;
+        // No connection or a server hiccup: leave it queued and try again on the next sync.
+        if (status === 0 || (typeof status === 'number' && status >= 500)) break;
         const message =
           (err as { error?: { detail?: string } })?.error?.detail ||
           (err as Error)?.message ||
@@ -152,5 +156,27 @@ export class OfflineSyncService {
       }
     }
     return pushed;
+  }
+
+  private sendDraft(data: Record<string, unknown>): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const done = { next: () => resolve(), error: (err: unknown) => reject(err) };
+      if (data['kind'] === 'rich_expense') {
+        this.ledger.createRichExpense(data['payload'] as RichExpensePayload).subscribe(done);
+      } else if (data['kind'] === 'expense') {
+        this.ledger
+          .createExpense({
+            account_id: String(data['account_id']),
+            category_id: (data['category_id'] as string | null | undefined) ?? null,
+            amount: data['amount'] as string | number,
+            occurred_on: String(data['occurred_on']),
+            note: (data['note'] as string | null | undefined) ?? null,
+            merchant: (data['merchant'] as string | null | undefined) ?? null,
+          })
+          .subscribe(done);
+      } else {
+        reject(new Error('Unsupported draft kind'));
+      }
+    });
   }
 }

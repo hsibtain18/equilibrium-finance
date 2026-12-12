@@ -1,22 +1,24 @@
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
 
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
 export class RecurringComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
-  private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
 
   readonly rules = signal<RecurringPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -24,6 +26,8 @@ export class RecurringComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly showForm = signal(false);
+  readonly preview = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     account_id: ['', Validators.required],
@@ -40,9 +44,7 @@ export class RecurringComponent implements OnInit {
   ngOnInit(): void {
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
-        if (ob.sample_data_active) {
-          void this.router.navigateByUrl('/home?sampleLock=1');
-        }
+        this.preview.set(ob.sample_data_active);
       },
     });
     this.ledger.listAccounts().subscribe((a) => {
@@ -61,7 +63,7 @@ export class RecurringComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.preview()) return;
     this.busy.set(true);
     this.error.set(null);
     const v = this.form.getRawValue();
@@ -81,31 +83,41 @@ export class RecurringComponent implements OnInit {
         next: () => {
           this.busy.set(false);
           this.form.patchValue({ merchant: '', note: '', amount: 1000 });
+          this.showForm.set(false);
           this.reload();
         },
         error: (err) => {
           this.busy.set(false);
-          this.error.set(err?.error?.detail ?? 'Could not create recurring rule.');
+          this.error.set(apiErrorMessage(err, 'Could not create recurring rule.'));
         },
       });
   }
 
   toggleActive(rule: RecurringPublic): void {
+    if (this.preview()) return;
     this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Update failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Update failed')),
     });
   }
 
-  remove(rule: RecurringPublic): void {
-    if (!confirm(`Delete recurring “${rule.merchant || rule.note || rule.frequency}”?`)) return;
+  async remove(rule: RecurringPublic): Promise<void> {
+    if (this.preview()) return;
+    const ok = await this.confirm.ask({
+      header: 'Delete recurring?',
+      message: `“${rule.merchant || rule.note || rule.frequency}” will stop being logged.`,
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
     this.ledger.deleteRecurring(rule.id).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Delete failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Delete failed')),
     });
   }
 
   runDue(): void {
+    if (this.preview()) return;
     this.busy.set(true);
     this.notice.set(null);
     this.ledger.runDueRecurring().subscribe({
@@ -120,7 +132,7 @@ export class RecurringComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(err?.error?.detail ?? 'Run due failed');
+        this.error.set(apiErrorMessage(err, 'Run due failed'));
       },
     });
   }

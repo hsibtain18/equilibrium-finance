@@ -3,6 +3,7 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { SocialProviderPublic } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { requestGoogleIdToken } from '../../../core/auth/google-identity';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-social-buttons',
@@ -50,7 +51,7 @@ export class SocialButtonsComponent implements OnInit {
         },
         error: (err) => {
           this.loading.set(false);
-          const message = err?.error?.detail ?? `Could not sign in with ${provider.display_name}`;
+          const message = apiErrorMessage(err, `Could not sign in with ${provider.display_name}`);
           this.localError.set(message);
           this.errorChange.emit(message);
         },

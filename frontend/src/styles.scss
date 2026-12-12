@@ -78,6 +78,85 @@
   --eq-surface-high: var(--eq-surface-container-high);
 }
 
+/* Responsive layout tokens. Phones keep the Stitch single column; wider screens
+   get a side menu (see shell) and wider content. */
+:root {
+  --eq-side-width: 0px;
+  --eq-page-max: 430px;   /* dashboards and lists */
+  --eq-form-max: 430px;   /* forms and detail screens */
+}
+
+@media (min-width: 768px) {
+  :root {
+    --eq-side-width: 80px;
+    --eq-page-max: 900px;
+    --eq-form-max: 640px;
+    --eq-margin: 1.5rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --eq-side-width: 256px;
+    --eq-page-max: 1160px;
+    --eq-form-max: 720px;
+    --eq-margin: 2rem;
+  }
+}
+
+/* Page roots are CSS grids; without this a horizontal scroller (balances, chips)
+   stretches the implicit column past the screen edge on phones. */
+.page,
+.home {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Ionic pins <body> in place (position: fixed; overflow: hidden) so that each
+   <ion-content> can scroll on its own. Our pages are plain sections, not
+   ion-content, so give scrolling back to the document. The tab bar, + button and
+   toast are position: fixed, so they need ancestors without transform/contain. */
+body {
+  position: static;
+  height: auto;
+  min-height: 100%;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transform: none;
+  overscroll-behavior-y: auto;
+}
+
+ion-app.ion-page {
+  position: relative;
+  inset: auto;
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  contain: none;
+  overflow: visible;
+}
+
+/* Small text-only links ("See all", "History", "Add person"...) keep their look but
+   get a 40px-tall touch area. */
+.see-all,
+.history,
+.text-btn,
+.add-toggle,
+a.sync,
+button.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+
 /* Map Ionic tokens onto Equilibrium palette */
 :root {
   --ion-font-family: Inter, system-ui, sans-serif;
@@ -191,4 +270,161 @@ a {
   color: var(--eq-on-surface);
   font-weight: 600;
   cursor: pointer;
+}
+
+.eq-cta-primary,
+.eq-cta-secondary {
+  transition: transform 0.12s ease, opacity 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+}
+
+/* Overlays must cover the viewport, not the (taller, scrolling) page. Ionic's own
+   `position: absolute` only worked while ion-app was exactly one screen tall. */
+ion-modal,
+ion-popover,
+ion-alert,
+ion-action-sheet,
+ion-loading,
+ion-toast {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+}
+
+/* While any overlay is open: blur what is behind it and stop the page from scrolling. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html:has(ion-modal.show-modal, ion-alert:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden)) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* backdrop-filter can't reach the page from inside the overlay host, so blur the page
+   pieces themselves. Each fixed piece is blurred on its own: a filter on an ancestor
+   would become their containing block and pull them off the screen edge. */
+.shell > .content,
+.shell > .side-nav,
+.shell > .shell-tab-bar,
+.shell > .shell-fab {
+  transition: filter 0.2s ease;
+}
+
+html:has(ion-modal.show-modal, ion-alert:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden)) {
+  .shell > .content,
+  .shell > .side-nav,
+  .shell > .shell-tab-bar,
+  .shell > .shell-fab {
+    filter: blur(5px) saturate(0.85);
+  }
+}
+
+ion-modal,
+ion-alert,
+ion-action-sheet {
+  --backdrop-opacity: 0.45;
+}
+
+/* App-styled confirm dialog (ConfirmService). */
+ion-alert.eq-alert {
+  --background: var(--eq-surface-container-low);
+  --max-width: 340px;
+  --width: calc(100% - 48px);
+
+  .alert-wrapper {
+    border-radius: 22px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  }
+
+  .alert-title {
+    color: var(--eq-on-surface);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .alert-message {
+    color: var(--eq-on-surface-variant);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .alert-button-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem 1rem;
+  }
+
+  .alert-button {
+    margin: 0;
+    min-height: 44px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: none;
+    justify-content: center;
+  }
+
+  .alert-input-group {
+    padding: 4px 20px 8px;
+  }
+
+  .alert-input {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--eq-outline-variant);
+    border-radius: 12px;
+    background: var(--eq-surface-container);
+    color: var(--eq-on-surface);
+    font-size: 16px;
+  }
+
+  .alert-input:focus {
+    border-color: var(--eq-primary);
+    outline: none;
+  }
+
+  .eq-alert-cancel {
+    background: var(--eq-surface-container-high);
+    color: var(--eq-on-surface);
+  }
+
+  .eq-alert-ok {
+    background: var(--eq-primary-container);
+    color: #fff;
+  }
+
+  .eq-alert-danger {
+    background: var(--eq-error-container);
+    color: var(--eq-error);
+  }
+
+  .alert-button-inner {
+    justify-content: center;
+  }
+}
+
+/* Quick-add bottom sheet: sized to its content and pinned to the bottom edge. */
+ion-modal.quick-add-modal {
+  --height: auto;
+  --width: 100%;
+  --max-width: 560px;
+  --border-radius: 24px 24px 0 0;
+  --background: var(--eq-surface-container-low);
+  align-items: flex-end;
+
+  .ion-page {
+    position: relative;
+    display: block;
+    contain: content;
+  }
 }

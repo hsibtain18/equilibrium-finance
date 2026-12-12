@@ -5,22 +5,42 @@ import { RouterLink } from '@angular/router';
 
 import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+import { apiErrorMessage } from '../../core/api/api-status.service';
+import { ConfirmService } from '../../shared/confirm/confirm.service';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
 export class FriendsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly confirm = inject(ConfirmService);
 
   readonly people = signal<PersonPublic[]>([]);
   readonly ious = signal<IouPublic[]>([]);
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
+  readonly pendingRequests = signal(0);
+  readonly filter = signal<'all' | 'they_owe' | 'i_owe' | 'settled'>('all');
+  readonly showPersonForm = signal(false);
+  readonly showIouForm = signal(false);
+  readonly preview = signal(false);
+
+  readonly filteredIous = computed(() => {
+    const f = this.filter();
+    return this.ious().filter((i) => {
+      if (f === 'all') return true;
+      if (f === 'settled') return i.status !== 'open';
+      return i.direction === f && i.status === 'open';
+    });
+  });
+
+  readonly settledCount = computed(() => this.ious().filter((i) => i.status !== 'open').length);
 
   readonly owedToYou = computed(() =>
     this.ious()
@@ -57,6 +77,9 @@ export class FriendsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.getOnboardingStatus().subscribe({
+      next: (ob) => this.preview.set(ob.sample_data_active),
+    });
     this.reload();
   }
 
@@ -68,9 +91,14 @@ export class FriendsComponent implements OnInit {
       }
     });
     this.ledger.listIous().subscribe((i) => this.ious.set(i));
+    this.ledger.listFriendRequests().subscribe({
+      next: (r) => this.pendingRequests.set(r.incoming.length),
+      error: () => this.pendingRequests.set(0),
+    });
   }
 
   addPerson(): void {
+    if (this.preview()) return;
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       return;
@@ -87,13 +115,15 @@ export class FriendsComponent implements OnInit {
         next: () => {
           this.personForm.reset({ display_name: '', email: '', phone: '', invite: false });
           this.message.set('Person saved');
+          this.showPersonForm.set(false);
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not add person'),
+        error: (err) => this.fail(err, 'Could not add person'),
       });
   }
 
   addIou(): void {
+    if (this.preview()) return;
     if (this.iouForm.invalid) {
       this.iouForm.markAllAsTouched();
       return;
@@ -109,29 +139,56 @@ export class FriendsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.message.set('IOU recorded');
+          this.showIouForm.set(false);
           this.reload();
         },
-        error: (err) => this.error.set(err?.error?.detail ?? 'Could not create IOU'),
+        error: (err) => this.fail(err, 'Could not create IOU'),
       });
   }
 
-  settle(iou: IouPublic): void {
-    const raw = prompt(`Settle amount (remaining ${iou.remaining_amount})`, String(iou.remaining_amount));
-    if (!raw) return;
+  async settle(iou: IouPublic): Promise<void> {
+    if (this.preview()) return;
+    const raw = await this.confirm.askText({
+      header: 'Settle up',
+      message: `Remaining: Rs ${Number(iou.remaining_amount).toLocaleString('en-PK')}`,
+      value: String(iou.remaining_amount),
+      type: 'number',
+      confirmText: 'Settle',
+    });
+    if (!raw || Number(raw) <= 0) return;
     this.ledger.settleIou(iou.id, raw).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(err?.error?.detail ?? 'Settle failed'),
+      error: (err) => this.fail(err, 'Settle failed'),
     });
+  }
+
+  private fail(err: { status?: number; error?: { detail?: string } }, fallback: string): void {
+    if (isSampleLock(err)) this.preview.set(true);
+    this.error.set(apiErrorMessage(err, fallback));
   }
 
   invite(person: PersonPublic): void {
     this.ledger.invitePerson(person.id).subscribe({
-      next: () => {
-        this.message.set(`Invite queued for ${person.display_name}`);
+      next: (inv) => {
+        this.error.set(null);
+        this.message.set(this.inviteMessage(person.display_name, inv.status));
         this.reload();
       },
-      error: (err) => this.error.set(err?.error?.detail ?? 'Invite failed'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Invite failed')),
     });
+  }
+
+  private inviteMessage(name: string, status: string): string {
+    switch (status) {
+      case 'sent':
+        return `Invitation emailed to ${name}`;
+      case 'failed':
+        return `Email to ${name} could not be delivered. Try again later.`;
+      case 'not_configured':
+        return `Email delivery isn't set up on this server, so ${name} wasn't emailed.`;
+      default:
+        return `Invite saved for ${name}`;
+    }
   }
 
   initials(name: string | null): string {
@@ -140,6 +197,7 @@ export class FriendsComponent implements OnInit {
   }
 
   focusIou(): void {
-    document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.showIouForm.set(true);
+    setTimeout(() => document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 }
