@@ -128,6 +128,23 @@
           <li class="empty">No split balances yet. Add a group expense.</li>
         }
       </ul>
+      @if (payments(g.balances); as plan) {
+        @if (plan.length && g.status !== 'settled') {
+          <div class="plan">
+            <p class="eq-label">To settle up</p>
+            <ul>
+              @for (p of plan; track $index) {
+                <li>
+                  <span class="who">{{ p.from }}</span>
+                  <span class="material-symbols-outlined">arrow_right_alt</span>
+                  <span class="who">{{ p.to }}</span>
+                  <span class="amt">{{ p.amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      }
       @if (g.status !== 'settled' && g.balances.length) {
         <button class="eq-cta-primary" type="button" [disabled]="settling() || preview()" (click)="settle()">
           <span class="material-symbols-outlined">check_circle</span>

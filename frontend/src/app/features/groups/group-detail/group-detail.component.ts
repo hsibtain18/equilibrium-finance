@@ -70,6 +70,33 @@ export class GroupDetailComponent implements OnInit {
   }
 
   /** What you paid minus your share: positive means the group owes you. */
+  /**
+   * The fewest payments that settle the trip: the person who owes most pays the person
+   * who is owed most, until everyone is level.
+   */
+  payments(balances: { display_name: string; net_amount: string | number }[]): { from: string; to: string; amount: number }[] {
+    const debtors = balances
+      .map((b) => ({ name: b.display_name, left: -this.amountNumber(b.net_amount) }))
+      .filter((b) => b.left > 0.5)
+      .sort((a, b) => b.left - a.left);
+    const creditors = balances
+      .map((b) => ({ name: b.display_name, left: this.amountNumber(b.net_amount) }))
+      .filter((b) => b.left > 0.5)
+      .sort((a, b) => b.left - a.left);
+    const out: { from: string; to: string; amount: number }[] = [];
+    let i = 0;
+    let j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].left, creditors[j].left);
+      out.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(pay) });
+      debtors[i].left -= pay;
+      creditors[j].left -= pay;
+      if (debtors[i].left < 0.5) i++;
+      if (creditors[j].left < 0.5) j++;
+    }
+    return out.filter((p) => p.amount > 0);
+  }
+
   poolNet(pool: GroupPool): number {
     return Math.round(this.amountNumber(pool.you_paid) - this.amountNumber(pool.your_share));
   }
