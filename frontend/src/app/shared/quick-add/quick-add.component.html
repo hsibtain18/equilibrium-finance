@@ -27,6 +27,17 @@
     />
   </label>
 
+  @if (repeats().length) {
+    <div class="repeats" role="group" aria-label="Repeat a recent expense">
+      @for (r of repeats(); track $index) {
+        <button type="button" class="repeat" (click)="repeat(r)">
+          <span class="material-symbols-outlined">replay</span>
+          {{ r.merchant }} · {{ cur.format(r.amount, 0) }}
+        </button>
+      }
+    </div>
+  }
+
   <div>
     <label class="merchant">
       <span class="material-symbols-outlined">storefront</span>

@@ -336,10 +336,18 @@ export interface FriendRequestsResponse {
   outgoing: FriendRequestPublic[];
 }
 
+export interface RecentExpense {
+  merchant: string | null;
+  amount: string | number;
+  account_id: string;
+  category_id: string | null;
+}
+
 export interface QuickDefaults {
   account_id: string | null;
   category_id: string | null;
   recent_category_ids: string[];
+  recent_expenses?: RecentExpense[];
 }
 
 export interface CategoryMatch {

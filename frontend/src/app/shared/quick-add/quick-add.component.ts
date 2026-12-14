@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
-import { AccountPublic, CategoryPublic, MerchantSuggestion, TransactionPublic } from '../../core/api/ledger.models';
+import { AccountPublic, CategoryPublic, MerchantSuggestion, RecentExpense, TransactionPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { MerchantSuggestionsComponent } from '../merchant-suggestions/merchant-suggestions.component';
 import { isSampleLock } from '../sample-banner/sample-banner.component';
@@ -34,6 +34,7 @@ export class QuickAddComponent implements OnInit {
   private readonly allCategories = signal<CategoryPublic[]>([]);
   private readonly recentIds = signal<string[]>([]);
   readonly loading = signal(true);
+  readonly repeats = signal<RecentExpense[]>([]);
   readonly submitting = signal(false);
   readonly preview = signal(false);
   readonly error = signal<string | null>(null);
@@ -75,6 +76,7 @@ export class QuickAddComponent implements OnInit {
         this.accounts.set(accounts);
         this.allCategories.set(categories);
         this.recentIds.set(defaults.recent_category_ids);
+        this.repeats.set(defaults.recent_expenses ?? []);
         const account =
           accounts.find((a) => a.id === defaults.account_id)?.id ?? accounts[0]?.id ?? '';
         const category = categories.some((c) => c.id === defaults.category_id) ? defaults.category_id! : '';
@@ -86,6 +88,17 @@ export class QuickAddComponent implements OnInit {
         this.loading.set(false);
         this.error.set('Could not load your accounts. Try again.');
       },
+    });
+  }
+
+  /** One tap fills the form from an earlier expense; the user only has to confirm. */
+  repeat(r: RecentExpense): void {
+    this.categoryChosen.set(true);
+    this.form.patchValue({
+      amount: Number(r.amount),
+      merchant: r.merchant ?? '',
+      category_id: r.category_id ?? '',
+      account_id: r.account_id,
     });
   }
 
