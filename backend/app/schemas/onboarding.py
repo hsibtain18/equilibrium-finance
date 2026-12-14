@@ -14,4 +14,5 @@ class OnboardingStatus(BaseModel):
 
 
 class PopulateSampleRequest(BaseModel):
-    country_code: str = Field(default="PK", min_length=2, max_length=2)
+    # Optional: defaults to the profile's own country. A different one is refused.
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)

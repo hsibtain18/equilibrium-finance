@@ -2,11 +2,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import forget_cached_user, get_current_user
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
+    CountryOption,
+    SetCountryRequest,
     LoginRequest,
     LogoutRequest,
     RefreshRequest,
@@ -22,6 +24,7 @@ from app.services.auth import (
     register_user,
     rotate_refresh_token,
 )
+from app.services.profile import change_country, country_options
 from app.services.rate_limit import (
     assert_login_allowed,
     record_login_failure,
@@ -51,6 +54,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> Registe
             email=str(payload.email),
             password=payload.password,
             full_name=payload.full_name,
+            country_code=payload.country_code,
         )
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
@@ -109,3 +113,24 @@ def logout(
 @router.get("/me", response_model=UserPublic)
 def me(current_user: User = Depends(get_current_user)) -> UserPublic:
     return UserPublic.model_validate(current_user)
+
+
+@router.get("/countries", response_model=list[CountryOption])
+def countries() -> list[dict[str, str]]:
+    """Countries a profile can be created in (public: the sign-up form needs it)."""
+    return country_options()
+
+
+@router.put("/me/country", response_model=UserPublic)
+def set_country(
+    payload: SetCountryRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> UserPublic:
+    """Change country while the ledger is still empty. After that the currency is fixed."""
+    try:
+        user = change_country(db, current_user, payload.country_code)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    forget_cached_user(user.id)
+    return UserPublic.model_validate(user)

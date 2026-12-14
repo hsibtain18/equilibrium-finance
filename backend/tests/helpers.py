@@ -16,11 +16,17 @@ def register_and_login(
     email: str | None = None,
     password: str = "CorrectHorseBattery!",
     full_name: str = "Test User",
+    country_code: str | None = None,
 ) -> dict:
     mail = email or f"user-{uuid4().hex[:10]}@example.com"
     reg = client.post(
         "/api/v1/auth/register",
-        json={"email": mail, "password": password, "full_name": full_name},
+        json={
+            "email": mail,
+            "password": password,
+            "full_name": full_name,
+            **({"country_code": country_code} if country_code else {}),
+        },
     )
     assert reg.status_code == 201, reg.text
     login = client.post("/api/v1/auth/login", json={"email": mail, "password": password})

@@ -3,13 +3,21 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.core.countries import normalize_country
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
     full_name: str | None = Field(default=None, max_length=120)
+    country_code: str = Field(default="PK", min_length=2, max_length=2)
+
+    @field_validator("country_code")
+    @classmethod
+    def _country(cls, value: str) -> str:
+        return normalize_country(value)
 
 
 class LoginRequest(BaseModel):
@@ -35,6 +43,9 @@ class UserPublic(BaseModel):
     id: UUID
     email: EmailStr
     full_name: str | None
+    country_code: str = "PK"
+    country_name: str = "Pakistan"
+    currency_code: str = "PKR"
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -43,3 +54,20 @@ class UserPublic(BaseModel):
 class RegisterResponse(BaseModel):
     user: UserPublic
     tokens: TokenResponse
+
+
+class SetCountryRequest(BaseModel):
+    country_code: str = Field(min_length=2, max_length=2)
+
+    @field_validator("country_code")
+    @classmethod
+    def _country(cls, value: str) -> str:
+        return normalize_country(value)
+
+
+class CountryOption(BaseModel):
+    code: str
+    name: str
+    currency: str
+    symbol: str
+    flag: str

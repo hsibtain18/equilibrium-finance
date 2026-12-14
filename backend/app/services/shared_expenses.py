@@ -26,9 +26,9 @@ from app.services.friends import _friend_person, display_name_for
 logger = logging.getLogger("equilibrium.shared_expenses")
 
 
-def _money(value: Decimal) -> str:
+def _money(value: Decimal, currency: str = "PKR") -> str:
     value = Decimal(value)
-    return f"PKR {value:,.0f}" if value == value.to_integral_value() else f"PKR {value:,.2f}"
+    return f"{currency} {value:,.0f}" if value == value.to_integral_value() else f"{currency} {value:,.2f}"
 
 
 def notify_shared_expense(
@@ -91,9 +91,9 @@ def notify_shared_expense(
             recipient = db.get(User, uid)
             if recipient is None or not recipient.is_active:
                 continue
-            body = f"{adder_name} added \u201c{label}\u201d for {_money(txn.amount)}{where}."
+            body = f"{adder_name} added \u201c{label}\u201d for {_money(txn.amount, txn.currency_code)}{where}."
             if share is not None:
-                body += f" Your share: {_money(share)}."
+                body += f" Your share: {_money(share, txn.currency_code)}."
             db.add(
                 AppNotification(
                     user_id=uid,

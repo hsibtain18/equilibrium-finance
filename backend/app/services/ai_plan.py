@@ -22,6 +22,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.countries import display_currency, money_prefix, set_display_currency
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
@@ -95,7 +96,7 @@ transfers, IOUs, splitting bills, trips, recurring bills). Anything else (scienc
 coding, news, "what is a quantum computer") is out of scope: reply {"relevant": false, "reason": "...", "actions": [], "deferred": []}.
 
 Allowed actions (use "ref" on create_* steps so later steps can point at them):
-1. {"type":"create_account","ref":string|null,"name":string,"account_type":"bank|cash|wallet|credit","currency":"PKR","opening_balance":number|null}
+1. {"type":"create_account","ref":string|null,"name":string,"account_type":"bank|cash|wallet|credit","opening_balance":number|null}
 2. {"type":"create_trip","ref":string|null,"name":string,"members":[string]}
 3. {"type":"add_transaction","kind":"expense|income","account":string|null,"account_ref":string|null,"trip":string|null,"trip_ref":string|null,"amount":number,"category":string|null,"merchant":string|null,"note":string|null,"occurred_on":"YYYY-MM-DD"|null,"paid_by":"me"|string,"split":null|{"mode":"equal|percent|exact|shares","parts":[{"person":"me"|string,"percent":number|null,"amount":number|null,"shares":number|null}]}}
 4. {"type":"add_transfer","from_account":string|null,"from_account_ref":string|null,"to_account":string|null,"to_account_ref":string|null,"amount":number,"occurred_on":"YYYY-MM-DD"|null,"note":string|null}
@@ -123,7 +124,7 @@ def build_system_prompt(catalog: Catalog, today: date) -> str:
     people = ", ".join(name for _, name in catalog.people) or "(none)"
     return (
         _PROMPT_RULES
-        + f"\nContext: today is {today.isoformat()} ({today.strftime('%A')}). Default currency PKR.\n"
+        + f"\nContext: today is {today.isoformat()} ({today.strftime('%A')}). The profile has ONE currency, {catalog.currency}; never convert or mention another currency.\n"
         + f"Known accounts: {accounts}.\nKnown categories: {categories}.\nKnown friends: {people}.\n"
     )
 
@@ -198,7 +199,7 @@ def rs(value: Decimal | int | float | str) -> str:
     text = f"{amount:,.2f}"
     if text.endswith(".00"):
         text = text[:-3]
-    return f"Rs {text}"
+    return f"{money_prefix(display_currency())}{text}"
 
 
 def _next_day_of_month(today: date, day: int) -> date:
@@ -238,6 +239,7 @@ class _Runner:
 
     def __post_init__(self) -> None:
         self.catalog = load_catalog(self.db, self.user.id)
+        set_display_currency(self.catalog.currency)
         for uid, name in self.catalog.accounts:
             self.accounts[name.lower()] = _Ent(uid, name)
         for uid, name in self.catalog.people:
@@ -340,7 +342,7 @@ class _Runner:
             ent = existing
         else:
             opening = a.opening_balance or Decimal("0")
-            step.summary = f"Create {a.account_type} account “{a.name.strip()}” ({a.currency})" + (
+            step.summary = f"Create {a.account_type} account “{a.name.strip()}” ({display_currency()})" + (
                 f" with {rs(opening)}" if opening else ""
             )
             if self.execute:
@@ -350,7 +352,6 @@ class _Runner:
                     AccountCreate(
                         name=a.name,
                         account_type=a.account_type,
-                        currency_code=a.currency,
                         opening_balance=opening,
                     ),
                 )

@@ -8,6 +8,7 @@ from sqlalchemy import Boolean, DateTime, String, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.countries import country_of, currency_for
 from app.db.base import Base
 
 if TYPE_CHECKING:
@@ -25,6 +26,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Home country. It fixes the profile's one currency (see app/core/countries.py).
+    country_code: Mapped[str] = mapped_column(String(2), nullable=False, server_default="PK")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -37,6 +40,14 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
+    @property
+    def currency_code(self) -> str:
+        return currency_for(self.country_code)
+
+    @property
+    def country_name(self) -> str:
+        return country_of(self.country_code).name
 
     refresh_tokens: Mapped[list[RefreshToken]] = relationship(
         back_populates="user",

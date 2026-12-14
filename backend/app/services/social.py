@@ -3,6 +3,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.countries import normalize_country
+
 from app.models.social import SocialAccount, SocialProvider
 from app.models.user import User
 from app.schemas.auth import TokenResponse
@@ -143,7 +145,9 @@ def _verify_google_id_token(id_token: str, client_id: str) -> dict:
     return info
 
 
-def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, TokenResponse]:
+def social_login(
+    db: Session, *, provider: str, id_token: str, country_code: str = "PK"
+) -> tuple[User, TokenResponse]:
     key = provider.strip().lower()
     cfg = get_enabled_provider(db, key)
 
@@ -170,7 +174,9 @@ def social_login(db: Session, *, provider: str, id_token: str) -> tuple[User, To
     user = db.scalar(select(User).where(User.email == email))
     is_new_user = user is None
     if user is None:
-        user = User(email=email, password_hash=None, full_name=full_name)
+        user = User(
+            email=email, password_hash=None, full_name=full_name, country_code=normalize_country(country_code)
+        )
         db.add(user)
         db.flush()
     else:

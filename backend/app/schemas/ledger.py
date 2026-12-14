@@ -10,7 +10,8 @@ from pydantic import BaseModel, Field, field_validator
 class AccountCreate(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     account_type: str = Field(description="cash | bank | wallet | credit")
-    currency_code: str = Field(default="PKR", min_length=3, max_length=3)
+    # Optional: a profile has exactly one currency, so this is filled in (and checked) server-side.
+    currency_code: str | None = Field(default=None, min_length=3, max_length=3)
     opening_balance: Decimal = Field(default=Decimal("0.00"))
 
     @field_validator("account_type")
@@ -24,8 +25,8 @@ class AccountCreate(BaseModel):
 
     @field_validator("currency_code")
     @classmethod
-    def _validate_currency(cls, value: str) -> str:
-        return value.strip().upper()
+    def _validate_currency(cls, value: str | None) -> str | None:
+        return value.strip().upper() if value else None
 
     @field_validator("name")
     @classmethod
@@ -127,7 +128,7 @@ class TransactionPublic(BaseModel):
 
 
 class HomeSummary(BaseModel):
-    spendable_today: Decimal = Field(description="Sum of cash/bank/wallet balances in PKR")
+    spendable_today: Decimal = Field(description="Sum of cash/bank/wallet balances in the profile currency")
     currency_code: str = "PKR"
     accounts: list[AccountPublic]
     recent_transactions: list[TransactionPublic]

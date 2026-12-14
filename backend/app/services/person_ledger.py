@@ -26,9 +26,9 @@ logger = logging.getLogger("equilibrium.person_ledger")
 ZERO = Decimal("0")
 
 
-def _money(value: Decimal) -> str:
+def _money(value: Decimal, currency: str = "PKR") -> str:
     value = Decimal(value)
-    return f"PKR {value:,.0f}" if value == value.to_integral_value() else f"PKR {value:,.2f}"
+    return f"{currency} {value:,.0f}" if value == value.to_integral_value() else f"{currency} {value:,.2f}"
 
 
 def _own_person(db: Session, user_id: UUID, person_id: UUID) -> Person:
@@ -107,7 +107,7 @@ def person_history(db: Session, user: User, person_id: UUID) -> PersonHistory:
                         kind="shared_by_them",
                         at=txn.created_at,
                         title=txn.note or txn.merchant or "Shared expense",
-                        detail=f"{friend_name} added this ({_money(txn.amount)} total)",
+                        detail=f"{friend_name} added this ({_money(txn.amount, txn.currency_code)} total)",
                         amount=Decimal(split.amount),
                         direction="i_owe",
                     )
@@ -144,10 +144,10 @@ def notify_counterpart(db: Session, me: User, person: Person, amount: Decimal, d
             return
         my_name = display_name_for(db, me)
         if direction == "they_owe":
-            body = f"{my_name} recorded that you paid {_money(amount)}."
+            body = f"{my_name} recorded that you paid {_money(amount, me.currency_code)}."
             title = f"{my_name} recorded your payment"
         else:
-            body = f"{my_name} recorded that they paid you {_money(amount)}."
+            body = f"{my_name} recorded that they paid you {_money(amount, me.currency_code)}."
             title = f"{my_name} paid you"
         db.add(AppNotification(user_id=other.id, title=title, body=body, kind="iou"))
         mine = _friend_person(db, other.id, me)
@@ -182,7 +182,7 @@ def settle_with_person(db: Session, user: User, person_id: UUID, payload: Person
     if total_open <= 0:
         raise AuthError("Nothing is open with this person", status_code=400)
     if amount > total_open:
-        raise AuthError(f"Only {_money(total_open)} is open. Enter that or less.", status_code=400)
+        raise AuthError(f"Only {_money(total_open, user.currency_code)} is open. Enter that or less.", status_code=400)
 
     left = amount
     for iou in ious:
@@ -200,7 +200,7 @@ def settle_with_person(db: Session, user: User, person_id: UUID, payload: Person
         AppNotification(
             user_id=user.id,
             title="Payment recorded",
-            body=f"{verb} {_money(amount)} with {person.display_name}; {_money(total_open - amount)} still open.",
+            body=f"{verb} {_money(amount, user.currency_code)} with {person.display_name}; {_money(total_open - amount, user.currency_code)} still open.",
             kind="iou",
         )
     )

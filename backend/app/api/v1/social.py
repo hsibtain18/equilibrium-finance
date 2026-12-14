@@ -71,7 +71,9 @@ def update_social_provider(
 @router.post("/auth/social/login", response_model=TokenResponse)
 def post_social_login(payload: SocialLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     try:
-        _user, tokens = social_login(db, provider=payload.provider, id_token=payload.id_token)
+        _user, tokens = social_login(
+            db, provider=payload.provider, id_token=payload.id_token, country_code=payload.country_code
+        )
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return tokens

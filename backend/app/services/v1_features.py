@@ -44,6 +44,7 @@ from app.schemas.v1_extra import (
     TransferCreate,
 )
 from app.services.auth import AuthError
+from app.services.profile import user_currency
 
 
 def create_transfer(db: Session, user_id: UUID, payload: TransferCreate) -> Transaction:
@@ -251,10 +252,11 @@ def _ensure_iou_from_split(
         status="open",
     )
     db.add(iou)
+    currency = user_currency(db, owner_id)
     body = (
-        f"{person.display_name} owes you PKR {amount}"
+        f"{person.display_name} owes you {currency} {amount}"
         if direction == "they_owe"
-        else f"You owe {person.display_name} PKR {amount}"
+        else f"You owe {person.display_name} {currency} {amount}"
     )
     db.add(
         AppNotification(
@@ -492,7 +494,7 @@ def create_iou(db: Session, user_id: UUID, payload: IouCreate) -> Iou:
         AppNotification(
             user_id=user_id,
             title="IOU recorded",
-            body=f"{person.display_name}: {payload.direction.replace('_', ' ')} PKR {amount}",
+            body=f"{person.display_name}: {payload.direction.replace('_', ' ')} {user_currency(db, user_id)} {amount}",
             kind="iou",
         )
     )
@@ -534,7 +536,7 @@ def settle_iou(db: Session, user_id: UUID, iou_id: UUID, payload: SettleIou) -> 
         AppNotification(
             user_id=user_id,
             title="IOU settlement",
-            body=f"Settled PKR {amount}; remaining PKR {iou.remaining_amount}",
+            body=f"Settled {iou.currency_code} {amount}; remaining {iou.currency_code} {iou.remaining_amount}",
             kind="iou",
         )
     )

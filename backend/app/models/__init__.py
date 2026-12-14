@@ -17,6 +17,7 @@ from app.models.social import SocialAccount, SocialProvider
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
+from app.models import currency_defaults  # noqa: F401  (registers the per-profile currency defaults)
 
 __all__ = [
     "User",

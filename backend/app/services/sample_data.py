@@ -1,4 +1,4 @@
-"""Country-scoped sample ledger packs (Pakistan first)."""
+"""Country-scoped sample ledger packs (Pakistan, United Arab Emirates, United States)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.core.countries import country_of, currency_for
 from app.models.account import Account
 from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
@@ -22,8 +23,9 @@ from app.models.user import User
 from app.schemas.onboarding import OnboardingStatus
 from app.services.auth import AuthError
 from app.services.gaps import get_or_create_settings
+from app.services.sample_packs import PACKS, Bill, SamplePack
 
-SUPPORTED_SAMPLE_COUNTRIES = {"PK"}
+SUPPORTED_SAMPLE_COUNTRIES = set(PACKS)
 
 SAMPLE_LOCK_MESSAGE = (
     "Clear sample data first, then you can add or edit. "
@@ -75,11 +77,19 @@ def reset_to_first_login(db: Session, user: User) -> OnboardingStatus:
     return onboarding_status(db, user)
 
 
-def populate_sample_data(db: Session, user: User, country_code: str = "PK") -> OnboardingStatus:
-    code = country_code.strip().upper()
+def populate_sample_data(db: Session, user: User, country_code: str | None = None) -> OnboardingStatus:
+    """Load the sample pack for the profile's own country (one profile, one currency)."""
+    home = user.country_code
+    code = (country_code or home).strip().upper()
     if code not in SUPPORTED_SAMPLE_COUNTRIES:
         raise AuthError(
-            f"Sample pack for '{code}' is not available yet. Supported: {', '.join(sorted(SUPPORTED_SAMPLE_COUNTRIES))}",
+            f"Sample pack for '{code}' is not available. Supported: {', '.join(sorted(SUPPORTED_SAMPLE_COUNTRIES))}",
+            status_code=400,
+        )
+    if code != home:
+        raise AuthError(
+            f"This profile is set to {country_of(home).name} ({currency_for(home)}), "
+            f"so only its {currency_for(home)} sample data can be loaded.",
             status_code=400,
         )
     settings = get_or_create_settings(db, user)
@@ -96,8 +106,7 @@ def populate_sample_data(db: Session, user: User, country_code: str = "PK") -> O
     # Empty ledger — still purge leftovers (settings-only edge cases) for a clean pack.
     _purge_user_ledger(db, user.id, sample_only=False)
 
-    if code == "PK":
-        _populate_pakistan(db, user)
+    _populate_pack(db, user, PACKS[code])
 
     settings.sample_data_active = True
     settings.sample_country_code = code
@@ -190,56 +199,34 @@ def _purge_user_ledger(db: Session, user_id: UUID, *, sample_only: bool) -> None
     db.flush()
 
 
-def _populate_pakistan(db: Session, user: User) -> None:
+def _populate_pack(db: Session, user: User, pack: SamplePack) -> None:
     today = date.today()
+    cur = pack.currency
     categories = {
         name: Category(user_id=user.id, name=name, kind=kind, icon=icon, is_sample=True)
-        for name, kind, icon in [
-            ("Food", "expense", "restaurant"),
-            ("Transport", "expense", "directions_bus"),
-            ("Shopping", "expense", "shopping_bag"),
-            ("Bills", "expense", "receipt_long"),
-            ("Health", "expense", "medical_services"),
-            ("Salary", "income", "payments"),
-            ("Freelance", "income", "work"),
-        ]
+        for name, kind, icon in pack.categories
     }
     for cat in categories.values():
         db.add(cat)
     db.flush()
 
-    accounts_spec = [
-        ("HBL Current", "bank", Decimal("185000.00")),
-        ("Cash", "cash", Decimal("12500.00")),
-        ("SadaPay", "wallet", Decimal("8400.00")),
-        ("Meezan Credit", "credit", Decimal("-22000.00")),
-        ("JazzCash", "wallet", Decimal("3200.00")),
-    ]
     accounts: dict[str, Account] = {}
-    for name, account_type, balance in accounts_spec:
+    for name, account_type, balance in pack.accounts:
         acc = Account(
             user_id=user.id,
             name=name,
             account_type=account_type,
-            currency_code="PKR",
+            currency_code=cur,
             balance=balance,
             is_sample=True,
         )
         db.add(acc)
         accounts[name] = acc
     db.flush()
+    main = accounts[pack.main_account]
+    cash = accounts[pack.cash_account]
 
-    samples = [
-        ("expense", "HBL Current", "Food", Decimal("2450.00"), today - timedelta(days=1), "Dinner", "Kaybees"),
-        ("expense", "Cash", "Transport", Decimal("350.00"), today - timedelta(days=1), "Rickshaw", None),
-        ("expense", "SadaPay", "Shopping", Decimal("1890.00"), today - timedelta(days=2), "Groceries", "Imtiaz"),
-        ("expense", "HBL Current", "Bills", Decimal("6200.00"), today - timedelta(days=3), "Electricity", "KE"),
-        ("income", "HBL Current", "Salary", Decimal("250000.00"), today - timedelta(days=5), "Monthly salary", "Employer"),
-        ("expense", "Meezan Credit", "Shopping", Decimal("4500.00"), today - timedelta(days=4), "Online order", "Daraz"),
-        ("expense", "HBL Current", "Food", Decimal("980.00"), today, "Coffee + brunch", "Second Cup"),
-        ("expense", "JazzCash", "Transport", Decimal("180.00"), today, "Careem top-up", "Careem"),
-    ]
-    for txn_type, account_name, category_name, amount, occurred_on, note, merchant in samples:
+    for txn_type, account_name, category_name, amount, days_ago, note, merchant in pack.transactions:
         db.add(
             Transaction(
                 user_id=user.id,
@@ -247,105 +234,69 @@ def _populate_pakistan(db: Session, user: User) -> None:
                 category_id=categories[category_name].id,
                 txn_type=txn_type,
                 amount=amount,
-                currency_code="PKR",
-                occurred_on=occurred_on,
+                currency_code=cur,
+                occurred_on=today - timedelta(days=days_ago),
                 note=note,
                 merchant=merchant,
-                tags="sample,pakistan",
+                tags=f"sample,{pack.tag}",
                 is_sample=True,
             )
         )
 
-    # Transfer ATM cash
-    amount = Decimal("5000.00")
-    accounts["HBL Current"].balance = Decimal(accounts["HBL Current"].balance) - amount
-    accounts["Cash"].balance = Decimal(accounts["Cash"].balance) + amount
+    # Cash withdrawal between two of the user's own accounts.
+    main.balance = Decimal(main.balance) - pack.atm
+    cash.balance = Decimal(cash.balance) + pack.atm
     db.add(
         Transaction(
             user_id=user.id,
-            account_id=accounts["HBL Current"].id,
-            transfer_account_id=accounts["Cash"].id,
+            account_id=main.id,
+            transfer_account_id=cash.id,
             txn_type="transfer",
-            amount=amount,
-            currency_code="PKR",
+            amount=pack.atm,
+            currency_code=cur,
             occurred_on=today,
             note="ATM cash",
-            tags="sample,pakistan,transfer",
+            tags=f"sample,{pack.tag},transfer",
             is_sample=True,
         )
     )
 
-    sara = Person(
-        owner_user_id=user.id,
-        display_name="Sara Khan",
-        email="sara.sample@example.com",
-        phone="+923001112200",
-        status="name_only",
-        is_sample=True,
-    )
-    ali = Person(
-        owner_user_id=user.id,
-        display_name="Ali Raza",
-        email="ali.sample@example.com",
-        phone="+923001112201",
-        status="name_only",
-        is_sample=True,
-    )
-    uncle = Person(
-        owner_user_id=user.id,
-        display_name="Uncle Bilal",
-        status="name_only",
-        is_sample=True,
-    )
-    hamza = Person(
-        owner_user_id=user.id,
-        display_name="Hamza Sheikh",
-        email="hamza.sample@example.com",
-        status="name_only",
-        is_sample=True,
-    )
-    ayesha = Person(
-        owner_user_id=user.id,
-        display_name="Ayesha Malik",
-        email="ayesha.sample@example.com",
-        phone="+923001112203",
-        status="name_only",
-        is_sample=True,
-    )
-    zainab = Person(owner_user_id=user.id, display_name="Zainab Noor", status="name_only", is_sample=True)
-    hassan = Person(
-        owner_user_id=user.id,
-        display_name="Hassan Iqbal",
-        phone="+923001112205",
-        status="name_only",
-        is_sample=True,
-    )
-    db.add_all([sara, ali, uncle, hamza, ayesha, zainab, hassan])
+    people: dict[str, Person] = {}
+    for friend in pack.friends:
+        person = Person(
+            owner_user_id=user.id,
+            display_name=friend.name,
+            email=friend.email,
+            phone=friend.phone,
+            status="name_only",
+            is_sample=True,
+        )
+        people[friend.name] = person
+    db.add_all(people.values())
     db.flush()
 
-    def shared_expense(
-        note: str, merchant: str, category: str, total: Decimal, days_ago: int, friends: list[Person]
-    ) -> dict[str, Iou]:
+    def shared_expense(bill: Bill) -> dict[str, Iou]:
         """A bill you paid and split equally. Each friend gets an IOU linked to it."""
-        when = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        friends = [people[name] for name in bill.friends]
+        when = datetime.now(timezone.utc) - timedelta(days=bill.days_ago)
         txn = Transaction(
             user_id=user.id,
-            account_id=accounts["HBL Current"].id,
-            category_id=categories[category].id,
+            account_id=main.id,
+            category_id=categories[bill.category].id,
             txn_type="expense",
-            amount=total,
-            currency_code="PKR",
-            occurred_on=today - timedelta(days=days_ago),
-            note=note,
-            merchant=merchant,
+            amount=bill.total,
+            currency_code=cur,
+            occurred_on=today - timedelta(days=bill.days_ago),
+            note=bill.note,
+            merchant=bill.merchant,
             tags="sample,split",
             is_sample=True,
         )
         db.add(txn)
         db.flush()
         count = len(friends) + 1
-        share = (total / count).quantize(Decimal("0.01"))
-        mine = total - share * (count - 1)
+        share = (bill.total / count).quantize(Decimal("0.01"))
+        mine = bill.total - share * (count - 1)
         db.add(
             TransactionSplit(
                 transaction_id=txn.id, person_id=None, user_id=user.id, share_type="equal", shares=1, amount=mine
@@ -365,7 +316,8 @@ def _populate_pakistan(db: Session, user: User) -> None:
                 direction="they_owe",
                 amount=share,
                 remaining_amount=share,
-                note=note,
+                currency_code=cur,
+                note=bill.note,
                 status="open",
                 is_sample=True,
                 created_at=when,
@@ -375,36 +327,34 @@ def _populate_pakistan(db: Session, user: User) -> None:
         db.flush()
         return made
 
-    # Four shared bills. Sara is in three, Ali in all four, Hamza and Hassan in one each.
-    dinner = shared_expense("Dinner at Kaybees", "Kaybees", "Food", Decimal("6000.00"), 3, [sara, ali, hamza])
-    groceries = shared_expense("Groceries", "Imtiaz", "Shopping", Decimal("4800.00"), 2, [sara, ali, ayesha])
-    shared_expense("Birthday cake", "Bread & Beyond", "Food", Decimal("2400.00"), 1, [sara, ali, ayesha, zainab])
-    shared_expense("Uber to airport", "Careem", "Transport", Decimal("1500.00"), 0, [ali, hassan])
+    made_bills = [shared_expense(bill) for bill in pack.bills]
 
-    # Sara paid back part of the dinner; Ayesha cleared her grocery share.
-    sara_dinner = dinner["Sara Khan"]
-    sara_dinner.remaining_amount = Decimal("500.00")
-    db.add(IouSettlement(iou_id=sara_dinner.id, amount=Decimal("1000.00"), note="JazzCash"))
-    ayesha_groceries = groceries["Ayesha Malik"]
-    db.add(IouSettlement(iou_id=ayesha_groceries.id, amount=ayesha_groceries.amount, note="Cash"))
-    ayesha_groceries.remaining_amount = Decimal("0.00")
-    ayesha_groceries.status = "settled"
+    # Some friends have paid back part (or all) of what they owed.
+    for bill_index, friend_name, paid, note in pack.paybacks:
+        iou = made_bills[bill_index][friend_name]
+        paid_amount = Decimal(iou.amount) if paid is None else paid
+        db.add(IouSettlement(iou_id=iou.id, amount=paid_amount, note=note))
+        iou.remaining_amount = Decimal(iou.amount) - paid_amount
+        if iou.remaining_amount == 0:
+            iou.status = "settled"
 
+    owe_to, owe_amount, owe_note = pack.i_owe
     db.add(
         Iou(
             owner_user_id=user.id,
-            person_id=ali.id,
+            person_id=people[owe_to].id,
             direction="i_owe",
-            amount=Decimal("800.00"),
-            remaining_amount=Decimal("800.00"),
-            note="Careem share",
+            amount=owe_amount,
+            remaining_amount=owe_amount,
+            currency_code=cur,
+            note=owe_note,
             status="open",
             is_sample=True,
         )
     )
 
     trip = ExpenseGroup(
-        name="Murree trip",
+        name=pack.trip,
         group_type="trip",
         created_by=user.id,
         status="active",
@@ -413,45 +363,30 @@ def _populate_pakistan(db: Session, user: User) -> None:
     db.add(trip)
     db.flush()
     db.add(ExpenseGroupMember(group_id=trip.id, user_id=user.id, role="owner"))
-    db.add(ExpenseGroupMember(group_id=trip.id, person_id=sara.id, role="member"))
-    db.add(ExpenseGroupMember(group_id=trip.id, person_id=ali.id, role="member"))
+    for member in pack.trip_members:
+        db.add(ExpenseGroupMember(group_id=trip.id, person_id=people[member].id, role="member"))
 
-    db.add(
-        Budget(
-            user_id=user.id,
-            category_id=categories["Food"].id,
-            year=today.year,
-            month=today.month,
-            limit_amount=Decimal("25000.00"),
-            is_sample=True,
+    for category_name, limit in pack.budgets:
+        db.add(
+            Budget(
+                user_id=user.id,
+                category_id=categories[category_name].id,
+                year=today.year,
+                month=today.month,
+                limit_amount=limit,
+                currency_code=cur,
+                is_sample=True,
+            )
         )
-    )
-    db.add(
-        Budget(
-            user_id=user.id,
-            category_id=categories["Transport"].id,
-            year=today.year,
-            month=today.month,
-            limit_amount=Decimal("8000.00"),
-            is_sample=True,
+    for name, target, current in pack.goals:
+        db.add(
+            SavingsGoal(
+                user_id=user.id,
+                name=name,
+                target_amount=target,
+                current_amount=current,
+                currency_code=cur,
+                is_sample=True,
+            )
         )
-    )
-    db.add(
-        SavingsGoal(
-            user_id=user.id,
-            name="Emergency fund",
-            target_amount=Decimal("500000.00"),
-            current_amount=Decimal("125000.00"),
-            is_sample=True,
-        )
-    )
-    db.add(
-        SavingsGoal(
-            user_id=user.id,
-            name="Umrah savings",
-            target_amount=Decimal("400000.00"),
-            current_amount=Decimal("95000.00"),
-            is_sample=True,
-        )
-    )
     db.flush()

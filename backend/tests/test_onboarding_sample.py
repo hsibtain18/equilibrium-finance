@@ -96,6 +96,6 @@ def test_unsupported_country_pack() -> None:
     res = client.post(
         "/api/v1/onboarding/sample-data/populate",
         headers=auth["headers"],
-        json={"country_code": "US"},
+        json={"country_code": "GB"},
     )
     assert res.status_code == 400

@@ -13,7 +13,9 @@ from app.models.iou import Iou
 from app.models.person import Person
 from app.models.recurring import RecurringRule
 from app.models.transaction import Transaction
+from app.core.countries import display_money, set_display_currency
 from app.schemas.ai import NudgePublic
+from app.services.profile import user_currency
 
 STALE_IOU_DAYS = 14
 QUIET_DAYS = 3
@@ -25,7 +27,7 @@ _SEVERITY_ORDER = {"critical": 0, "warn": 1, "info": 2}
 
 
 def _fmt(amount: Decimal) -> str:
-    return f"Rs {amount:,.0f}"
+    return display_money(amount)
 
 
 def _budget_nudges(db: Session, user_id: UUID, today: date) -> list[NudgePublic]:
@@ -168,6 +170,7 @@ def _friend_request_nudge(db: Session, user_id: UUID) -> list[NudgePublic]:
 def build_nudges(db: Session, user_id: UUID, today: date | None = None, now: datetime | None = None) -> list[NudgePublic]:
     base = today or date.today()
     moment = now or datetime.now(timezone.utc)
+    set_display_currency(user_currency(db, user_id))
     nudges = (
         _friend_request_nudge(db, user_id)
         + _budget_nudges(db, user_id, base)

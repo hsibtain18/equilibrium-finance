@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session
 from app.models.category import Category
 from app.models.merchant_memory import MerchantMemory
 from app.models.transaction import Transaction
+from app.models.user import User
 from app.schemas.assist import CategoryMatch, MerchantSuggestion
 from app.services.ai_text import merchant_key
 from app.services.merchant_directory import DIRECTORY, DirectoryMerchant
+from app.services.profile import user_country
 
 HISTORY_SCAN_LIMIT = 30
 # A merchant typed by at least this many different users is suggested to everyone. The
@@ -102,14 +104,15 @@ def _history(db: Session, user_id: UUID, query: str) -> dict[str, tuple[str, int
     return found
 
 
-def _popular(db: Session, query: str) -> list[tuple[str, str, int]]:
-    """(merchant_key, display, distinct users) for merchants many users have saved."""
+def _popular(db: Session, query: str, country: str) -> list[tuple[str, str, int]]:
+    """(merchant_key, display, distinct users) for merchants many people in this country have saved."""
     users = func.count(func.distinct(MerchantMemory.user_id))
     return [
         (key, display, n)
         for key, display, n in db.execute(
             select(MerchantMemory.merchant_key, func.max(MerchantMemory.merchant_display), users)
-            .where(MerchantMemory.merchant_key.like(f"%{query}%"))
+            .join(User, User.id == MerchantMemory.user_id)
+            .where(MerchantMemory.merchant_key.like(f"%{query}%"), User.country_code == country)
             .group_by(MerchantMemory.merchant_key)
             .having(users >= POPULAR_MIN_USERS)
             .order_by(users.desc())
@@ -212,6 +215,7 @@ def search_merchants(db: Session, user_id: UUID, q: str, limit: int = 8) -> list
     query = merchant_key(q)
     if not query:
         return []
+    country = user_country(db, user_id)  # a profile only sees its own country's merchants
 
     ranked: list[tuple[int, int, MerchantSuggestion]] = []
     seen: set[str] = set()
@@ -239,6 +243,8 @@ def search_merchants(db: Session, user_id: UUID, q: str, limit: int = 8) -> list
         )
 
     for entry in DIRECTORY:
+        if not entry.available_in(country):
+            continue
         keys = _directory_keys(entry)
         if any(k in seen for k in keys):
             continue
@@ -256,7 +262,7 @@ def search_merchants(db: Session, user_id: UUID, q: str, limit: int = 8) -> list
             )
         )
 
-    for key, display, users in _popular(db, query):
+    for key, display, users in _popular(db, query, country):
         if key in seen or directory_entry(display):
             continue
         score = _match_score(query, [key])

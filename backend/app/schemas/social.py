@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from app.core.countries import normalize_country
 
 
 class SocialProviderPublic(BaseModel):
@@ -51,3 +53,10 @@ class SocialProviderPatch(BaseModel):
 class SocialLoginRequest(BaseModel):
     provider: str = Field(min_length=2, max_length=40)
     id_token: str = Field(min_length=20)
+    # Only used when this sign-in creates a brand-new profile; an existing profile keeps its country.
+    country_code: str = Field(default="PK", min_length=2, max_length=2)
+
+    @field_validator("country_code")
+    @classmethod
+    def _country(cls, value: str) -> str:
+        return normalize_country(value)

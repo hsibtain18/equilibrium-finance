@@ -19,6 +19,7 @@ from app.schemas.ledger import (
     TransactionPublic,
 )
 from app.services.auth import AuthError
+from app.services.profile import require_profile_currency, user_currency
 
 ASSET_TYPES = {"cash", "bank", "wallet"}
 
@@ -42,7 +43,7 @@ def create_account(db: Session, user_id: UUID, payload: AccountCreate) -> Accoun
         user_id=user_id,
         name=payload.name,
         account_type=payload.account_type,
-        currency_code=payload.currency_code,
+        currency_code=require_profile_currency(db, user_id, payload.currency_code),
         balance=payload.opening_balance,
     )
     db.add(account)
@@ -169,7 +170,7 @@ def home_summary(db: Session, user_id: UUID) -> HomeSummary:
     )
     return HomeSummary(
         spendable_today=spendable,
-        currency_code="PKR",
+        currency_code=user_currency(db, user_id),
         accounts=[AccountPublic.model_validate(a) for a in accounts],
         recent_transactions=list_recent_transactions(db, user_id),
     )

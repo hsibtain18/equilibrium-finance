@@ -16,6 +16,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.countries import display_money, set_display_currency
 from app.models.account import Account
 from app.models.category import Category
 from app.models.iou import Iou
@@ -30,6 +31,7 @@ from app.services.ai_parse import (
     extract_json_object,
     load_catalog,
 )
+from app.services.profile import user_currency
 from app.services.ai_text import CATEGORY_KEYWORDS, STOPWORDS, category_key_for, find_mentions, resolve_category
 
 INTENTS = (
@@ -159,7 +161,7 @@ def _llm_intent(question: str, catalog: Catalog, today: date) -> dict[str, str |
 
 
 def _fmt(amount: Decimal) -> str:
-    return f"Rs {amount:,.0f}"
+    return display_money(amount)
 
 
 def _merchant_hint(question: str) -> str | None:
@@ -186,6 +188,7 @@ def _expense_query(user_id: UUID, period: Period, txn_type: str):
 
 def answer_question(db: Session, user_id: UUID, question: str, today: date | None = None) -> AskResponse:
     base = today or date.today()
+    set_display_currency(user_currency(db, user_id))
     if not _FINANCE_Q_RE.search(question):
         raise AiScopeError(ASK_OUT_OF_SCOPE, status_code=422)
 

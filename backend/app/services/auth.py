@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.countries import normalize_country
 from app.core.security import (
     create_access_token,
     create_refresh_token_value,
@@ -116,6 +117,7 @@ def register_user(
     email: str,
     password: str,
     full_name: str | None,
+    country_code: str = "PK",
 ) -> tuple[User, TokenResponse]:
     normalized = normalize_email(email)
     existing = db.scalar(select(User).where(User.email == normalized))
@@ -126,6 +128,7 @@ def register_user(
         email=normalized,
         password_hash=hash_password(password),
         full_name=full_name.strip() if full_name else None,
+        country_code=normalize_country(country_code),
     )
     db.add(user)
     db.flush()

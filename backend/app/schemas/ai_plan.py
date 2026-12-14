@@ -44,7 +44,6 @@ class CreateAccount(_Action):
     type: Literal["create_account"]
     name: str = Field(min_length=1, max_length=120)
     account_type: Literal["cash", "bank", "wallet", "credit"] = "bank"
-    currency: str = Field(default="PKR", min_length=3, max_length=3)
     opening_balance: Decimal | None = None
 
     @field_validator("account_type", mode="before")
@@ -52,11 +51,6 @@ class CreateAccount(_Action):
     def _type(cls, value: Any) -> Any:
         text = str(value or "bank").strip().lower()
         return "credit" if text in {"card", "credit_card", "creditcard"} else text
-
-    @field_validator("currency", mode="before")
-    @classmethod
-    def _currency(cls, value: Any) -> Any:
-        return str(value or "PKR").strip().upper()
 
 
 class CreateTrip(_Action):

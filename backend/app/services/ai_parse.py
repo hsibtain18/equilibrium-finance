@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.profile import user_currency
 from app.models.account import Account
 from app.models.category import Category
 from app.models.merchant_memory import MerchantMemory
@@ -147,6 +148,7 @@ class Catalog:
     categories: list[tuple[UUID, str, str]]
     people: list[tuple[UUID, str]] = field(default_factory=list)
     memories: list[MemoryEntry] = field(default_factory=list)
+    currency: str = "PKR"  # the profile's one currency
 
 
 @dataclass
@@ -177,6 +179,7 @@ def load_catalog(db: Session, user_id: UUID) -> Catalog:
     ).all()
     memories = db.scalars(select(MerchantMemory).where(MerchantMemory.user_id == user_id)).all()
     return Catalog(
+        currency=user_currency(db, user_id),
         accounts=[(a.id, a.name) for a in accounts],
         categories=[(c.id, c.name, c.kind) for c in categories],
         people=[(p.id, p.display_name) for p in people],
@@ -560,7 +563,7 @@ def _build_system_prompt(catalog: Catalog, today: date) -> str:
         "iou = no spending from the user's account (e.g. \"Ali owes me 500\", \"I owe Sara 300\"). "
         "split = an expense shared with people; payer = who paid (\"me\" if the user). "
         "If the text is not about money, set relevant=false, items=[], and give a short rejection_reason. "
-        f"Today is {today.isoformat()} ({today.strftime('%A')}). Currency is PKR. "
+        f"Today is {today.isoformat()} ({today.strftime('%A')}). Currency is {catalog.currency}. "
         f"Known accounts: {accounts}. Known categories: {categories}. Known people: {people}. "
         "Use names from those lists when possible."
     )

@@ -25,10 +25,10 @@ _THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 
 _AMOUNT_RE = re.compile(
     r"(?<![\w.])"
-    r"(?P<pre>(?:rs\.?|pkr|rupees?)\s*)?"
+    r"(?P<pre>(?:rs\.?|pkr|rupees?|usd|aed|dhs?|dirhams?|\$)\s*)?"
     r"(?P<num>\d+(?:\.\d{1,2})?)"
     r"(?:\s*(?P<mult>k|hazaa?r|hzar|thousand|lakhs?|lacs?)(?![a-z]))?"
-    r"(?P<post>\s*(?:rs|rupees?|rupay|rupaye|pkr)(?![a-z])|/-)?",
+    r"(?P<post>\s*(?:rs|rupees?|rupay|rupaye|pkr|usd|aed|dhs?|dirhams?|dollars?|bucks)(?![a-z])|/-)?",
     re.IGNORECASE,
 )
 
@@ -108,7 +108,7 @@ CATEGORY_ALIASES: dict[str, tuple[str, ...]] = {
 
 STOPWORDS = frozenset(
     """
-    rs pkr rupee rupees spent spend paid pay payment for at on of a an the from to via using with by
+    rs pkr usd aed dhs dirham dirhams dollar dollars bucks rupee rupees spent spend paid pay payment for at on of a an the from to via using with by
     my me i in into split splitted share shared equally evenly between and transfer transferred moved
     move sent owes owe lent borrowed received recieved got bought purchase buy expense income it was
     is we us each ways half today yesterday tonight night last day before ago days this that
