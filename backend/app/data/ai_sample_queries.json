@@ -1,0 +1,316 @@
+[
+  {
+    "id": "restaurant-split",
+    "level": "simple",
+    "title": "Restaurant bill split three ways",
+    "text": "restaurant 5000, I paid, split with {friend1} and {friend2}",
+    "steps": ["add_transaction"],
+    "note": "Equal split including you. The app works out 1,666.67 / 1,666.67 / 1,666.66, not the model.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "add_transaction",
+          "account": "{account}",
+          "amount": 5000,
+          "category": "Restaurant",
+          "note": "restaurant",
+          "paid_by": "me",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}]}
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "lunch-single",
+    "level": "simple",
+    "title": "One expense on an account",
+    "text": "lunch 800 at Kababjees from {account} yesterday",
+    "steps": ["add_transaction"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "add_transaction",
+          "account": "{account}",
+          "amount": 800,
+          "category": "Restaurant",
+          "merchant": "Kababjees",
+          "occurred_on": "{yesterday}",
+          "paid_by": "me"
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "salary",
+    "level": "simple",
+    "title": "Income",
+    "text": "salary 150000 received in {account}",
+    "steps": ["add_transaction"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "add_transaction", "kind": "income", "account": "{account}", "amount": 150000, "category": "Salary", "note": "salary"}
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "iou",
+    "level": "simple",
+    "title": "Someone owes you",
+    "text": "{friend1} owes me 2500 for the concert tickets",
+    "steps": ["add_iou"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "add_iou", "person": "{friend1}", "direction": "they_owe", "amount": 2500, "note": "concert tickets"}
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "transfer",
+    "level": "simple",
+    "title": "Move money between your accounts",
+    "text": "moved 20000 from {account} to JazzCash",
+    "steps": ["add_transfer"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "add_transfer", "from_account": "{account}", "to_account": "JazzCash", "amount": 20000}
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "account-then-split",
+    "level": "nested",
+    "title": "Create an account, then add a split receipt",
+    "text": "create a bank account called Main bank account, then add a restaurant receipt 5000, I paid, split with {friend1} and {friend2}",
+    "steps": ["create_account", "add_transaction"],
+    "note": "One query, two steps. The transaction points at the new account with account_ref.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "create_account", "ref": "a1", "name": "Main bank account", "account_type": "bank", "currency": "PKR"},
+        {
+          "type": "add_transaction",
+          "account_ref": "a1",
+          "amount": 5000,
+          "category": "Restaurant",
+          "note": "restaurant receipt",
+          "paid_by": "me",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}]}
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "account-percent-split",
+    "level": "nested",
+    "title": "New account, dinner split by percentage",
+    "text": "create HBL bank account, add dinner 5000, I paid, I take 60%, rest split between {friend1} and {friend2} equally",
+    "steps": ["create_account", "add_transaction"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "create_account", "ref": "a1", "name": "HBL", "account_type": "bank", "currency": "PKR"},
+        {
+          "type": "add_transaction",
+          "account_ref": "a1",
+          "amount": 5000,
+          "category": "Restaurant",
+          "note": "dinner",
+          "paid_by": "me",
+          "split": {
+            "mode": "percent",
+            "parts": [
+              {"person": "me", "percent": 60},
+              {"person": "{friend1}", "percent": 20},
+              {"person": "{friend2}", "percent": 20}
+            ]
+          }
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "exact-split",
+    "level": "nested",
+    "title": "Exact amounts per person",
+    "text": "electricity party bill 9000 I paid, {friend1} 4000, {friend2} 3000, me 2000",
+    "steps": ["add_transaction"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "add_transaction",
+          "account": "{account}",
+          "amount": 9000,
+          "category": "Bills",
+          "note": "party bill",
+          "paid_by": "me",
+          "split": {
+            "mode": "exact",
+            "parts": [
+              {"person": "{friend1}", "amount": 4000},
+              {"person": "{friend2}", "amount": 3000},
+              {"person": "me", "amount": 2000}
+            ]
+          }
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "paid-by-friend",
+    "level": "nested",
+    "title": "A friend paid, you owe your share",
+    "text": "dinner 6000, {friend1} paid, split equally with me and {friend2}",
+    "steps": ["add_transaction"],
+    "note": "Saved as what you owe {friend1} (Rs 2,000). Only your share is recorded.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "add_transaction",
+          "account": "{account}",
+          "amount": 6000,
+          "category": "Restaurant",
+          "note": "dinner",
+          "paid_by": "{friend1}",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}]}
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "two-expenses",
+    "level": "nested",
+    "title": "New account with two expenses",
+    "text": "create Meezan account with 50000, add groceries 8000 and petrol 3000",
+    "steps": ["create_account", "add_transaction", "add_transaction"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "create_account", "ref": "a1", "name": "Meezan", "account_type": "bank", "currency": "PKR", "opening_balance": 50000},
+        {"type": "add_transaction", "account_ref": "a1", "amount": 8000, "category": "Groceries", "note": "groceries", "paid_by": "me"},
+        {"type": "add_transaction", "account_ref": "a1", "amount": 3000, "category": "Transport", "note": "petrol", "paid_by": "me"}
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "trip",
+    "level": "nested",
+    "title": "Trip with members and several expenses",
+    "text": "new trip Skardu with {friend1}, {friend2}, {friend3}. hotel 24000 {friend1} paid, fuel 9000 I paid, food 6000 {friend3} paid, all split equally",
+    "steps": ["create_trip", "add_transaction", "add_transaction", "add_transaction"],
+    "note": "Four steps in one query. Expenses someone else paid become what you owe them.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "create_trip", "ref": "t1", "name": "Skardu", "members": ["{friend1}", "{friend2}", "{friend3}"]},
+        {
+          "type": "add_transaction", "trip_ref": "t1", "account": "{account}", "amount": 24000, "category": "Other", "note": "hotel",
+          "paid_by": "{friend1}",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}, {"person": "{friend3}"}]}
+        },
+        {
+          "type": "add_transaction", "trip_ref": "t1", "account": "{account}", "amount": 9000, "category": "Transport", "note": "fuel",
+          "paid_by": "me",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}, {"person": "{friend3}"}]}
+        },
+        {
+          "type": "add_transaction", "trip_ref": "t1", "account": "{account}", "amount": 6000, "category": "Restaurant", "note": "food",
+          "paid_by": "{friend3}",
+          "split": {"mode": "equal", "parts": [{"person": "me"}, {"person": "{friend1}"}, {"person": "{friend2}"}, {"person": "{friend3}"}]}
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "recurring-rent",
+    "level": "nested",
+    "title": "Monthly rent",
+    "text": "monthly rent 60000 on the 1st from {account}",
+    "steps": ["add_recurring"],
+    "note": "Splitting and reminders are not supported on repeating entries yet, so ask for them separately.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "add_recurring", "account": "{account}", "amount": 60000, "category": "Bills", "note": "rent",
+          "frequency": "monthly", "day_of_month": 1
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "question-month",
+    "level": "question",
+    "title": "How much did I spend at a place",
+    "text": "how much did I spend at Khaadi this month",
+    "steps": ["query_transactions"],
+    "note": "A question is its own query. It reads your data and changes nothing.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "query_transactions",
+          "filter": {"merchant": "Khaadi", "date_range": {"from": "{month_start}", "to": "{month_end}"}},
+          "aggregate": "sum"
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "question-with-friend",
+    "level": "question",
+    "title": "Spending on a category with a friend",
+    "text": "how much did I spend on restaurants with {friend1} in {last_month_name}",
+    "steps": ["query_transactions"],
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {
+          "type": "query_transactions",
+          "filter": {
+            "category": "Restaurant",
+            "with_person": "{friend1}",
+            "date_range": {"from": "{last_month_start}", "to": "{last_month_end}"}
+          },
+          "aggregate": "sum"
+        }
+      ],
+      "deferred": []
+    }
+  },
+  {
+    "id": "mixed-defers-question",
+    "level": "nested",
+    "title": "Saving plus a question (the question waits)",
+    "text": "create Cash Wallet account and add dinner 3000, also how much did I spend at Khaadi?",
+    "steps": ["create_account", "add_transaction"],
+    "note": "One query does one job. The Khaadi question is not run; it comes back as a suggestion to send as your next query.",
+    "example_json": {
+      "relevant": true,
+      "actions": [
+        {"type": "create_account", "ref": "a1", "name": "Cash Wallet", "account_type": "cash", "currency": "PKR"},
+        {"type": "add_transaction", "account_ref": "a1", "amount": 3000, "category": "Restaurant", "note": "dinner", "paid_by": "me"}
+      ],
+      "deferred": ["how much did I spend at Khaadi?"]
+    }
+  }
+]

@@ -7,6 +7,7 @@ from app.models.category import Category
 from app.models.friend import FriendRequest
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
+from app.models.ai_usage import AiQueryUsage
 from app.models.merchant_memory import MerchantMemory
 from app.models.person import Person
 from app.models.recurring import RecurringRule
@@ -40,6 +41,7 @@ __all__ = [
     "SocialProvider",
     "SocialAccount",
     "RecurringRule",
+    "AiQueryUsage",
     "MerchantMemory",
     "FriendRequest",
 ]

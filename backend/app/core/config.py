@@ -64,6 +64,19 @@ class Settings(BaseSettings):
     llm_model: str = Field(default="qwen2.5:1.5b", alias="LLM_MODEL")
     llm_timeout_seconds: float = Field(default=45.0, alias="LLM_TIMEOUT_SECONDS")
     llm_fallback_heuristic: bool = Field(default=True, alias="LLM_FALLBACK_HEURISTIC")
+    # "ollama" = local model (free). "openai" = any OpenAI-compatible hosted API (paid), e.g. the
+    # Hugging Face router https://router.huggingface.co/v1 with an HF token as LLM_API_KEY.
+    llm_provider: str = Field(default="ollama", alias="LLM_PROVIDER")
+    llm_api_key: str = Field(default="", alias="LLM_API_KEY")
+    llm_max_output_tokens: int = Field(default=700, alias="LLM_MAX_OUTPUT_TOKENS")
+    # Extra JSON merged into every hosted request body (provider-specific switches, e.g. thinking off).
+    llm_extra_body: str = Field(default="", alias="LLM_EXTRA_BODY")
+    # Paid-model budget per person: N queries in any rolling window. Local Ollama is not limited
+    # unless AI_QUOTA_ENFORCE=true.
+    ai_quota_limit: int = Field(default=3, alias="AI_QUOTA_LIMIT")
+    ai_quota_window_hours: int = Field(default=24, alias="AI_QUOTA_WINDOW_HOURS")
+    ai_quota_enforce: bool | None = Field(default=None, alias="AI_QUOTA_ENFORCE")
+    ai_plan_max_actions: int = Field(default=8, alias="AI_PLAN_MAX_ACTIONS")
 
     @field_validator("database_url", mode="before")
     @classmethod
@@ -71,6 +84,18 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return normalize_database_url(value)
         return value
+
+    @property
+    def llm_is_hosted(self) -> bool:
+        return self.llm_provider.strip().lower() in {"openai", "hosted", "huggingface"}
+
+    @property
+    def ai_quota_enforced(self) -> bool:
+        if self.ai_quota_limit <= 0:
+            return False
+        if self.ai_quota_enforce is not None:
+            return self.ai_quota_enforce
+        return self.llm_is_hosted
 
     @property
     def is_production(self) -> bool:

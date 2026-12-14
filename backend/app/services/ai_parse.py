@@ -41,6 +41,7 @@ from app.services.ai_text import (
     to_amount,
     tokens,
 )
+from app.services.ai_llm import LlmError, chat_json, llm_configured
 from app.services.auth import AuthError
 
 
@@ -653,6 +654,9 @@ def _merge_llm_with_heuristic(llm: list[RawItem], heuristic: list[RawItem], toda
 def check_llm_reachable(timeout: float | None = None) -> bool:
     if not settings.llm_enabled:
         return False
+    if settings.llm_is_hosted:
+        # Do not ping a paid API on every status poll; a configured key is what we can know.
+        return llm_configured()
     seconds = timeout if timeout is not None else min(settings.llm_timeout_seconds, 5.0)
     try:
         with httpx.Client(base_url=settings.llm_base_url, timeout=seconds) as client:
@@ -662,27 +666,11 @@ def check_llm_reachable(timeout: float | None = None) -> bool:
 
 
 def call_ollama(text: str, system_prompt: str) -> str:
-    payload = {
-        "model": settings.llm_model,
-        "stream": False,
-        "format": "json",
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": text},
-        ],
-        "options": {"temperature": 0.1},
-    }
+    """Ask the configured model (local Ollama or hosted) for JSON. Name kept for older callers."""
     try:
-        with httpx.Client(base_url=settings.llm_base_url, timeout=settings.llm_timeout_seconds) as client:
-            res = client.post("/api/chat", json=payload)
-    except httpx.HTTPError as exc:
-        raise AiParseError(f"Local LLM unreachable: {exc}", status_code=503) from exc
-    if res.status_code >= 400:
-        raise AiParseError(f"Local LLM error ({res.status_code}).", status_code=502)
-    content = (res.json().get("message") or {}).get("content")
-    if not content:
-        raise AiParseError("Local LLM returned an empty response.", status_code=502)
-    return str(content)
+        return chat_json(system_prompt, text).content
+    except LlmError as exc:
+        raise AiParseError(exc.message, status_code=exc.status_code) from exc
 
 
 # ---------------------------------------------------------------------------

@@ -197,7 +197,8 @@ def answer_question(db: Session, user_id: UUID, question: str, today: date | Non
     merchant_hint: str | None = None
     account_hint: str | None = None
 
-    if intent is None and settings.llm_enabled:
+    # A paid model is never called from here: questions with a fixed meaning are answered by rules for free.
+    if intent is None and settings.llm_enabled and not settings.ai_quota_enforced:
         try:
             data = _llm_intent(question, catalog, base)
         except AiParseError:
