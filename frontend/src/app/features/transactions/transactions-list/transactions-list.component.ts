@@ -9,6 +9,11 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { TransactionActionsService } from '../../../shared/transactions/transaction-actions.service';
+import { ToastService } from '../../../shared/toast/toast.service';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
@@ -46,6 +51,15 @@ export class TransactionsListComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly actions = inject(TransactionActionsService);
+  private readonly toast = inject(ToastService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Select mode: tick rows, then delete, recategorise or tag them together. */
+  readonly selecting = signal(false);
+  readonly selected = signal<Set<string>>(new Set());
+  readonly bulkBusy = signal(false);
+  readonly selectedCount = computed(() => this.selected().size);
 
   readonly rows = signal<TransactionPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -95,6 +109,7 @@ export class TransactionsListComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.search());
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
     this.ledger.listCategories().subscribe((c) => this.categories.set(c));
     this.search();
@@ -153,6 +168,93 @@ export class TransactionsListComponent implements OnInit {
   clearQuery(): void {
     this.filters.patchValue({ q: '' });
     this.search();
+  }
+
+  toggleSelecting(): void {
+    this.selecting.update((v) => !v);
+    this.selected.set(new Set());
+  }
+
+  toggleRow(id: string): void {
+    this.selected.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  onRowClick(ev: Event, id: string): void {
+    if (!this.selecting()) return;
+    ev.preventDefault();
+    this.toggleRow(id);
+  }
+
+  selectAllShown(): void {
+    this.selected.set(new Set(this.rows().map((r) => r.id)));
+  }
+
+  private selectedRows(): TransactionPublic[] {
+    const ids = this.selected();
+    return this.rows().filter((r) => ids.has(r.id));
+  }
+
+  async bulkDelete(): Promise<void> {
+    const rows = this.selectedRows();
+    if (!rows.length || this.bulkBusy()) return;
+    this.bulkBusy.set(true);
+    this.actions.remove(rows).subscribe(() => {
+      this.bulkBusy.set(false);
+      this.selected.set(new Set());
+      this.selecting.set(false);
+    });
+  }
+
+  async bulkCategory(categoryId: string): Promise<void> {
+    const rows = this.selectedRows().filter((r) => r.txn_type !== 'transfer');
+    if (!categoryId || !rows.length || this.bulkBusy()) return;
+    this.bulkBusy.set(true);
+    forkJoin(rows.map((r) => this.ledger.updateTransaction(r.id, { category_id: categoryId }))).subscribe({
+      next: () => {
+        this.bulkBusy.set(false);
+        this.toast.show(`Category set on ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`);
+        this.selected.set(new Set());
+        this.selecting.set(false);
+        this.search();
+      },
+      error: () => {
+        this.bulkBusy.set(false);
+        this.toast.error('Could not update every transaction.');
+      },
+    });
+  }
+
+  async bulkTag(): Promise<void> {
+    const rows = this.selectedRows();
+    if (!rows.length || this.bulkBusy()) return;
+    const tag = await this.confirm.askText({ header: 'Add a tag', message: `To ${rows.length} selected`, placeholder: 'trip' });
+    const clean = (tag ?? '').trim().replace(/^#/, '');
+    if (!clean) return;
+    this.bulkBusy.set(true);
+    forkJoin(
+      rows.map((r) => {
+        const existing = (r.tags ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+        const merged = existing.includes(clean) ? existing : [...existing, clean];
+        return this.ledger.updateTransaction(r.id, { tags: merged.join(',') });
+      }),
+    ).subscribe({
+      next: () => {
+        this.bulkBusy.set(false);
+        this.toast.show(`Tagged ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'} #${clean}`);
+        this.selected.set(new Set());
+        this.selecting.set(false);
+        this.search();
+      },
+      error: () => {
+        this.bulkBusy.set(false);
+        this.toast.error('Could not tag every transaction.');
+      },
+    });
   }
 
   hasFilters(): boolean {

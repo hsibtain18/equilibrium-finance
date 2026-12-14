@@ -29,6 +29,10 @@
         </button>
       }
     </label>
+    <button type="button" class="export" [class.on]="selecting()" (click)="toggleSelecting()">
+      <span class="material-symbols-outlined">{{ selecting() ? 'close' : 'checklist' }}</span>
+      <span>{{ selecting() ? 'Cancel' : 'Select' }}</span>
+    </button>
     <button type="button" class="export" (click)="exportCsv()">
       <span class="material-symbols-outlined">download</span>
       <span>Export</span>
@@ -143,7 +147,12 @@
         <ul class="eq-card rows">
           @for (row of group.rows; track row.id) {
             <li>
-              <a class="row" [routerLink]="['/transactions', row.id]">
+              @if (selecting()) {
+                <label class="pick" [attr.aria-label]="'Select ' + (row.merchant || row.note || row.category_name || 'transaction')">
+                  <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
+                </label>
+              }
+              <a class="row" [routerLink]="['/transactions', row.id]" (click)="onRowClick($event, row.id)">
                 <span class="ico" [class.in]="row.txn_type === 'income'">
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
@@ -195,6 +204,25 @@
       }
     }
   </div>
+
+  @if (selecting()) {
+    <div class="bulk" role="toolbar" aria-label="Selected transactions">
+      <span class="count">{{ selectedCount() }} selected</span>
+      <button type="button" class="link" (click)="selectAllShown()">All</button>
+      <select #cat aria-label="Set category" [disabled]="!selectedCount() || bulkBusy()" (change)="bulkCategory(cat.value); cat.value = ''">
+        <option value="">Category…</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+      <button type="button" class="act" [disabled]="!selectedCount() || bulkBusy()" (click)="bulkTag()">
+        <span class="material-symbols-outlined">sell</span>
+      </button>
+      <button type="button" class="act danger" [disabled]="!selectedCount() || bulkBusy()" (click)="bulkDelete()" aria-label="Delete selected">
+        <span class="material-symbols-outlined">delete</span>
+      </button>
+    </div>
+  }
 
   @if (edits().length) {
     <aside class="eq-card history">

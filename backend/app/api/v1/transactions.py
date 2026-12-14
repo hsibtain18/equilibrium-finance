@@ -24,6 +24,7 @@ from app.services.person_ledger import transaction_split_lines
 from app.services.quick_add import quick_defaults
 from app.services.v1_features import (
     create_expense_v2,
+    delete_transaction,
     export_transactions_csv,
     list_edits,
     search_transactions,
@@ -148,6 +149,19 @@ def patch_transaction(
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     return to_transaction_public(db, txn)
+
+
+@router.delete("/{txn_id}", status_code=204)
+def remove_transaction(
+    txn_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_ledger_writable),
+) -> Response:
+    try:
+        delete_transaction(db, current_user.id, txn_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return Response(status_code=204)
 
 
 @router.post("/{txn_id}/receipt", response_model=TransactionPublic)

@@ -420,6 +420,40 @@ def update_transaction(
     return txn
 
 
+def delete_transaction(db: Session, user_id: UUID, txn_id: UUID) -> None:
+    """Remove a personal transaction and put its money back on the account(s).
+
+    Shared expenses (split lines, IOUs or a trip) touch other people's ledgers, so they are
+    refused here; the user edits or settles those instead.
+    """
+    txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
+    if txn is None:
+        raise AuthError("Transaction not found", status_code=404)
+    shared = (
+        txn.group_id is not None
+        or db.scalar(select(func.count()).select_from(TransactionSplit).where(TransactionSplit.transaction_id == txn.id))
+        or db.scalar(select(func.count()).select_from(Iou).where(Iou.transaction_id == txn.id))
+    )
+    if shared:
+        raise AuthError("This expense is shared with other people, so it can't be deleted here.", status_code=409)
+
+    amount = Decimal(txn.amount)
+    account = db.scalar(select(Account).where(Account.id == txn.account_id))
+    if account is not None:
+        if txn.txn_type == "expense":
+            account.balance = Decimal(account.balance) + amount
+        elif txn.txn_type == "income":
+            account.balance = Decimal(account.balance) - amount
+        elif txn.txn_type == "transfer":
+            account.balance = Decimal(account.balance) + amount
+    if txn.txn_type == "transfer" and txn.transfer_account_id is not None:
+        target = db.scalar(select(Account).where(Account.id == txn.transfer_account_id))
+        if target is not None:
+            target.balance = Decimal(target.balance) - amount
+    db.delete(txn)
+    db.commit()
+
+
 def list_edits(db: Session, user_id: UUID, txn_id: UUID) -> list[TransactionEditPublic]:
     txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
     if txn is None:

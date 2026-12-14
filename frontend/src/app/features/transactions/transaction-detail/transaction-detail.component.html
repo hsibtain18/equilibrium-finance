@@ -98,6 +98,11 @@
         </label>
       </div>
 
+      <button type="button" class="danger" [disabled]="deleting() || preview()" (click)="remove()">
+        <span class="material-symbols-outlined">delete</span>
+        {{ deleting() ? 'Deleting…' : 'Delete transaction' }}
+      </button>
+
       <div class="eq-card card">
         <h2>Edit history</h2>
         <ul class="history">

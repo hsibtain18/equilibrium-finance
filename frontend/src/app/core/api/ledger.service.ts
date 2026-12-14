@@ -236,6 +236,12 @@ export class LedgerService {
     });
   }
 
+  deleteTransaction(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/transactions/${id}`, {
+      headers: this.authHeaders(),
+    });
+  }
+
   uploadReceipt(id: string, file: File): Observable<TransactionPublic> {
     const form = new FormData();
     form.append('file', file, file.name);

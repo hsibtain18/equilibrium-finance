@@ -9,6 +9,7 @@ import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-bann
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
+import { TransactionActionsService } from '../../../shared/transactions/transaction-actions.service';
 
 @Component({
   selector: 'app-transaction-detail',
@@ -23,6 +24,8 @@ export class TransactionDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly actions = inject(TransactionActionsService);
+  readonly deleting = signal(false);
 
   readonly txn = signal<TransactionPublic | null>(null);
   readonly edits = signal<TransactionEditPublic[]>([]);
@@ -115,6 +118,20 @@ export class TransactionDetailComponent implements OnInit {
           this.error.set(apiErrorMessage(err, 'Could not save'));
         },
       });
+  }
+
+  remove(): void {
+    const current = this.txn();
+    if (!current || this.preview() || this.deleting()) return;
+    this.deleting.set(true);
+    this.actions.remove([current]).subscribe((outcome) => {
+      this.deleting.set(false);
+      if (outcome.deleted.length) {
+        void this.router.navigate(['/transactions']);
+      } else {
+        this.error.set(outcome.failed[0]?.reason ?? 'Could not delete');
+      }
+    });
   }
 
   onReceiptSelected(event: Event): void {
