@@ -242,7 +242,7 @@ def test_a_friend_who_paid_becomes_what_you_owe_and_a_trip_chain_runs_in_order()
         ],
     }
     with _paid_model(trip):
-        body = _plan(headers, "trip Skardu ...").json()
+        body = _plan(headers, "Skardu trip: Ali paid 24000 for the hotel, I paid 9000 fuel, split 4 ways").json()
     assert body["can_apply"] is True, body
     assert "You owe Ali Rs 6,000" in body["steps"][2]["summary"]
     applied = client.post("/api/v1/ai/plan/apply", headers=headers, json={"actions": body["actions"]}).json()
