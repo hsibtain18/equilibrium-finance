@@ -161,6 +161,66 @@
           }
         </div>
 
+        <button type="button" class="items-toggle" [attr.aria-expanded]="itemsOpen()" (click)="itemsOpen.set(!itemsOpen())">
+          <span class="material-symbols-outlined">receipt_long</span>
+          {{ itemsOpen() ? 'Hide items' : 'Split by items' }}
+        </button>
+
+        @if (itemsOpen()) {
+          <div class="items-panel">
+            <p class="hint">Enter what was ordered and tick who had it. Nobody ticked means everyone shares it.</p>
+            @for (item of items(); track $index; let i = $index) {
+              <div class="item">
+                <div class="item-top">
+                  <input
+                    class="item-name"
+                    placeholder="Item"
+                    [value]="item.name"
+                    (input)="editItem(i, { name: $any($event.target).value })"
+                    [attr.aria-label]="'Item ' + (i + 1) + ' name'"
+                  />
+                  <input
+                    class="item-price"
+                    type="number"
+                    inputmode="decimal"
+                    min="0"
+                    placeholder="0"
+                    [value]="item.price ?? ''"
+                    (input)="editItem(i, { price: $any($event.target).value === '' ? null : +$any($event.target).value })"
+                    [attr.aria-label]="'Item ' + (i + 1) + ' price'"
+                  />
+                  <button type="button" class="item-x" (click)="removeItem(i)" aria-label="Remove item">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                </div>
+                <div class="item-who">
+                  @for (key of keys(); track key) {
+                    <button
+                      type="button"
+                      [class.on]="item.who.includes(key)"
+                      [attr.aria-pressed]="item.who.includes(key)"
+                      (click)="toggleItemPerson(i, key)"
+                    >
+                      {{ nameOf(key) }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <button type="button" class="item-add" (click)="addItem()">
+              <span class="material-symbols-outlined">add</span> Add item
+            </button>
+            <label class="item-extra">
+              <span>Tax &amp; tip (shared in proportion)</span>
+              <input type="number" inputmode="decimal" min="0" placeholder="0" [value]="extra() ?? ''" (input)="extra.set($any($event.target).value === '' ? null : +$any($event.target).value)" />
+            </label>
+            <div class="item-foot">
+              <strong>Total {{ cur.format(itemsTotal()) }}</strong>
+              <button type="button" class="eq-cta-primary" [disabled]="itemsTotal() <= 0" (click)="applyItems()">Use this split</button>
+            </div>
+          </div>
+        }
+
         <div class="person-row you">
           <span class="lead-gap" aria-hidden="true"></span>
           <span class="who"><span class="avatar">Y</span><span class="name">You</span><em>Payer</em></span>
