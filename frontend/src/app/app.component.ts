@@ -12,12 +12,12 @@ import { LockScreenComponent } from './shared/lock-screen/lock-screen.component'
   standalone: true,
   imports: [IonApp, RouterOutlet, LockScreenComponent],
   template: `
-    <ion-app>
+    <ion-app [attr.inert]="lock.locked() ? '' : null" [attr.aria-hidden]="lock.locked() ? 'true' : null">
       <router-outlet />
-      @if (lock.locked()) {
-        <app-lock-screen />
-      }
     </ion-app>
+    @if (lock.locked()) {
+      <app-lock-screen />
+    }
   `,
   styles: [
     `
