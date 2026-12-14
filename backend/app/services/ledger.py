@@ -19,6 +19,7 @@ from app.schemas.ledger import (
     TransactionPublic,
 )
 from app.services.auth import AuthError
+from app.services.budget_alerts import check_budget_alert
 from app.services.profile import require_profile_currency, user_currency
 
 ASSET_TYPES = {"cash", "bank", "wallet"}
@@ -102,6 +103,9 @@ def create_transaction(db: Session, user_id: UUID, payload: TransactionCreate) -
     else:
         account.balance = Decimal(account.balance) + amount
     db.add(txn)
+    if payload.txn_type == "expense":
+        db.flush()
+        check_budget_alert(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
     db.refresh(txn)
     return txn

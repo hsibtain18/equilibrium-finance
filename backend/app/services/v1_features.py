@@ -21,6 +21,7 @@ from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ledger import TransactionPublic
+from app.services.budget_alerts import check_budget_alert
 from app.schemas.v1_extra import (
     BudgetCreate,
     BudgetPublic,
@@ -271,33 +272,7 @@ def _ensure_iou_from_split(
 def _maybe_budget_warning(
     db: Session, user_id: UUID, category_id: UUID | None, occurred_on: date
 ) -> None:
-    if category_id is None:
-        return
-    budget = db.scalar(
-        select(Budget).where(
-            Budget.user_id == user_id,
-            Budget.category_id == category_id,
-            Budget.year == occurred_on.year,
-            Budget.month == occurred_on.month,
-        )
-    )
-    if budget is None:
-        return
-    spent = _category_spend(db, user_id, category_id, occurred_on.year, occurred_on.month)
-    limit = Decimal(budget.limit_amount)
-    if limit <= 0:
-        return
-    pct = float(spent / limit * 100)
-    if pct >= 80:
-        cat_name = db.scalar(select(Category.name).where(Category.id == category_id)) or "Category"
-        db.add(
-            AppNotification(
-                user_id=user_id,
-                title="Budget warning",
-                body=f"{cat_name} is at {pct:.0f}% of monthly budget",
-                kind="budget",
-            )
-        )
+    check_budget_alert(db, user_id, category_id, occurred_on)
 
 
 def search_transactions(
