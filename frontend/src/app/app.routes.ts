@@ -61,13 +61,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'transactions',
-        loadComponent: () =>
-          import('./features/transactions/transactions-list/transactions-list.component').then(
-            (m) => m.TransactionsListComponent,
-          ),
-      },
-      {
         path: 'transactions/new',
         loadComponent: () =>
           import('./features/transactions/transaction-create/transaction-create.component').then(
@@ -75,11 +68,21 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'transactions/:id',
+        // The detail opens as a panel over the list, so going back keeps filters and scroll.
+        path: 'transactions',
         loadComponent: () =>
-          import('./features/transactions/transaction-detail/transaction-detail.component').then(
-            (m) => m.TransactionDetailComponent,
+          import('./features/transactions/transactions-list/transactions-list.component').then(
+            (m) => m.TransactionsListComponent,
           ),
+        children: [
+          {
+            path: ':id',
+            loadComponent: () =>
+              import('./features/transactions/transaction-detail/transaction-detail.component').then(
+                (m) => m.TransactionDetailComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'groups/:id',

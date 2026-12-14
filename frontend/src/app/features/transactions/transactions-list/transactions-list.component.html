@@ -264,3 +264,7 @@
     </aside>
   }
 </section>
+
+<div class="detail-pane" [class.open]="detailOpen()">
+  <router-outlet (activate)="detailOpen.set(true)" (deactivate)="detailOpen.set(false)" />
+</div>

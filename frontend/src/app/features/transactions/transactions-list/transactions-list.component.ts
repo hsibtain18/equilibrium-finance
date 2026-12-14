@@ -2,7 +2,7 @@ import { CurrencyPipe, TitleCasePipe } from '@angular/common';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -41,7 +41,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, CurrencyPipe, TitleCasePipe],
+  imports: [EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, CurrencyPipe, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -57,6 +57,8 @@ export class TransactionsListComponent implements OnInit {
 
   /** Select mode: tick rows, then delete, recategorise or tag them together. */
   readonly selecting = signal(false);
+  /** True while a transaction is open in the slide-over panel. */
+  readonly detailOpen = signal(false);
   readonly selected = signal<Set<string>>(new Set());
   readonly bulkBusy = signal(false);
   readonly selectedCount = computed(() => this.selected().size);

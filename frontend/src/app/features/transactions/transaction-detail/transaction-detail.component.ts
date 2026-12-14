@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -21,6 +22,7 @@ import { TransactionActionsService } from '../../../shared/transactions/transact
 export class TransactionDetailComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -45,17 +47,22 @@ export class TransactionDetailComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
-      this.error.set('Missing transaction id');
-      return;
-    }
-    this.ledger.getOnboardingStatus().subscribe({
-      next: (ob) => {
-        this.preview.set(ob.sample_data_active);
-        this.load(id);
-      },
-      error: () => this.load(id),
+    // The panel stays mounted while the user taps another row, so follow the id.
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('id');
+      if (!id) {
+        this.error.set('Missing transaction id');
+        return;
+      }
+      this.txn.set(null);
+      this.error.set(null);
+      this.ledger.getOnboardingStatus().subscribe({
+        next: (ob) => {
+          this.preview.set(ob.sample_data_active);
+          this.load(id);
+        },
+        error: () => this.load(id),
+      });
     });
   }
 
