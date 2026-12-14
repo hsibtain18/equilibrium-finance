@@ -7,11 +7,12 @@ import { GroupPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
+  imports: [EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })

@@ -9,6 +9,8 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
 
@@ -34,7 +36,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, TitleCasePipe],
+  imports: [EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, CurrencyPipe, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -150,6 +152,16 @@ export class TransactionsListComponent implements OnInit {
 
   clearQuery(): void {
     this.filters.patchValue({ q: '' });
+    this.search();
+  }
+
+  hasFilters(): boolean {
+    const v = this.filters.getRawValue();
+    return !!(v.q || v.txn_type || v.account_id || v.category_id || v.tag);
+  }
+
+  clearAll(): void {
+    this.filters.reset({ q: '', txn_type: '', account_id: '', category_id: '', tag: '' });
     this.search();
   }
 

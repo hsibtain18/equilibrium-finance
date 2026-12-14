@@ -8,11 +8,12 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })

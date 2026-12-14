@@ -8,13 +8,14 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 
 type Filter = 'all' | 'bills' | 'payments';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [SkeletonComponent, CurrencyPipe, DatePipe, RouterLink, SampleBannerComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })

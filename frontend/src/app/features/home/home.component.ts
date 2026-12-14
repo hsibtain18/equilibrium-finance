@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { AiAvailabilityService } from '../../core/api/ai-availability.service';
-import { BudgetPublic, HomeSummary, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
+import { BudgetPublic, HomeSummary, IouPublic, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
@@ -14,6 +14,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -27,10 +28,10 @@ interface HomeCache {
 }
 
 /** Local flavour for the welcome copy and sample-data blurb, per profile country. */
-const FLAVOUR: Record<string, { place: string; banks: string; trip: string; sample: string }> = {
-  PK: { place: 'Pakistan', banks: 'HBL, JazzCash', trip: 'Murree-style', sample: 'HBL, JazzCash, Imtiaz, Murree trip' },
-  AE: { place: 'the UAE', banks: 'Emirates NBD, Careem Pay', trip: 'Hatta-style', sample: 'Emirates NBD, Careem Pay, Spinneys, Hatta weekend' },
-  US: { place: 'the US', banks: 'Chase, Venmo', trip: 'Lake Tahoe-style', sample: 'Chase, Venmo, Costco, Lake Tahoe trip' },
+const FLAVOUR: Record<string, { place: string; city: string; banks: string; trip: string; sample: string }> = {
+  PK: { place: 'Pakistan', city: 'Karachi', banks: 'HBL, JazzCash', trip: 'Murree-style', sample: 'HBL, JazzCash, Imtiaz, Murree trip' },
+  AE: { place: 'the UAE', city: 'Dubai', banks: 'Emirates NBD, Careem Pay', trip: 'Hatta-style', sample: 'Emirates NBD, Careem Pay, Spinneys, Hatta weekend' },
+  US: { place: 'the US', city: 'New York', banks: 'Chase, Venmo', trip: 'Lake Tahoe-style', sample: 'Chase, Venmo, Costco, Lake Tahoe trip' },
 };
 
 function tutorialStepsFor(country: string, currency: string) {
@@ -58,7 +59,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, TitleCasePipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -76,6 +77,7 @@ export class HomeComponent implements OnInit {
   readonly summary = signal<HomeSummary | null>(null);
   readonly budgets = signal<BudgetPublic[]>([]);
   readonly savings = signal<SavingsPublic[]>([]);
+  readonly ious = signal<IouPublic[]>([]);
   readonly onboarding = signal<OnboardingStatus | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -133,6 +135,34 @@ export class HomeComponent implements OnInit {
     const pct = limit ? Math.min((spent / limit) * 100, 100) : 0;
     return { spent, limit, left, pct };
   });
+
+  /** Money friends owe you and money you owe, from open IOUs. */
+  readonly owed = computed(() => this.sumIous('they_owe'));
+  readonly owing = computed(() => this.sumIous('i_owe'));
+  readonly hasIous = computed(() => this.ious().some((i) => i.status === 'open'));
+
+  /** Is month-to-date spending ahead of the calendar? Drives the pill on the hero card. */
+  readonly pace = computed<{ label: string; tone: 'safe' | 'warn' | 'bad' } | null>(() => {
+    const b = this.budgetRollup();
+    if (!b || !b.limit) return null;
+    const now = new Date();
+    const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const elapsedPct = (now.getDate() / days) * 100;
+    if (b.spent > b.limit) return { label: 'Over budget', tone: 'bad' };
+    if (b.pct > elapsedPct + 8) return { label: 'Spending fast', tone: 'warn' };
+    return { label: 'Safe pace', tone: 'safe' };
+  });
+
+  get country(): { code: string; city: string } {
+    const code = this.user()?.country_code ?? 'PK';
+    return { code, city: (FLAVOUR[code] ?? FLAVOUR['PK']).city };
+  }
+
+  private sumIous(direction: string): number {
+    return this.ious()
+      .filter((i) => i.direction === direction && i.status === 'open')
+      .reduce((sum, i) => sum + Number(i.remaining_amount), 0);
+  }
 
   readonly topGoal = computed(() => this.savings()[0] ?? null);
 
@@ -226,6 +256,10 @@ export class HomeComponent implements OnInit {
         this.saveCache();
       },
     });
+    this.ledger
+      .listIous()
+      .pipe(catchError(() => of([] as IouPublic[])))
+      .subscribe((i) => this.ious.set(i));
     this.ledger
       .getAiNudges()
       .pipe(catchError(() => of([] as NudgePublic[])))

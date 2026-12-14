@@ -117,9 +117,14 @@
           </div>
         </li>
       } @empty {
-        <li class="empty eq-card">
-          <span class="material-symbols-outlined">handshake</span>
-          <p>{{ ious().length ? 'Nothing in this filter.' : 'No IOUs yet. Record one when someone covers you.' }}</p>
+        <li class="plain">
+          <app-empty-state
+            icon="handshake"
+            [title]="ious().length ? 'Nothing in this filter' : 'No IOUs yet'"
+            [body]="ious().length ? '' : 'Record one when someone covers you, or split an expense with a friend.'"
+            [actionLabel]="ious().length ? '' : 'Record an IOU'"
+            (action)="focusIou()"
+          />
         </li>
       }
     </ul>
@@ -223,7 +228,15 @@
           </div>
         </li>
       } @empty {
-        <li class="empty eq-card"><p>No people yet.</p></li>
+        <li class="plain">
+          <app-empty-state
+            icon="group_add"
+            title="No friends yet"
+            body="Add a friend by email to share expenses and settle up."
+            actionLabel="Add friend"
+            actionLink="/friends/add"
+          />
+        </li>
       }
     </ul>
   </section>

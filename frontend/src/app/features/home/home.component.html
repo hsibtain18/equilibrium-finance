@@ -6,7 +6,7 @@
       </div>
       <div>
         <h1>Home</h1>
-        <p>Equilibrium PK</p>
+        <p>Equilibrium {{ country.code }}</p>
       </div>
     </div>
     <div class="top-actions">
@@ -25,7 +25,7 @@
         <span class="material-symbols-outlined">person</span>
       </div>
       <div>
-        <p class="date">{{ dateLine() }} · Karachi</p>
+        <p class="date">{{ dateLine() }} · {{ country.city }}</p>
         <h2>{{ greeting() }}, {{ firstName() }}</h2>
       </div>
     </div>
@@ -40,13 +40,14 @@
   </div>
 
   @if (loading()) {
-    <p class="muted">Loading your ledger…</p>
+    <app-skeleton variant="card" [count]="1" />
+    <app-skeleton variant="row" [count]="4" />
   } @else if (error()) {
     <p class="error">{{ error() }}</p>
   }
 
   @if (showTutorial()) {
-    <div class="overlay" role="dialog" aria-modal="true">
+    <div class="overlay sheet" role="dialog" aria-label="Quick tour">
       <article class="tutorial eq-card">
         <p class="eq-label">Tutorial {{ tutorialStep() + 1 }} / {{ tutorialSteps.length }}</p>
         <h3>{{ tutorialSteps[tutorialStep()].title }}</h3>
@@ -92,7 +93,9 @@
     <article class="hero eq-card">
       <div class="hero-top">
         <p class="eq-label">Spendable today</p>
-        <span class="eq-pill safe"><span class="dot"></span> Safe pace</span>
+        @if (pace(); as p) {
+          <span class="eq-pill" [class.safe]="p.tone === 'safe'" [class.warn]="p.tone !== 'safe'"><span class="dot"></span> {{ p.label }}</span>
+        }
       </div>
       <p class="spendable">{{ masked(summary.spendable_today, summary.currency_code) }}</p>
       <p class="hero-sub">
@@ -139,6 +142,20 @@
           </article>
         }
       </section>
+    }
+
+    @if (hasIous()) {
+      <a routerLink="/friends" class="eq-card owe-card" aria-label="Friends and IOUs">
+        <span class="owe-col">
+          <small>Owed to you</small>
+          <strong class="pos">{{ masked(owed()) }}</strong>
+        </span>
+        <span class="owe-col">
+          <small>You owe</small>
+          <strong class="neg">{{ masked(owing()) }}</strong>
+        </span>
+        <span class="material-symbols-outlined">chevron_right</span>
+      </a>
     }
 
     <section class="strip">

@@ -17,7 +17,8 @@
   <p class="trust">We never move money without your confirmation.</p>
 
   @if (loading()) {
-    <p class="muted">Loading accounts…</p>
+    <app-skeleton variant="card" [count]="1" />
+    <app-skeleton variant="row" [count]="3" />
   } @else if (error()) {
     <p class="error">{{ error() }}</p>
   } @else {
@@ -49,6 +50,15 @@
       <a routerLink="/transfers/new" class="sync">Transfer</a>
     </div>
 
+    @if (!accounts().length) {
+      <app-empty-state
+        icon="account_balance_wallet"
+        title="No accounts yet"
+        body="Add a bank, wallet or cash account to start tracking."
+        actionLabel="Add an account"
+        actionLink="/accounts/new"
+      />
+    }
     <ul class="list">
       @for (account of accounts(); track account.id) {
         <li class="eq-card">

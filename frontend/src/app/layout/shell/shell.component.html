@@ -1,4 +1,9 @@
-<div class="shell">
+<div class="shell" (touchstart)="onTouchStart($event)" (touchmove)="onTouchMove($event)" (touchend)="onTouchEnd()" (touchcancel)="onTouchEnd()">
+  @if (pull() > 0 || refreshing()) {
+    <div class="ptr" [style.height.px]="refreshing() ? 44 : pull()" role="status">
+      <span class="material-symbols-outlined" [class.spin]="refreshing()" [style.opacity]="refreshing() ? 1 : pull() / 60">refresh</span>
+    </div>
+  }
   <nav class="side-nav" aria-label="Main menu">
     <a routerLink="/home" class="brand" aria-label="Equilibrium home">
       <span class="brand-mark"><span class="material-symbols-outlined">balance</span></span>
@@ -86,11 +91,17 @@
     </ng-template>
   </ion-modal>
 
-  @if (toast(); as t) {
-    <div class="shell-toast" role="status">
-      <span class="material-symbols-outlined">check_circle</span>
+  @if (toasts.current(); as t) {
+    <div class="shell-toast" [class.err]="t.kind === 'error'" [attr.role]="t.kind === 'error' ? 'alert' : 'status'">
+      <span class="material-symbols-outlined">{{ t.kind === 'error' ? 'error' : t.kind === 'info' ? 'info' : 'check_circle' }}</span>
       <span>{{ t.text }}</span>
-      <a [routerLink]="['/transactions', t.id]" (click)="toast.set(null)">View</a>
+      @if (t.action; as a) {
+        @if (a.link) {
+          <a [routerLink]="a.link" (click)="toasts.dismiss()">{{ a.label }}</a>
+        } @else {
+          <button type="button" class="toast-action" (click)="toasts.runAction()">{{ a.label }}</button>
+        }
+      }
     </div>
   }
 

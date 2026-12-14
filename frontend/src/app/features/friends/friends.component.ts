@@ -9,11 +9,12 @@ import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [EmptyStateComponent, CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })

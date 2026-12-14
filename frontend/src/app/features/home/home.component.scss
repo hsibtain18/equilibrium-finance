@@ -512,3 +512,55 @@
     justify-self: center;
   }
 }
+
+/* The quick tour is a bottom sheet, so the dashboard stays visible behind it. */
+.overlay.sheet {
+  place-items: end center;
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  background: transparent;
+  pointer-events: none;
+
+  .tutorial {
+    pointer-events: auto;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (min-width: 768px) {
+  .overlay.sheet {
+    place-items: end end;
+    padding-bottom: 1.5rem;
+  }
+}
+
+.owe-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  color: inherit;
+  text-decoration: none;
+
+  .owe-col {
+    flex: 1;
+    display: grid;
+    gap: 0.15rem;
+
+    small {
+      color: var(--eq-on-surface-variant);
+      font-size: 12px;
+    }
+
+    strong {
+      font-size: 18px;
+    }
+  }
+
+  .pos {
+    color: var(--eq-secondary);
+  }
+
+  .neg {
+    color: var(--eq-error);
+  }
+}

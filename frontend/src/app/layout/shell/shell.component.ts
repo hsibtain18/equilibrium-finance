@@ -23,6 +23,8 @@ import { ApiStatusService } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
+import { ToastService } from '../../shared/toast/toast.service';
+import { clearApiCache } from '../../core/api/cache.interceptor';
 import { CurrencyService } from '../../core/currency/currency.service';
 
 addIcons({
@@ -65,10 +67,13 @@ export class ShellComponent implements OnInit {
   private readonly router = inject(Router);
   readonly api = inject(ApiStatusService);
   readonly ai = inject(AiAvailabilityService);
-  private toastTimer?: ReturnType<typeof setTimeout>;
+  protected readonly toasts = inject(ToastService);
 
   readonly quickOpen = signal(false);
-  readonly toast = signal<{ id: string; text: string } | null>(null);
+  /** Pull-to-refresh: how far the user has dragged down (px), and whether a refresh is running. */
+  readonly pull = signal(0);
+  readonly refreshing = signal(false);
+  private pullStartY: number | null = null;
 
   readonly sections: { title: string; items: NavItem[] }[] = [
     {
@@ -108,8 +113,29 @@ export class ShellComponent implements OnInit {
   onQuickSaved(txn: TransactionPublic): void {
     this.quickOpen.set(false);
     const amount = this.cur.format(txn.amount);
-    this.toast.set({ id: txn.id, text: `Saved ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}` });
-    clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
+    this.toasts.show(`Saved ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}`, {
+      action: { label: 'View', link: ['/transactions', txn.id] },
+    });
+  }
+
+  onTouchStart(ev: TouchEvent): void {
+    this.pullStartY = window.scrollY <= 0 && ev.touches.length === 1 ? ev.touches[0].clientY : null;
+  }
+
+  onTouchMove(ev: TouchEvent): void {
+    if (this.pullStartY === null || this.refreshing()) return;
+    const dy = ev.touches[0].clientY - this.pullStartY;
+    this.pull.set(dy > 0 && window.scrollY <= 0 ? Math.min(dy * 0.5, 90) : 0);
+  }
+
+  async onTouchEnd(): Promise<void> {
+    const shouldRefresh = this.pull() >= 60 && !this.refreshing();
+    this.pullStartY = null;
+    this.pull.set(0);
+    if (!shouldRefresh) return;
+    this.refreshing.set(true);
+    clearApiCache();
+    await this.retryPage();
+    this.refreshing.set(false);
   }
 }

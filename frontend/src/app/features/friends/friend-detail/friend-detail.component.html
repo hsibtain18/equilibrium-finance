@@ -18,7 +18,8 @@
 
   @switch (state()) {
     @case ('loading') {
-      <p class="muted center">Loading…</p>
+      <app-skeleton variant="card" [count]="1" />
+      <app-skeleton variant="row" [count]="3" />
     }
     @case ('error') {
       <article class="eq-card empty">
