@@ -25,10 +25,14 @@
       <p class="eq-label">Amount</p>
       <div class="amount-row">
         <span>{{ cur.symbol() }}</span>
-        <input formControlName="amount" type="number" min="0.01" step="0.01" placeholder="0" />
+        <input formControlName="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" />
         <span class="pkr">{{ cur.code() }}</span>
       </div>
-      <p class="hint">Tap to adjust · Split evenly or customize below</p>
+      @if (form.controls.amount.touched && form.controls.amount.invalid) {
+        <p class="error" role="alert">Enter an amount above 0</p>
+      } @else {
+        <p class="hint">Tap to adjust · Split evenly or customize below</p>
+      }
     </article>
 
     <article class="eq-card field-card details">
@@ -361,6 +365,10 @@
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
+    }
+
+    @if (splitIncomplete()) {
+      <p class="error" role="alert">The split does not add up to the amount yet. Finish it to save.</p>
     }
 
     <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview() || splitIncomplete()">

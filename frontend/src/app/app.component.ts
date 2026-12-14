@@ -36,5 +36,16 @@ export class AppComponent implements OnInit {
 
   ngOnInit(): void {
     void this.native.init();
+    this.keepFocusedFieldVisible();
+  }
+
+  /** On touch devices the on-screen keyboard covers the lower half; bring the focused field into view. */
+  private keepFocusedFieldVisible(): void {
+    if (!window.matchMedia('(pointer: coarse)').matches) return;
+    document.addEventListener('focusin', (e) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.matches?.('input, textarea, select')) return;
+      setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+    });
   }
 }

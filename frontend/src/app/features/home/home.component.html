@@ -67,15 +67,15 @@
   @if (showEmpty()) {
     <article class="empty eq-card">
       <span class="material-symbols-outlined hero-ico">travel_explore</span>
-      <h3>Your ledger is empty</h3>
+      <h3>Let's add your first account</h3>
       <p>
-        Start fresh with your own accounts, or populate {{ sampleBlurb.place }} sample data
-        ({{ sampleBlurb.sample }}) to explore the app.
+        A cash wallet or bank account is all it takes to start. Just looking around? Try
+        {{ sampleBlurb.place }} sample data ({{ sampleBlurb.sample }}) instead.
       </p>
-      <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="populateSample()">
-        Populate sample data
+      <a routerLink="/accounts/new" class="eq-cta-primary">Add your first account</a>
+      <button type="button" class="eq-cta-secondary" [disabled]="busy()" (click)="populateSample()">
+        Explore with sample data
       </button>
-      <a routerLink="/accounts/new" class="eq-cta-secondary">Add your first account</a>
     </article>
   }
 
