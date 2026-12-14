@@ -17,6 +17,7 @@ from app.api.v1 import (
     platform,
     receipts,
     recurring,
+    reports,
     savings,
     settings,
     social,
@@ -46,3 +47,4 @@ api_router.include_router(recurring.router)
 api_router.include_router(ai.router)
 api_router.include_router(merchants.router)
 api_router.include_router(home.router)
+api_router.include_router(reports.router)
