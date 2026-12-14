@@ -59,6 +59,10 @@
       Keep me signed in
     </label>
 
+    @if (slow() && submitting()) {
+      <p class="hint" role="status">The server is waking up. This can take up to a minute the first time.</p>
+    }
+
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }

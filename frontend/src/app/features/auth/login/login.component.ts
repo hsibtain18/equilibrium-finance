@@ -2,12 +2,16 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { timeout } from 'rxjs/operators';
+import { finalize, timeout } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
+
+/** A sleeping free host can take about a minute to wake, so give sign-in room before giving up. */
+const SIGN_IN_TIMEOUT_MS = 75_000;
+const SLOW_HINT_MS = 6_000;
 
 const DEMO_EMAIL = 'demo@equilibrium.finance';
 const DEMO_PASSWORD = 'EquilibriumDemo1!';
@@ -27,6 +31,9 @@ export class LoginComponent {
 
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
+  /** Shown when sign-in is slow, e.g. a free host that is waking up from sleep. */
+  readonly slow = signal(false);
+  private slowTimer: ReturnType<typeof setTimeout> | null = null;
   readonly error = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
@@ -46,6 +53,12 @@ export class LoginComponent {
     return safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   }
 
+  private clearSlowHint(): void {
+    if (this.slowTimer) clearTimeout(this.slowTimer);
+    this.slowTimer = null;
+    this.slow.set(false);
+  }
+
   togglePassword(): void {
     this.showPassword.update((v) => !v);
   }
@@ -57,10 +70,12 @@ export class LoginComponent {
     }
     this.submitting.set(true);
     this.error.set(null);
+    this.slow.set(false);
+    this.slowTimer = setTimeout(() => this.slow.set(true), SLOW_HINT_MS);
     const { email, password } = this.form.getRawValue();
     this.auth
       .login(email, password)
-      .pipe(timeout({ first: 25_000 }))
+      .pipe(timeout({ first: SIGN_IN_TIMEOUT_MS }), finalize(() => this.clearSlowHint()))
       .subscribe({
         next: () => {
           this.auth.loadMe().subscribe({
@@ -78,7 +93,7 @@ export class LoginComponent {
         error: (err) => {
           this.submitting.set(false);
           if (err?.name === 'TimeoutError') {
-            this.error.set('Sign-in timed out. Is the API running on port 8000?');
+            this.error.set('Sign-in timed out. The server may be waking up. Wait a moment and try again.');
             return;
           }
           const detail = err?.error?.detail;
