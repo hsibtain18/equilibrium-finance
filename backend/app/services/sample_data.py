@@ -17,6 +17,7 @@ from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
 from app.models.person import Person
 from app.models.recurring import RecurringRule
+from app.models.settings import UserSettings
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -41,13 +42,19 @@ def assert_ledger_writable(db: Session, user: User) -> None:
 
 
 def onboarding_status(db: Session, user: User) -> OnboardingStatus:
-    settings = get_or_create_settings(db, user)
-    account_count = db.scalar(
-        select(func.count()).select_from(Account).where(Account.user_id == user.id)
-    ) or 0
-    txn_count = db.scalar(
-        select(func.count()).select_from(Transaction).where(Transaction.user_id == user.id)
-    ) or 0
+    # One round trip: the settings row plus both counts (the database is a long way off).
+    row = db.execute(
+        select(
+            UserSettings,
+            select(func.count()).select_from(Account).where(Account.user_id == user.id).scalar_subquery(),
+            select(func.count()).select_from(Transaction).where(Transaction.user_id == user.id).scalar_subquery(),
+        ).where(UserSettings.user_id == user.id)
+    ).first()
+    if row is None:
+        settings = get_or_create_settings(db, user)
+        account_count = txn_count = 0
+    else:
+        settings, account_count, txn_count = row[0], row[1] or 0, row[2] or 0
     return OnboardingStatus(
         tutorial_completed=settings.tutorial_completed,
         sample_data_active=settings.sample_data_active,

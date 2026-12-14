@@ -162,7 +162,8 @@ def list_recent_transactions(db: Session, user_id: UUID, *, limit: int = 8) -> l
     return items
 
 
-def home_summary(db: Session, user_id: UUID) -> HomeSummary:
+def home_summary(db: Session, user_id: UUID, currency: str | None = None) -> HomeSummary:
+    """`currency` is the profile's currency when the caller already has the user (saves a round trip)."""
     accounts = list_accounts(db, user_id)
     spendable = sum(
         (a.balance for a in accounts if a.account_type in ASSET_TYPES),
@@ -170,7 +171,7 @@ def home_summary(db: Session, user_id: UUID) -> HomeSummary:
     )
     return HomeSummary(
         spendable_today=spendable,
-        currency_code=user_currency(db, user_id),
+        currency_code=currency or user_currency(db, user_id),
         accounts=[AccountPublic.model_validate(a) for a in accounts],
         recent_transactions=list_recent_transactions(db, user_id),
     )

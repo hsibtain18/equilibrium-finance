@@ -56,6 +56,21 @@ describe('cacheInterceptor', () => {
     expect(ctrl.match('/api/v1/transactions').length).toBe(2);
   });
 
+  it('also caches onboarding status and the country list until a write', () => {
+    http.get('/api/v1/onboarding/status').subscribe();
+    ctrl.expectOne('/api/v1/onboarding/status').flush({});
+    http.get('/api/v1/onboarding/status').subscribe();
+    ctrl.expectNone('/api/v1/onboarding/status');
+    http.get('/api/v1/auth/countries').subscribe();
+    ctrl.expectOne('/api/v1/auth/countries').flush([]);
+    http.get('/api/v1/auth/countries').subscribe();
+    ctrl.expectNone('/api/v1/auth/countries');
+    http.post('/api/v1/transactions', {}).subscribe();
+    ctrl.expectOne({ method: 'POST', url: '/api/v1/transactions' }).flush({});
+    http.get('/api/v1/onboarding/status').subscribe();
+    ctrl.expectOne('/api/v1/onboarding/status').flush({});
+  });
+
   it('does not cache failures', () => {
     http.get('/api/v1/categories').subscribe({ error: () => undefined });
     ctrl.expectOne('/api/v1/categories').flush('x', { status: 500, statusText: 'Err' });

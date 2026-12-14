@@ -15,4 +15,4 @@ def get_home_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> HomeSummary:
-    return home_summary(db, current_user.id)
+    return home_summary(db, current_user.id, current_user.currency_code)

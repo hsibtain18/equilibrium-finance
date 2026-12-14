@@ -408,21 +408,21 @@ def cancel_request(db: Session, me: User, request_id: UUID) -> None:
 
 
 def list_requests(db: Session, me: User) -> FriendRequestsResponse:
-    incoming = db.scalars(
+    # One query for both directions (each round trip to the database is expensive).
+    rows = db.scalars(
         select(FriendRequest)
         .where(
             FriendRequest.status == "pending",
-            (FriendRequest.addressee_id == me.id) | (FriendRequest.addressee_email == me.email),
+            (FriendRequest.requester_id == me.id)
+            | (FriendRequest.addressee_id == me.id)
+            | (FriendRequest.addressee_email == me.email),
         )
         .order_by(FriendRequest.created_at.desc())
     ).all()
-    outgoing = db.scalars(
-        select(FriendRequest)
-        .where(FriendRequest.status == "pending", FriendRequest.requester_id == me.id)
-        .order_by(FriendRequest.created_at.desc())
-    ).all()
+    incoming = [r for r in rows if r.requester_id != me.id]
+    outgoing = [r for r in rows if r.requester_id == me.id]
     return FriendRequestsResponse(
-        incoming=[_public(db, r, me.id) for r in incoming if r.requester_id != me.id],
+        incoming=[_public(db, r, me.id) for r in incoming],
         outgoing=[_public(db, r, me.id) for r in outgoing],
     )
 

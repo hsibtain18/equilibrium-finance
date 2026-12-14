@@ -5,7 +5,7 @@ import { Observable, finalize, of, shareReplay, tap } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 
 const TTL_MS = 30_000;
-const CACHEABLE = /\/api\/v1\/(accounts|categories|people|groups|settings)(\?.*)?$/;
+const CACHEABLE = /\/api\/v1\/(accounts|categories|people|groups|settings|budgets|savings|onboarding\/status|auth\/countries)(\?.*)?$/;
 
 type Entry = { expires: number; response?: HttpResponse<unknown>; inflight?: Observable<HttpEvent<unknown>> };
 const store = new Map<string, Entry>();
