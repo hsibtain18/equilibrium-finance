@@ -18,6 +18,7 @@ import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { LockService } from '../../core/lock/lock.service';
 
 @Component({
   selector: 'app-settings',
@@ -33,6 +34,7 @@ export class SettingsComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
   private readonly confirm = inject(ConfirmService);
+  protected readonly lock = inject(LockService);
   readonly theme = inject(ThemeService);
 
   readonly settings = signal<SettingsPublic | null>(null);
@@ -206,6 +208,36 @@ export class SettingsComponent implements OnInit {
       },
       error: () => this.error.set('Could not reset first login'),
     });
+  }
+
+  /** Turn the PIN lock on (asks twice) or off (asks for the current PIN). */
+  async toggleLock(): Promise<void> {
+    this.error.set(null);
+    if (this.lock.enabled()) {
+      const pin = await this.confirm.askText({ header: 'Enter your PIN to turn the lock off', type: 'password', confirmText: 'Turn off' });
+      if (pin === null) return;
+      if (!(await this.lock.verify(pin))) {
+        this.error.set('That PIN is not right');
+        return;
+      }
+      this.lock.clear();
+      this.message.set('App lock is off');
+      return;
+    }
+    const first = await this.confirm.askText({ header: 'Choose a 4-digit PIN', type: 'password', confirmText: 'Next' });
+    if (first === null) return;
+    if (!/^\d{4}$/.test(first)) {
+      this.error.set('The PIN must be exactly 4 digits');
+      return;
+    }
+    const again = await this.confirm.askText({ header: 'Enter it again', type: 'password', confirmText: 'Turn on' });
+    if (again === null) return;
+    if (again !== first) {
+      this.error.set('The two PINs did not match');
+      return;
+    }
+    await this.lock.setPin(first);
+    this.message.set('App lock is on. It locks after 30 seconds in the background.');
   }
 
   logout(): void {

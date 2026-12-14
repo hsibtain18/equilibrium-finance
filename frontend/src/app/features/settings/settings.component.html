@@ -156,6 +156,14 @@
       </ul>
     </details>
 
+    <div class="eq-card group">
+      <button type="button" class="item lock-row" (click)="toggleLock()" [attr.aria-pressed]="lock.enabled()">
+        <span class="ico"><span class="material-symbols-outlined">{{ lock.enabled() ? 'lock' : 'lock_open' }}</span></span>
+        <span class="item-text">App lock <small>{{ lock.enabled() ? 'On — PIN needed after 30s away' : 'Off — ask for a PIN when you come back' }}</small></span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </button>
+    </div>
+
     <div class="danger">
       <button type="button" class="eq-cta-secondary" (click)="resetFirstLogin()">
         <span class="material-symbols-outlined">restart_alt</span>

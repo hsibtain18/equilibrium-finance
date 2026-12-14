@@ -452,3 +452,12 @@ h1 {
     color: var(--eq-on-surface-variant);
   }
 }
+
+.lock-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}

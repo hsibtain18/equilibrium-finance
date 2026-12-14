@@ -80,6 +80,7 @@ describe('HomeComponent', () => {
                 show_sample_clear_prompt: false,
               }),
             listBudgets: () => of([]),
+            listIous: () => of([]),
             listSavings: () => of([]),
             getAiNudges: () => of([]),
             getAiStatus: () =>

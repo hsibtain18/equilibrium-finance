@@ -35,7 +35,7 @@ export class ConfirmService {
       header,
       message,
       cssClass: 'eq-alert',
-      inputs: [{ name: 'value', type, value, placeholder, attributes: type === 'number' ? { inputmode: 'decimal', min: 0 } : {} }],
+      inputs: [{ name: 'value', type, value, placeholder, attributes: type === 'number' ? { inputmode: 'decimal', min: 0 } : type === 'password' ? { inputmode: 'numeric', maxlength: 4 } : {} }],
       buttons: [
         { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
         { text: confirmText, role: 'confirm', cssClass: 'eq-alert-ok' },
@@ -53,5 +53,5 @@ export interface TextOptions {
   confirmText?: string;
   value?: string;
   placeholder?: string;
-  type?: 'text' | 'number';
+  type?: 'text' | 'number' | 'password';
 }
