@@ -75,11 +75,13 @@
     <router-outlet />
   </main>
 
-  <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
-    <ion-fab-button color="primary" aria-label="Quick add expense" (click)="quickOpen.set(true)">
-      <ion-icon name="add-outline" />
-    </ion-fab-button>
-  </ion-fab>
+  @if (showFab()) {
+    <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
+      <ion-fab-button color="primary" aria-label="Quick add expense" (click)="quickOpen.set(true)">
+        <ion-icon name="add-outline" />
+      </ion-fab-button>
+    </ion-fab>
+  }
 
   <ion-modal
     class="quick-add-modal"

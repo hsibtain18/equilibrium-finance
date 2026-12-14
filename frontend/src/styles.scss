@@ -452,3 +452,16 @@ ion-modal.quick-add-modal {
     scroll-behavior: auto !important;
   }
 }
+
+/* Action sheets (goal menu etc.) follow the app theme in both light and dark. */
+ion-action-sheet.eq-sheet {
+  --background: var(--eq-surface-container-low);
+  --button-background: transparent;
+  --button-color: var(--eq-on-surface);
+  --color: var(--eq-on-surface-variant);
+  --button-background-activated: var(--eq-surface-container-high);
+
+  .action-sheet-destructive {
+    --button-color: var(--eq-error);
+  }
+}

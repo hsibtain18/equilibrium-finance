@@ -149,6 +149,7 @@ export class BudgetsComponent implements OnInit {
     if (this.preview()) return;
     const sheet = await this.sheets.create({
       header: goal.name,
+      cssClass: 'eq-sheet',
       buttons: [
         { text: 'Edit name & target', data: 'edit' },
         { text: 'Take money out', data: 'withdraw' },

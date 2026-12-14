@@ -21,6 +21,13 @@
     <p class="error" role="alert">{{ error() }}</p>
   }
 
+  @if (!loading() && budgets().length === 0) {
+    <article class="eq-card summary">
+      <p class="eq-label">{{ monthLabel }} budget</p>
+      <p class="muted">No category caps yet. Set a monthly limit for a category and its progress shows up here.</p>
+      <button type="button" class="eq-cta-primary" [disabled]="preview()" (click)="showBudgetForm.set(true)">Set a cap</button>
+    </article>
+  } @else {
   <article class="eq-card summary">
     <div class="summary-top">
       <p class="eq-label">{{ monthLabel }} budget</p>
@@ -52,6 +59,7 @@
       </div>
     </div>
   </article>
+  }
 
   @if (showBudgetForm()) {
     <form class="eq-card form" [formGroup]="budgetForm" (ngSubmit)="saveBudget()">

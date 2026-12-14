@@ -178,7 +178,7 @@
                   <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
                 </label>
               }
-              <a class="row" [routerLink]="['/transactions', row.id]" (click)="onRowClick($event, row.id)">
+              <a class="row" [routerLink]="selecting() ? null : ['/transactions', row.id]" (click)="onRowClick($event, row.id)">
                 <span class="ico" [class.in]="row.txn_type === 'income'">
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>

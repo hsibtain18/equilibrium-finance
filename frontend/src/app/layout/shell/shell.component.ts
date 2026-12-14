@@ -1,5 +1,7 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import {
   IonFab,
   IonFabButton,
@@ -65,6 +67,16 @@ export class ShellComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly offline = inject(OfflineSyncService);
   private readonly router = inject(Router);
+  /** Create/edit screens already are the "add" flow, so the floating + would only cover their fields. */
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  readonly showFab = computed(() => !/^\/(expenses|transfers|accounts\/new|transactions\/new|settings)/.test(this.url()));
   readonly api = inject(ApiStatusService);
   readonly ai = inject(AiAvailabilityService);
   protected readonly toasts = inject(ToastService);
