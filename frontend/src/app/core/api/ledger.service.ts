@@ -443,6 +443,27 @@ export class LedgerService {
     );
   }
 
+  withdrawSavings(id: string, amount: number | string): Observable<SavingsPublic> {
+    return this.http.post<SavingsPublic>(
+      `${API_BASE_URL}/savings/${id}/withdraw`,
+      { amount },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  updateSavings(
+    id: string,
+    patch: { name?: string; target_amount?: number | string },
+  ): Observable<SavingsPublic> {
+    return this.http.patch<SavingsPublic>(`${API_BASE_URL}/savings/${id}`, patch, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  deleteSavings(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/savings/${id}`, { headers: this.authHeaders() });
+  }
+
   listRecurring(): Observable<RecurringPublic[]> {
     return this.http.get<RecurringPublic[]>(`${API_BASE_URL}/recurring`, {
       headers: this.authHeaders(),

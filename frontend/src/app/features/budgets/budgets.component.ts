@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ActionSheetController } from '@ionic/angular/standalone';
 
 import { BudgetPublic, CategoryPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
@@ -34,6 +35,7 @@ export class BudgetsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly sheets = inject(ActionSheetController);
 
   readonly Math = Math;
   readonly budgets = signal<BudgetPublic[]>([]);
@@ -139,6 +141,69 @@ export class BudgetsComponent implements OnInit {
     this.ledger.contributeSavings(id, amount).subscribe({
       next: () => this.reload(),
       error: (err) => this.fail(err, 'Contribute failed'),
+    });
+  }
+
+  /** Edit / withdraw / delete live behind one tap so the goal row stays uncluttered on a phone. */
+  async manage(goal: SavingsPublic): Promise<void> {
+    if (this.preview()) return;
+    const sheet = await this.sheets.create({
+      header: goal.name,
+      buttons: [
+        { text: 'Edit name & target', data: 'edit' },
+        { text: 'Take money out', data: 'withdraw' },
+        { text: 'Delete goal', role: 'destructive', data: 'delete' },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+    const { data } = await sheet.onDidDismiss();
+    if (data === 'edit') await this.editGoal(goal);
+    else if (data === 'withdraw') await this.withdraw(goal);
+    else if (data === 'delete') await this.deleteGoal(goal);
+  }
+
+  private async editGoal(goal: SavingsPublic): Promise<void> {
+    const name = await this.confirm.askText({ header: 'Goal name', value: goal.name, confirmText: 'Next' });
+    if (!name?.trim()) return;
+    const target = await this.confirm.askText({
+      header: 'Target amount',
+      value: String(Number(goal.target_amount)),
+      type: 'number',
+      confirmText: 'Save',
+    });
+    if (!target || Number(target) <= 0) return;
+    this.ledger.updateSavings(goal.id, { name: name.trim(), target_amount: target }).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.fail(err, 'Could not update goal'),
+    });
+  }
+
+  private async withdraw(goal: SavingsPublic): Promise<void> {
+    const amount = await this.confirm.askText({
+      header: 'Take money out',
+      placeholder: `Amount in ${this.cur.symbol()}`,
+      type: 'number',
+      confirmText: 'Withdraw',
+    });
+    if (!amount || Number(amount) <= 0) return;
+    this.ledger.withdrawSavings(goal.id, amount).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.fail(err, 'Could not withdraw'),
+    });
+  }
+
+  private async deleteGoal(goal: SavingsPublic): Promise<void> {
+    const ok = await this.confirm.ask({
+      header: `Delete "${goal.name}"?`,
+      message: 'The goal is removed. Your accounts are not affected.',
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    this.ledger.deleteSavings(goal.id).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.fail(err, 'Could not delete goal'),
     });
   }
 

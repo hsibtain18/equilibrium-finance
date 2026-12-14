@@ -167,6 +167,9 @@
             </span>
           </div>
           <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">Add money</button>
+          <button type="button" class="more-btn" [disabled]="preview()" (click)="manage(s)" [attr.aria-label]="'Manage ' + s.name">
+            <span class="material-symbols-outlined">more_vert</span>
+          </button>
         </li>
       } @empty {
         <li class="eq-card empty"><p>No savings goals yet.</p></li>
