@@ -508,7 +508,7 @@
 .bulk {
   position: fixed;
   left: 50%;
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(104px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 45;
   display: flex;

@@ -10,7 +10,7 @@
     @if (net(); as n) {
       <span class="eq-pill net" [class.safe]="n >= 0" [class.warn]="n < 0">
         <span class="material-symbols-outlined">{{ n >= 0 ? 'trending_up' : 'trending_down' }}</span>
-        Net {{ n >= 0 ? '+' : '' }}{{ n | currency: cur.code():'symbol-narrow':'1.0-0' }}
+        Net {{ n > 0 ? '+' : '' }}{{ n | currency: cur.code():'symbol-narrow':'1.0-0' }}
       </span>
     }
   </header>

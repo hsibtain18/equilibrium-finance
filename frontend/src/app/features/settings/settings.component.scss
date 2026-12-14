@@ -206,7 +206,7 @@ h1 {
   height: 26px;
   margin: 0;
   border-radius: 999px;
-  background: var(--eq-surface-container-highest);
+  background: color-mix(in srgb, var(--eq-on-surface-variant) 40%, var(--eq-surface-container-highest));
   position: relative;
   cursor: pointer;
   transition: background 150ms ease;

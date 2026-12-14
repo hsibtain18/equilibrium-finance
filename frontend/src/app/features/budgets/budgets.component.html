@@ -119,13 +119,7 @@
           </div>
         </li>
       } @empty {
-        @if (!loading()) {
-          <li class="eq-card empty">
-            <span class="material-symbols-outlined">savings</span>
-            <p>No budgets this month yet.</p>
-            <button type="button" class="eq-cta-primary" (click)="showBudgetForm.set(true)">Set your first cap</button>
-          </li>
-        }
+        <!-- The summary card above already offers "Set a cap" when there are none. -->
       }
     </ul>
   </section>

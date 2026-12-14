@@ -465,3 +465,12 @@ ion-action-sheet.eq-sheet {
     --button-color: var(--eq-error);
   }
 }
+
+/* Native controls (date picker icon, checkboxes, scrollbars) follow the chosen theme, not the OS. */
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
