@@ -428,3 +428,27 @@ ion-modal.quick-add-modal {
     contain: content;
   }
 }
+
+/* Accessibility: visible keyboard focus, comfortable touch targets, calmer motion on request. */
+:focus-visible {
+  outline: 2px solid var(--eq-primary);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .icon-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

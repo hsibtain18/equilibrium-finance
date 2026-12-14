@@ -128,6 +128,10 @@ export const routes: Routes = [
           import('./features/recurring/recurring.component').then((m) => m.RecurringComponent),
       },
       {
+        path: 'more',
+        loadComponent: () => import('./features/more/more.component').then((m) => m.MoreComponent),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings.component').then((m) => m.SettingsComponent),

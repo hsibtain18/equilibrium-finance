@@ -12,9 +12,9 @@ import {
 import { addIcons } from 'ionicons';
 import {
   addOutline,
+  ellipsisHorizontalOutline,
   gridOutline,
-  pieChartOutline,
-  settingsOutline,
+  peopleOutline,
   walletOutline,
 } from 'ionicons/icons';
 
@@ -31,8 +31,8 @@ addIcons({
   gridOutline,
   walletOutline,
   addOutline,
-  pieChartOutline,
-  settingsOutline,
+  peopleOutline,
+  ellipsisHorizontalOutline,
 });
 
 interface NavItem {

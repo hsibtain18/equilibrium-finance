@@ -9,7 +9,7 @@
       <span class="brand-mark"><span class="material-symbols-outlined">balance</span></span>
       <span class="brand-text">
         <strong>Equilibrium</strong>
-        <small>Finance PK</small>
+        <small>Finance · {{ cur.code() }}</small>
       </span>
     </a>
 
@@ -117,13 +117,13 @@
     <ion-tab-button tab="spacer" disabled class="fab-spacer" aria-hidden="true">
       <ion-label></ion-label>
     </ion-tab-button>
-    <ion-tab-button tab="budgets" routerLink="/budgets" routerLinkActive="tab-selected">
-      <ion-icon name="pie-chart-outline" />
-      <ion-label>Activity</ion-label>
+    <ion-tab-button tab="friends" routerLink="/friends" routerLinkActive="tab-selected">
+      <ion-icon name="people-outline" />
+      <ion-label>Friends</ion-label>
     </ion-tab-button>
-    <ion-tab-button tab="settings" routerLink="/settings" routerLinkActive="tab-selected">
-      <ion-icon name="settings-outline" />
-      <ion-label>Settings</ion-label>
+    <ion-tab-button tab="more" routerLink="/more" routerLinkActive="tab-selected">
+      <ion-icon name="ellipsis-horizontal-outline" />
+      <ion-label>More</ion-label>
     </ion-tab-button>
   </ion-tab-bar>
 </div>
