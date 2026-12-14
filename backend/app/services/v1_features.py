@@ -38,6 +38,7 @@ from app.schemas.v1_extra import (
     SavingsContribute,
     SavingsCreate,
     SavingsPublic,
+    SavingsUpdate,
     SettleIou,
     SplitLine,
     TransactionEditPublic,
@@ -740,6 +741,42 @@ def contribute_savings(
     db.commit()
     db.refresh(goal)
     return goal
+
+
+def _get_goal(db: Session, user_id: UUID, goal_id: UUID) -> SavingsGoal:
+    goal = db.scalar(select(SavingsGoal).where(SavingsGoal.id == goal_id, SavingsGoal.user_id == user_id))
+    if goal is None:
+        raise AuthError("Savings goal not found", status_code=404)
+    return goal
+
+
+def withdraw_savings(
+    db: Session, user_id: UUID, goal_id: UUID, payload: SavingsContribute
+) -> SavingsGoal:
+    goal = _get_goal(db, user_id, goal_id)
+    if Decimal(payload.amount) > Decimal(goal.current_amount):
+        raise AuthError("Cannot withdraw more than is saved", status_code=422)
+    goal.current_amount = Decimal(goal.current_amount) - Decimal(payload.amount)
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def update_savings(db: Session, user_id: UUID, goal_id: UUID, payload: SavingsUpdate) -> SavingsGoal:
+    goal = _get_goal(db, user_id, goal_id)
+    if payload.name is not None:
+        goal.name = payload.name.strip()
+    if payload.target_amount is not None:
+        goal.target_amount = Decimal(payload.target_amount)
+    db.commit()
+    db.refresh(goal)
+    return goal
+
+
+def delete_savings(db: Session, user_id: UUID, goal_id: UUID) -> None:
+    goal = _get_goal(db, user_id, goal_id)
+    db.delete(goal)
+    db.commit()
 
 
 def list_notifications(db: Session, user_id: UUID) -> list[NotificationPublic]:
