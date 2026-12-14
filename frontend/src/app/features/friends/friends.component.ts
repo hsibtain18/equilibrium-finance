@@ -8,6 +8,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 @Component({
   selector: 'app-friends',
@@ -17,6 +18,7 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
   styleUrl: './friends.component.scss',
 })
 export class FriendsComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
@@ -150,7 +152,7 @@ export class FriendsComponent implements OnInit {
     if (this.preview()) return;
     const raw = await this.confirm.askText({
       header: 'Settle up',
-      message: `Remaining: Rs ${Number(iou.remaining_amount).toLocaleString('en-PK')}`,
+      message: `Remaining: ${this.cur.format(iou.remaining_amount)}`,
       value: String(iou.remaining_amount),
       type: 'number',
       confirmText: 'Settle',

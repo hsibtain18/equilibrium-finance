@@ -46,18 +46,18 @@
 
           <p class="eq-label">{{ net() >= 0 ? 'Owes you overall' : 'You owe them overall' }}</p>
           <p class="big" [class.pos]="net() >= 0" [class.neg]="net() < 0">
-            {{ (net() < 0 ? -net() : net()) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+            {{ (net() < 0 ? -net() : net()) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
           </p>
           <p class="muted">{{ h.open_count }} open {{ h.open_count === 1 ? 'bill' : 'bills' }}</p>
 
           <div class="split-totals">
             <div>
               <p class="muted">They owe you</p>
-              <p class="pos small">{{ theyOwe() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</p>
+              <p class="pos small">{{ theyOwe() | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
             </div>
             <div>
               <p class="muted">You owe them</p>
-              <p class="neg small">{{ iOwe() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</p>
+              <p class="neg small">{{ iOwe() | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
             </div>
           </div>
 
@@ -83,7 +83,7 @@
             <span class="material-symbols-outlined">info</span>
             <p>
               {{ h.person.display_name }} has noted that you owe them
-              {{ theyRecorded() | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} in their own ledger.
+              {{ theyRecorded() | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} in their own ledger.
             </p>
           </article>
         }
@@ -120,7 +120,7 @@
                 @if (e.kind === 'split' || e.kind === 'iou') {
                   @if (e.status === 'open' && num(e.remaining) < num(e.amount)) {
                     <p class="muted">
-                      {{ num(e.remaining) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} still open
+                      {{ num(e.remaining) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} still open
                     </p>
                   }
                 }
@@ -131,7 +131,7 @@
                 [class.neg]="e.kind !== 'settlement' && e.direction === 'i_owe'"
               >
                 {{ e.kind === 'settlement' ? (sign(e) > 0 ? '+' : '-') : e.direction === 'they_owe' ? '+' : '-'
-                }}{{ num(e.amount) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+                }}{{ num(e.amount) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
               </p>
             </li>
           } @empty {

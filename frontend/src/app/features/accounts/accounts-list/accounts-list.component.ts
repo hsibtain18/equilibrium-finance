@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { AccountPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 @Component({
   selector: 'app-accounts-list',
@@ -13,6 +14,7 @@ import { LedgerService } from '../../../core/api/ledger.service';
   styleUrl: './accounts-list.component.scss',
 })
 export class AccountsListComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly ledger = inject(LedgerService);
 
   readonly accounts = signal<AccountPublic[]>([]);

@@ -63,13 +63,13 @@
                     {{ line.name }}
                   }
                 </span>
-                <span class="share">{{ line.amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+                <span class="share">{{ line.amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
                 <span class="state">
                   @if (line.is_you) {
                     Your share
                   } @else if (line.iou_status === 'open') {
                     {{ line.iou_direction === 'i_owe' ? 'You owe' : 'Owes you' }}
-                    {{ line.iou_remaining | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+                    {{ line.iou_remaining | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
                   } @else if (line.iou_status === 'settled') {
                     Settled
                   } @else {

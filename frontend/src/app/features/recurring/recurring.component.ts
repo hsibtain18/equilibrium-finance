@@ -7,6 +7,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 @Component({
   selector: 'app-recurring',
@@ -16,6 +17,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
   styleUrl: './recurring.component.scss',
 })
 export class RecurringComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);

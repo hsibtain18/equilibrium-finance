@@ -13,6 +13,7 @@ import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -25,24 +26,34 @@ interface HomeCache {
   hideBalances: boolean;
 }
 
-const TUTORIAL_STEPS = [
-  {
-    title: 'Welcome to Equilibrium',
-    body: 'Track personal spending, shared trips, and IOUs in one PKR ledger built for Pakistan first.',
-  },
-  {
-    title: 'Accounts & expenses',
-    body: 'Add HBL, JazzCash, cash, or credit — then log expenses, income, and transfers between your own accounts.',
-  },
-  {
-    title: 'Friends, trips & budgets',
-    body: 'Split with friends, settle IOUs, run a Murree-style trip ledger, and keep monthly budgets on track.',
-  },
-  {
-    title: 'Try sample data',
-    body: 'Start empty, or populate Pakistan sample data to explore. Clear it anytime before you keep real transactions.',
-  },
-];
+/** Local flavour for the welcome copy and sample-data blurb, per profile country. */
+const FLAVOUR: Record<string, { place: string; banks: string; trip: string; sample: string }> = {
+  PK: { place: 'Pakistan', banks: 'HBL, JazzCash', trip: 'Murree-style', sample: 'HBL, JazzCash, Imtiaz, Murree trip' },
+  AE: { place: 'the UAE', banks: 'Emirates NBD, Careem Pay', trip: 'Hatta-style', sample: 'Emirates NBD, Careem Pay, Spinneys, Hatta weekend' },
+  US: { place: 'the US', banks: 'Chase, Venmo', trip: 'Lake Tahoe-style', sample: 'Chase, Venmo, Costco, Lake Tahoe trip' },
+};
+
+function tutorialStepsFor(country: string, currency: string) {
+  const f = FLAVOUR[country] ?? FLAVOUR['PK'];
+  return [
+    {
+      title: 'Welcome to Equilibrium',
+      body: `Track personal spending, shared trips, and IOUs in one ${currency} ledger, set up for ${f.place}.`,
+    },
+    {
+      title: 'Accounts & expenses',
+      body: `Add ${f.banks}, cash, or credit — then log expenses, income, and transfers between your own accounts.`,
+    },
+    {
+      title: 'Friends, trips & budgets',
+      body: `Split with friends, settle IOUs, run a ${f.trip} trip ledger, and keep monthly budgets on track.`,
+    },
+    {
+      title: 'Try sample data',
+      body: `Start empty, or populate ${f.place} sample data to explore. Clear it anytime before you keep real transactions.`,
+    },
+  ];
+}
 
 @Component({
   selector: 'app-home',
@@ -73,7 +84,17 @@ export class HomeComponent implements OnInit {
   readonly tutorialStep = signal(0);
   readonly showClearPrompt = signal(false);
 
-  readonly tutorialSteps = TUTORIAL_STEPS;
+  protected readonly cur = inject(CurrencyService);
+
+  get tutorialSteps() {
+    return tutorialStepsFor(this.user()?.country_code ?? 'PK', this.cur.code());
+  }
+
+  /** Blurb for the empty-ledger card and the sample banner. */
+  get sampleBlurb(): { place: string; sample: string } {
+    const f = FLAVOUR[this.user()?.country_code ?? 'PK'] ?? FLAVOUR['PK'];
+    return { place: f.place, sample: f.sample };
+  }
 
   readonly nudges = signal<NudgePublic[]>([]);
   private readonly dismissedNudges = signal<string[]>(this.readDismissed());
@@ -96,7 +117,7 @@ export class HomeComponent implements OnInit {
 
   readonly dateLine = computed(() => {
     const d = new Date();
-    return d.toLocaleDateString('en-PK', {
+    return d.toLocaleDateString(this.cur.info().locale, {
       weekday: 'long',
       day: 'numeric',
       month: 'short',
@@ -306,7 +327,7 @@ export class HomeComponent implements OnInit {
   populateSample(): void {
     this.busy.set(true);
     this.error.set(null);
-    this.ledger.populateSampleData('PK').subscribe({
+    this.ledger.populateSampleData().subscribe({
       next: (ob) => {
         this.onboarding.set(ob);
         this.busy.set(false);
@@ -407,9 +428,9 @@ export class HomeComponent implements OnInit {
     return txnType === 'income' ? Math.abs(n) : -Math.abs(n);
   }
 
-  masked(amount: string | number, currency = 'PKR'): string {
+  masked(amount: string | number, currency = this.cur.code()): string {
     if (this.hideBalances()) return '••••••';
-    return new Intl.NumberFormat('en-PK', {
+    return new Intl.NumberFormat(this.cur.info().locale, {
       style: 'currency',
       currency,
       currencyDisplay: 'narrowSymbol',

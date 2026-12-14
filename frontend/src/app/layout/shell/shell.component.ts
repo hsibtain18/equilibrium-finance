@@ -23,6 +23,7 @@ import { ApiStatusService } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 addIcons({
   gridOutline,
@@ -59,6 +60,7 @@ interface NavItem {
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly offline = inject(OfflineSyncService);
   private readonly router = inject(Router);
   readonly api = inject(ApiStatusService);
@@ -105,8 +107,8 @@ export class ShellComponent implements OnInit {
 
   onQuickSaved(txn: TransactionPublic): void {
     this.quickOpen.set(false);
-    const amount = Number(txn.amount).toLocaleString('en-PK', { maximumFractionDigits: 2 });
-    this.toast.set({ id: txn.id, text: `Saved Rs ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}` });
+    const amount = this.cur.format(txn.amount);
+    this.toast.set({ id: txn.id, text: `Saved ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}` });
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(null), 4000);
   }

@@ -14,7 +14,7 @@
   }
 
   <label class="amount">
-    <span class="rs">Rs</span>
+    <span class="rs">{{ cur.symbol() }}</span>
     <input
       #amountInput
       formControlName="amount"

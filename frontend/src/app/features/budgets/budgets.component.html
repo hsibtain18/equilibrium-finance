@@ -29,12 +29,12 @@
     <div class="summary-main">
       <div>
         <p class="big" [class.neg]="totals().left < 0">
-          {{ totals().left | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+          {{ totals().left | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
           <span>{{ totals().left < 0 ? 'over' : 'left' }}</span>
         </p>
         <p class="muted">
-          {{ totals().spent | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} spent of
-          {{ totals().limit | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+          {{ totals().spent | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} spent of
+          {{ totals().limit | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
         </p>
       </div>
       <div class="ring" [style.--pct]="Math.min(totals().pct, 100)" [class.over]="totals().pct > 100">
@@ -44,11 +44,11 @@
     <div class="burn">
       <div>
         <p class="muted">Daily allowance</p>
-        <p class="burn-amt">{{ totals().dailyAllowed | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} / day</p>
+        <p class="burn-amt">{{ totals().dailyAllowed | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} / day</p>
       </div>
       <div class="right">
         <p class="muted">Average spend</p>
-        <p class="burn-amt">{{ totals().avgBurn | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} / day</p>
+        <p class="burn-amt">{{ totals().avgBurn | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} / day</p>
       </div>
     </div>
   </article>
@@ -65,7 +65,7 @@
         </select>
       </label>
       <label class="field">
-        <span>Monthly limit (PKR)</span>
+        <span>Monthly limit ({{ cur.code() }})</span>
         <input formControlName="limit_amount" type="number" min="1" inputmode="numeric" />
       </label>
       <div class="form-actions">
@@ -94,8 +94,8 @@
               }
             </div>
             <div class="vault-amt">
-              <strong>{{ b.spent_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</strong>
-              <span class="muted">of {{ b.limit_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+              <strong>{{ b.spent_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</strong>
+              <span class="muted">of {{ b.limit_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
             </div>
           </div>
           <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
@@ -103,9 +103,9 @@
             <span class="muted">{{ b.progress_pct }}% spent</span>
             <span class="left">
               @if (remaining(b) >= 0) {
-                {{ remaining(b) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} left
+                {{ remaining(b) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} left
               } @else {
-                +{{ -remaining(b) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} over
+                +{{ -remaining(b) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} over
               }
             </span>
           </div>
@@ -138,7 +138,7 @@
         </label>
         <div class="two">
           <label class="field">
-            <span>Target (PKR)</span>
+            <span>Target ({{ cur.code() }})</span>
             <input formControlName="target_amount" type="number" min="1" inputmode="numeric" />
           </label>
           <label class="field">
@@ -162,8 +162,8 @@
           <div class="goal-copy">
             <strong>{{ s.name }}</strong>
             <span class="muted">
-              {{ s.current_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} of
-              {{ s.target_amount | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+              {{ s.current_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} of
+              {{ s.target_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
             </span>
           </div>
           <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">Add money</button>

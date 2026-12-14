@@ -8,6 +8,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -29,6 +30,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
   styleUrl: './budgets.component.scss',
 })
 export class BudgetsComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
@@ -129,7 +131,7 @@ export class BudgetsComponent implements OnInit {
     if (this.preview()) return;
     const amount = await this.confirm.askText({
       header: 'Add to savings',
-      placeholder: 'Amount in Rs',
+      placeholder: `Amount in ${this.cur.symbol()}`,
       type: 'number',
       confirmText: 'Add',
     });

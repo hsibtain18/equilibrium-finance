@@ -5,7 +5,7 @@
     </a>
     <div>
       <h1>Create account</h1>
-      <p class="sub">Bank, cash, wallet or card — all in PKR</p>
+      <p class="sub">Bank, cash, wallet or card — all in {{ cur.code() }}</p>
     </div>
   </header>
 
@@ -17,7 +17,7 @@
     <div class="eq-card amount">
       <label for="opening">Opening balance</label>
       <div class="amount-row">
-        <span class="cur">Rs</span>
+        <span class="cur">{{ cur.symbol() }}</span>
         <input id="opening" formControlName="opening_balance" type="number" step="0.01" inputmode="decimal"
           [style.width.ch]="('' + form.controls.opening_balance.value).length + 1" />
       </div>
@@ -27,7 +27,7 @@
     <div class="eq-card fields">
       <label class="field">
         <span>Account name</span>
-        <input formControlName="name" placeholder="e.g. HBL Savings" />
+        <input formControlName="name" placeholder="e.g. My savings account" />
       </label>
 
       <fieldset class="field">

@@ -7,6 +7,7 @@ import { HistoryEvent, PersonHistory } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 type Filter = 'all' | 'bills' | 'payments';
 
@@ -18,6 +19,7 @@ type Filter = 'all' | 'bills' | 'payments';
   styleUrl: './friend-detail.component.scss',
 })
 export class FriendDetailComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
@@ -81,7 +83,7 @@ export class FriendDetailComponent implements OnInit {
     const name = this.history()?.person.display_name ?? 'them';
     const raw = await this.confirm.askText({
       header: direction === 'they_owe' ? `Got money from ${name}?` : `Pay ${name}`,
-      message: `Open: Rs ${open.toLocaleString('en-PK')}. The oldest bills are cleared first.`,
+      message: `Open: ${this.cur.format(open)}. The oldest bills are cleared first.`,
       value: String(open),
       type: 'number',
       confirmText: direction === 'they_owe' ? 'Record payment' : 'Pay',
@@ -94,7 +96,7 @@ export class FriendDetailComponent implements OnInit {
       next: (h) => {
         this.busy.set(false);
         this.history.set(h);
-        this.message.set(`Recorded Rs ${amount.toLocaleString('en-PK')} with ${name}.`);
+        this.message.set(`Recorded ${this.cur.format(amount)} with ${name}.`);
       },
       error: (err) => {
         this.busy.set(false);

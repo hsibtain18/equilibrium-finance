@@ -659,7 +659,8 @@ export class LedgerService {
     );
   }
 
-  populateSampleData(countryCode = 'PK'): Observable<OnboardingStatus> {
+  /** Loads the sample pack for the profile's own country unless one is named (and it must match). */
+  populateSampleData(countryCode?: string): Observable<OnboardingStatus> {
     return this.http.post<OnboardingStatus>(
       `${API_BASE_URL}/onboarding/sample-data/populate`,
       { country_code: countryCode },

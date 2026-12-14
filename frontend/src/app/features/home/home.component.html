@@ -68,8 +68,8 @@
       <span class="material-symbols-outlined hero-ico">travel_explore</span>
       <h3>Your ledger is empty</h3>
       <p>
-        Start fresh with your own accounts, or populate Pakistan sample data
-        (HBL, JazzCash, Imtiaz, Murree trip) to explore the app.
+        Start fresh with your own accounts, or populate {{ sampleBlurb.place }} sample data
+        ({{ sampleBlurb.sample }}) to explore the app.
       </p>
       <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="populateSample()">
         Populate sample data
@@ -81,7 +81,7 @@
   @if (showDashboard() && onboarding()?.sample_data_active) {
     <div class="sample-banner">
       <div>
-        <strong>Pakistan sample data</strong>
+        <strong>{{ sampleBlurb.place }} sample data</strong>
         <p>This is demo content only — clear it when you start tracking real money.</p>
       </div>
       <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">Clear sample</button>

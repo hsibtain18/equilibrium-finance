@@ -7,6 +7,7 @@ import { SplitLine, TransactionEditPublic, TransactionPublic } from '../../../co
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 @Component({
   selector: 'app-transaction-detail',
@@ -16,6 +17,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
   styleUrl: './transaction-detail.component.scss',
 })
 export class TransactionDetailComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);

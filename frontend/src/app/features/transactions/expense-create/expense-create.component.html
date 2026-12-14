@@ -24,9 +24,9 @@
     <article class="eq-card amount-card">
       <p class="eq-label">Amount</p>
       <div class="amount-row">
-        <span>Rs</span>
+        <span>{{ cur.symbol() }}</span>
         <input formControlName="amount" type="number" min="0.01" step="0.01" placeholder="0" />
-        <span class="pkr">PKR</span>
+        <span class="pkr">{{ cur.code() }}</span>
       </div>
       <p class="hint">Tap to adjust · Split evenly or customize below</p>
     </article>
@@ -141,7 +141,7 @@
         </div>
         @if (participants()) {
           <span class="each">
-            {{ isCustom() ? 'Custom split' : (eachShare() | currency: 'PKR' : 'symbol-narrow' : '1.0-2') + ' each' }}
+            {{ isCustom() ? 'Custom split' : (eachShare() | currency: cur.code() : 'symbol-narrow' : '1.0-2') + ' each' }}
           </span>
         }
       </div>
@@ -186,7 +186,7 @@
                 </label>
                 @if (coPayers().includes(p.id)) {
                   <label class="paid-input">
-                    <span>Rs</span>
+                    <span>{{ cur.symbol() }}</span>
                     <input
                       type="number"
                       min="0"
@@ -277,8 +277,8 @@
     <ng-template #editor let-key="key" let-label="label">
       <span class="share-cell">
         <label class="share-edit" [class.edited]="locked().includes(key)">
-          @if (unit() === 'Rs') {
-            <span>Rs</span>
+          @if (isMoney()) {
+            <span>{{ cur.symbol() }}</span>
           }
           <input
             type="number"
@@ -289,12 +289,12 @@
             [value]="inputText(key)"
             (input)="editAmount(key, $any($event.target).value)"
           />
-          @if (unit() !== 'Rs') {
+          @if (!isMoney()) {
             <span>{{ unit() }}</span>
           }
         </label>
-        @if (unit() !== 'Rs') {
-          <small class="money">{{ amounts()[key] | currency: 'PKR' : 'symbol-narrow' : '1.0-2' }}</small>
+        @if (!isMoney()) {
+          <small class="money">{{ amounts()[key] | currency: cur.code() : 'symbol-narrow' : '1.0-2' }}</small>
         }
       </span>
     </ng-template>

@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 @Component({
   selector: 'app-account-create',
@@ -14,6 +15,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
   styleUrl: './account-create.component.scss',
 })
 export class AccountCreateComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
@@ -55,7 +57,7 @@ export class AccountCreateComponent implements OnInit {
       .createAccount({
         name: value.name.trim(),
         account_type: value.account_type,
-        currency_code: 'PKR',
+        currency_code: this.cur.code(),
         opening_balance: value.opening_balance,
       })
       .subscribe({

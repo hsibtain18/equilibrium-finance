@@ -21,6 +21,29 @@
   </div>
 
   <form class="card" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="field">
+      <span>Country</span>
+      <div class="country-pills" role="radiogroup" aria-label="Country">
+        @for (c of countries(); track c.code) {
+          <button
+            type="button"
+            class="country"
+            role="radio"
+            [class.on]="country() === c.code"
+            [attr.aria-checked]="country() === c.code"
+            (click)="pickCountry(c.code)"
+          >
+            <span class="flag">{{ c.flag }}</span>
+            <strong>{{ c.name }}</strong>
+            <small>{{ c.currency }}</small>
+          </button>
+        }
+      </div>
+      <small class="country-note">
+        Your whole ledger uses one currency. It is set by your country and cannot be mixed.
+      </small>
+    </div>
+
     <label class="field">
       <span>Full name</span>
       <div class="input-shell">
@@ -65,6 +88,7 @@
 
   <app-social-buttons
     [busy]="submitting()"
+    [countryCode]="country()"
     (signedIn)="onSocialSignedIn()"
     (errorChange)="error.set($event)"
   />

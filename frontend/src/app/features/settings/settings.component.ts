@@ -15,6 +15,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 @Component({
   selector: 'app-settings',
@@ -24,9 +25,10 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
   private readonly confirm = inject(ConfirmService);
   readonly theme = inject(ThemeService);

@@ -5,7 +5,14 @@ import { Observable, catchError, finalize, from, of, shareReplay, tap, throwErro
 
 import { API_BASE_URL } from '../api/api-config';
 import { clearAllLocalDrafts, clearLocalDraftsForUser } from '../offline/offline-db';
-import { RegisterResponse, SocialProviderPublic, TokenResponse, UserPublic } from './auth.models';
+import { CurrencyService } from '../currency/currency.service';
+import {
+  CountryOption,
+  RegisterResponse,
+  SocialProviderPublic,
+  TokenResponse,
+  UserPublic,
+} from './auth.models';
 
 const ACCESS_KEY = 'eq_access_token';
 const REFRESH_KEY = 'eq_refresh_token';
@@ -15,6 +22,7 @@ const USER_ID_KEY = 'eq_user_id';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly currency = inject(CurrencyService);
 
   private readonly accessToken = signal<string | null>(localStorage.getItem(ACCESS_KEY));
   private readonly userSignal = signal<UserPublic | null>(null);
@@ -27,11 +35,24 @@ export class AuthService {
     return this.http.get<SocialProviderPublic[]>(`${API_BASE_URL}/auth/social-providers`);
   }
 
-  socialLogin(provider: string, idToken: string): Observable<TokenResponse> {
+  listCountries(): Observable<CountryOption[]> {
+    return this.http.get<CountryOption[]>(`${API_BASE_URL}/auth/countries`);
+  }
+
+  /** Only allowed while the ledger is empty; afterwards the currency is fixed. */
+  setCountry(countryCode: string): Observable<UserPublic> {
+    return this.http
+      .put<UserPublic>(`${API_BASE_URL}/auth/me/country`, { country_code: countryCode })
+      .pipe(tap((user) => this.applyUser(user)));
+  }
+
+  /** `countryCode` only matters when this sign-in creates a brand-new profile. */
+  socialLogin(provider: string, idToken: string, countryCode?: string): Observable<TokenResponse> {
     return this.http
       .post<TokenResponse>(`${API_BASE_URL}/auth/social/login`, {
         provider,
         id_token: idToken,
+        ...(countryCode ? { country_code: countryCode } : {}),
       })
       .pipe(tap((tokens) => this.persistTokens(tokens)));
   }
@@ -42,18 +63,23 @@ export class AuthService {
       .pipe(tap((tokens) => this.persistTokens(tokens)));
   }
 
-  register(email: string, password: string, fullName?: string): Observable<RegisterResponse> {
+  register(
+    email: string,
+    password: string,
+    fullName?: string,
+    countryCode = 'PK',
+  ): Observable<RegisterResponse> {
     return this.http
       .post<RegisterResponse>(`${API_BASE_URL}/auth/register`, {
         email,
         password,
         full_name: fullName || null,
+        country_code: countryCode,
       })
       .pipe(
         tap((res) => {
           this.persistTokens(res.tokens);
-          this.userSignal.set(res.user);
-          localStorage.setItem(USER_ID_KEY, res.user.id);
+          this.applyUser(res.user);
         }),
       );
   }
@@ -87,10 +113,7 @@ export class AuthService {
         headers: { Authorization: `Bearer ${this.accessToken()}` },
       })
       .pipe(
-        tap((user) => {
-          this.userSignal.set(user);
-          localStorage.setItem(USER_ID_KEY, user.id);
-        }),
+        tap((user) => this.applyUser(user)),
       );
   }
 
@@ -113,6 +136,7 @@ export class AuthService {
             .forEach((k) => sessionStorage.removeItem(k));
           this.accessToken.set(null);
           this.userSignal.set(null);
+          this.currency.reset();
           this.refreshInFlight = null;
           void this.router.navigateByUrl('/auth/login');
         },
@@ -145,6 +169,12 @@ export class AuthService {
 
   getUserId(): string | null {
     return this.userSignal()?.id ?? localStorage.getItem(USER_ID_KEY);
+  }
+
+  private applyUser(user: UserPublic): void {
+    this.userSignal.set(user);
+    localStorage.setItem(USER_ID_KEY, user.id);
+    this.currency.set(user.currency_code);
   }
 
   private persistTokens(tokens: TokenResponse): void {

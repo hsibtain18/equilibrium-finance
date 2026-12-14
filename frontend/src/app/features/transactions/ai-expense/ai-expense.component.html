@@ -40,7 +40,7 @@
             rows="4"
             maxlength="500"
             [attr.disabled]="ai.reachable() ? null : ''"
-            placeholder="e.g. lunch 850 cash and uber 300 · dinner 4000 split with Ali and Sara · HBL se JazzCash 2000 · Ali owes me 500"
+            [placeholder]="placeholderExample"
           ></textarea>
           <p class="hint">
             Expenses, income, transfers, splits and IOUs, in English or Roman Urdu. Several items per line are fine.
@@ -71,7 +71,7 @@
               <option value="iou">IOU</option>
             </select>
             <div class="amount-row">
-              <span>Rs</span>
+              <span>{{ cur.symbol() }}</span>
               <input
                 type="number"
                 min="0.01"
@@ -174,7 +174,7 @@
                   </span>
                 }
               </div>
-              <p class="hint">Your share Rs {{ myShare(d) | number: '1.0-2' }}; the rest is recorded as owed to you.</p>
+              <p class="hint">Your share {{ cur.symbol() }} {{ myShare(d) | number: '1.0-2' }}; the rest is recorded as owed to you.</p>
             </div>
           }
 
@@ -231,7 +231,7 @@
             @for (row of r.rows; track row.label) {
               <li>
                 <span>{{ row.label }}</span>
-                <strong>Rs {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
+                <strong>{{ cur.symbol() }} {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
                 @if (row.detail) {
                   <small>{{ row.detail }}</small>
                 }

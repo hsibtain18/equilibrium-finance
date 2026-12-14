@@ -8,6 +8,7 @@ import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/
 import { LedgerService } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
 
@@ -38,6 +39,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
   styleUrl: './transactions-list.component.scss',
 })
 export class TransactionsListComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
@@ -77,7 +79,7 @@ export class TransactionsListComponent implements OnInit {
     }, 0),
   );
 
-  readonly currency = computed(() => this.rows()[0]?.currency_code ?? 'PKR');
+  readonly currency = computed(() => this.rows()[0]?.currency_code ?? this.cur.code());
 
   readonly groups = computed<DayGroup[]>(() => {
     const map = new Map<string, TransactionPublic[]>();

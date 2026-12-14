@@ -2,8 +2,26 @@ export interface UserPublic {
   id: string;
   email: string;
   full_name: string | null;
+  country_code: string;
+  country_name: string;
+  currency_code: string;
   created_at: string;
 }
+
+export interface CountryOption {
+  code: string;
+  name: string;
+  currency: string;
+  symbol: string;
+  flag: string;
+}
+
+/** Shown when the country list has not loaded (or the API is unreachable). */
+export const FALLBACK_COUNTRIES: CountryOption[] = [
+  { code: 'PK', name: 'Pakistan', currency: 'PKR', symbol: 'Rs', flag: '🇵🇰' },
+  { code: 'AE', name: 'United Arab Emirates', currency: 'AED', symbol: 'AED', flag: '🇦🇪' },
+  { code: 'US', name: 'United States', currency: 'USD', symbol: '$', flag: '🇺🇸' },
+];
 
 export interface TokenResponse {
   access_token: string;

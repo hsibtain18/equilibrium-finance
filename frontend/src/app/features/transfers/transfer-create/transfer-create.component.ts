@@ -6,6 +6,7 @@ import { AccountPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 @Component({
   selector: 'app-transfer-create',
@@ -15,6 +16,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
   styleUrl: './transfer-create.component.scss',
 })
 export class TransferCreateComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);

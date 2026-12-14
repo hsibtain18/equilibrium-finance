@@ -10,6 +10,7 @@ import { MerchantSuggestionsComponent } from '../merchant-suggestions/merchant-s
 import { isSampleLock } from '../sample-banner/sample-banner.component';
 import { SmartMatchComponent } from '../smart-match/smart-match.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { CurrencyService } from '../../core/currency/currency.service';
 
 @Component({
   selector: 'app-quick-add',
@@ -19,6 +20,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
   styleUrl: './quick-add.component.scss',
 })
 export class QuickAddComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);

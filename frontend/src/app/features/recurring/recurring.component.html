@@ -99,7 +99,7 @@
         <input formControlName="merchant" placeholder="Nayatel, K-Electric…" />
       </label>
       <label class="field">
-        <span>Amount (PKR)</span>
+        <span>Amount ({{ cur.code() }})</span>
         <input formControlName="amount" type="number" min="1" inputmode="numeric" />
       </label>
     </div>

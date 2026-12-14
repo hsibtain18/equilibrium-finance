@@ -19,6 +19,7 @@ import {
 } from '../../../core/api/ledger.models';
 import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
@@ -55,6 +56,7 @@ function distribute(total: number, keys: string[]): Record<string, number> {
   styleUrl: './expense-create.component.scss',
 })
 export class ExpenseCreateComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
@@ -154,13 +156,16 @@ export class ExpenseCreateComponent implements OnInit {
   /** Short label for the unit typed into each row. */
   readonly unit = computed(() => {
     const mode = this.splitMode();
-    return mode === 'percent' ? '%' : mode === 'shares' ? '×' : 'Rs';
+    return mode === 'percent' ? '%' : mode === 'shares' ? '×' : this.cur.symbol();
   });
+
+  /** True when each row is typed as an amount of money (not a percentage or a share count). */
+  readonly isMoney = computed(() => this.splitMode() !== 'percent' && this.splitMode() !== 'shares');
 
   /** How the unsettled remainder reads in the current unit. */
   unsettledText(): string {
     const v = Math.abs(this.unsettled());
-    return this.splitMode() === 'percent' ? `${v}%` : `Rs ${v.toLocaleString('en-PK')}`;
+    return this.splitMode() === 'percent' ? `${v}%` : this.cur.format(v);
   }
 
   inputText(key: string): string | number {

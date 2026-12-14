@@ -17,6 +17,7 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { AiPlanComponent } from '../ai-plan/ai-plan.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -53,6 +54,13 @@ const ASK_EXAMPLES = [
   styleUrl: './ai-expense.component.scss',
 })
 export class AiExpenseComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
+
+  get placeholderExample(): string {
+    const i = this.cur.info();
+    const n = (v: number) => Math.round(v * i.scale);
+    return `e.g. lunch ${n(850)} cash and uber ${n(300)} · dinner ${n(4000)} split with ${i.friend} and Sara · ${i.bank} to ${i.wallet} ${n(2000)} · ${i.friend} owes me ${n(500)}`;
+  }
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
   readonly ai = inject(AiAvailabilityService);

@@ -14,6 +14,7 @@ import {
   SampleQuery,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { CurrencyService } from '../../../core/currency/currency.service';
 
 const ICONS: Record<string, string> = {
   create_account: 'account_balance',
@@ -40,6 +41,12 @@ const LEVEL_LABEL: Record<SampleQuery['level'], string> = {
   styleUrl: './ai-plan.component.scss',
 })
 export class AiPlanComponent implements OnInit {
+  protected readonly cur = inject(CurrencyService);
+
+  get placeholderExample(): string {
+    const i = this.cur.info();
+    return `e.g. create a bank account called ${i.bank}, add dinner ${this.cur.format(5000 * i.scale, 0)}, I paid, split with ${i.friend} and Sam`;
+  }
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
 

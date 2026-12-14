@@ -18,6 +18,8 @@ export class SocialButtonsComponent implements OnInit {
   readonly errorChange = output<string | null>();
   readonly signedIn = output<void>();
   readonly busy = input(false);
+  /** Used only if this sign-in creates a brand-new profile (register screen). */
+  readonly countryCode = input<string | undefined>(undefined);
 
   readonly providers = signal<SocialProviderPublic[]>([]);
   readonly loading = signal(false);
@@ -44,7 +46,7 @@ export class SocialButtonsComponent implements OnInit {
         throw new Error(`${provider.display_name} sign-in is not wired yet`);
       }
 
-      this.auth.socialLogin(provider.provider_key, idToken).subscribe({
+      this.auth.socialLogin(provider.provider_key, idToken, this.countryCode()).subscribe({
         next: () => {
           this.loading.set(false);
           this.signedIn.emit();

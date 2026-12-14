@@ -17,7 +17,7 @@
         rows="4"
         maxlength="600"
         [attr.disabled]="blocked() ? '' : null"
-        placeholder="e.g. create a bank account called HBL, add dinner 5000, I paid, split with Ali and Rehman"
+        [placeholder]="placeholderExample"
       ></textarea>
       <p class="hint">
         One message is one job: several steps that belong together, or one question. Only money entries and questions
@@ -89,7 +89,7 @@
             @for (row of s.result.rows; track $index) {
               <li>
                 <span>{{ row.label }} <small>{{ row.date }}</small></span>
-                <strong>Rs {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
+                <strong>{{ cur.symbol() }} {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
               </li>
             }
           </ul>
@@ -112,7 +112,7 @@
                 @for (line of s.split; track $index) {
                   <li>
                     <span>{{ line.name }}{{ line.is_new_friend ? ' (new friend)' : '' }}</span>
-                    <strong>Rs {{ toNumber(line.amount) | number: '1.2-2' }}</strong>
+                    <strong>{{ cur.symbol() }} {{ toNumber(line.amount) | number: '1.2-2' }}</strong>
                   </li>
                 }
               </ul>

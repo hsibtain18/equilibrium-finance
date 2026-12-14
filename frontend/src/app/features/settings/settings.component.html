@@ -76,8 +76,8 @@
       </div>
       <div class="item">
         <span class="ico"><span class="material-symbols-outlined">payments</span></span>
-        <span class="item-text">Primary currency</span>
-        <span class="value">PKR (Rs)</span>
+        <span class="item-text">Country & currency <small>One currency per profile</small></span>
+        <span class="value">{{ auth.currentUser()?.country_name }} · {{ cur.code() }}</span>
       </div>
     </div>
 

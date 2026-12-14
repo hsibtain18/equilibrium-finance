@@ -24,18 +24,18 @@
     <article class="eq-card total">
       <div class="total-head">
         <p class="eq-label">Total liquid balances</p>
-        <span class="eq-pill safe">Manual · PKR</span>
+        <span class="eq-pill safe">Manual · {{ cur.code() }}</span>
       </div>
-      <p class="big">{{ totalLiquid() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+      <p class="big">{{ totalLiquid() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
       <p class="muted">Net available today across wallets & banks</p>
       <div class="split">
         <div>
           <p class="muted">Liquid assets</p>
-          <p class="pos">{{ liquidAssets() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+          <p class="pos">{{ liquidAssets() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
         </div>
         <div>
           <p class="muted">Liabilities</p>
-          <p class="neg">{{ liabilities() | currency: 'PKR':'symbol-narrow':'1.0-0' }}</p>
+          <p class="neg">{{ liabilities() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
         </div>
       </div>
       <a routerLink="/accounts/new" class="eq-cta-primary full">

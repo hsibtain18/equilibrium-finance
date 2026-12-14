@@ -33,20 +33,20 @@
       @if (p.expense_count) {
         <section class="eq-card pool" aria-label="Trip pool">
           <p class="eq-label">Trip pool</p>
-          <p class="total">{{ amountNumber(p.total_spent) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</p>
+          <p class="total">{{ amountNumber(p.total_spent) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
           <p class="muted">
             {{ p.expense_count }} {{ p.expense_count === 1 ? 'expense' : 'expenses' }} ·
-            {{ amountNumber(p.average_per_member) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} per person on average
+            {{ amountNumber(p.average_per_member) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} per person on average
           </p>
 
           <div class="tiles">
             <div class="tile">
               <span class="muted">Your share</span>
-              <strong>{{ amountNumber(p.your_share) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</strong>
+              <strong>{{ amountNumber(p.your_share) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</strong>
             </div>
             <div class="tile">
               <span class="muted">You paid</span>
-              <strong>{{ amountNumber(p.you_paid) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</strong>
+              <strong>{{ amountNumber(p.you_paid) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</strong>
             </div>
           </div>
 
@@ -54,7 +54,7 @@
             <p class="net" [class.owed]="net > 0" [class.owe]="net < 0">
               <span class="material-symbols-outlined">{{ net > 0 ? 'call_received' : 'call_made' }}</span>
               {{ net > 0 ? 'You are owed' : 'You owe' }}
-              {{ Math.abs(net) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }} overall
+              {{ Math.abs(net) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} overall
             </p>
           }
 
@@ -65,13 +65,13 @@
                 <span class="share-body">
                   <span class="share-top">
                     <span class="name">{{ m.display_name }}</span>
-                    <span class="amt">{{ amountNumber(m.share) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+                    <span class="amt">{{ amountNumber(m.share) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
                   </span>
                   <span class="bar" aria-hidden="true">
                     <span [style.width.%]="sharePct(m.share, p.total_spent)"></span>
                   </span>
                   @if (amountNumber(m.paid)) {
-                    <span class="muted">Paid {{ amountNumber(m.paid) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}</span>
+                    <span class="muted">Paid {{ amountNumber(m.paid) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
                   }
                 </span>
               </li>
@@ -121,7 +121,7 @@
               </span>
             </span>
             <span class="amt" [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
-              {{ amountNumber(b.net_amount) > 0 ? '+' : '' }}{{ amountNumber(b.net_amount) | currency: 'PKR' : 'symbol-narrow' : '1.0-0' }}
+              {{ amountNumber(b.net_amount) > 0 ? '+' : '' }}{{ amountNumber(b.net_amount) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
             </span>
           </li>
         } @empty {

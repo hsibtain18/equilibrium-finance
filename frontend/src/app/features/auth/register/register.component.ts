@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { FALLBACK_COUNTRIES, CountryOption } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
@@ -15,7 +16,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -24,6 +25,9 @@ export class RegisterComponent {
   readonly showPassword = signal(false);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
+  /** One country per profile: it fixes the currency, the sample data and the merchant list. */
+  readonly countries = signal<CountryOption[]>(FALLBACK_COUNTRIES);
+  readonly country = signal('PK');
 
   readonly form = this.fb.nonNullable.group({
     fullName: ['', [Validators.maxLength(120)]],
@@ -37,6 +41,17 @@ export class RegisterComponent {
     if (invited && invited.length <= 254) {
       this.form.patchValue({ email: invited });
     }
+  }
+
+  ngOnInit(): void {
+    this.auth.listCountries().subscribe({
+      next: (rows) => rows.length && this.countries.set(rows),
+      error: () => undefined,
+    });
+  }
+
+  pickCountry(code: string): void {
+    this.country.set(code);
   }
 
   /** An invited person lands on the friend requests waiting for them, everyone else on home. */
@@ -59,7 +74,7 @@ export class RegisterComponent {
     this.submitting.set(true);
     this.error.set(null);
     const { email, password, fullName } = this.form.getRawValue();
-    this.auth.register(email, password, fullName || undefined).subscribe({
+    this.auth.register(email, password, fullName || undefined, this.country()).subscribe({
       next: () => {
         this.submitting.set(false);
         void this.router.navigateByUrl(this.landing());
