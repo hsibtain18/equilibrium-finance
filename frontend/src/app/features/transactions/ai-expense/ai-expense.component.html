@@ -12,6 +12,7 @@
 
   <div class="type-pills">
     <a routerLink="/expenses/new">Expense</a>
+    <button type="button" class="plan-tab" [class.active]="tab() === 'plan'" (click)="tab.set('plan')">Plan</button>
     <button type="button" [class.active]="tab() === 'log'" (click)="tab.set('log')">AI log</button>
     <button type="button" class="ask-tab" [class.active]="tab() === 'ask'" (click)="tab.set('ask')">Ask</button>
   </div>
@@ -20,7 +21,11 @@
     {{ statusLabel() }}
   </p>
 
-  @if (tab() === 'log') {
+  @if (tab() === 'plan') {
+    @if (ai.reachable()) {
+      <app-ai-plan />
+    }
+  } @else if (tab() === 'log') {
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }

@@ -14,6 +14,7 @@ import {
   PersonRef,
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { AiPlanComponent } from '../ai-plan/ai-plan.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 
@@ -47,7 +48,7 @@ const ASK_EXAMPLES = [
 @Component({
   selector: 'app-ai-expense',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, RouterLink, SampleBannerComponent],
+  imports: [DecimalPipe, FormsModule, RouterLink, SampleBannerComponent, AiPlanComponent],
   templateUrl: './ai-expense.component.html',
   styleUrl: './ai-expense.component.scss',
 })
@@ -58,7 +59,7 @@ export class AiExpenseComponent implements OnInit {
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
-  readonly tab = signal<'log' | 'ask'>('log');
+  readonly tab = signal<'log' | 'ask' | 'plan'>('log');
   readonly step = signal<'compose' | 'confirm'>('compose');
   readonly drafts = signal<EditableDraft[]>([]);
   readonly parseMeta = signal<{ source: string; model: string | null } | null>(null);
@@ -97,9 +98,9 @@ export class AiExpenseComponent implements OnInit {
 
   statusLabel(): string {
     const status = this.ai.status();
-    if (!status) return 'Checking local AI…';
-    if (status.llm_reachable) return `Local LLM ready · ${status.model}`;
-    return "The local model isn't responding, so AI is off.";
+    if (!status) return 'Checking AI…';
+    if (status.llm_reachable) return `AI ready · ${status.model}`;
+    return "The AI model isn't responding, so AI is off.";
   }
 
   categoriesFor(kind: AiDraftKind): CategoryPublic[] {

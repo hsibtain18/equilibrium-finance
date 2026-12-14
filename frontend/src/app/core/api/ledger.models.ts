@@ -388,3 +388,65 @@ export interface NudgePublic {
   body: string;
   action_url: string | null;
 }
+
+// --- AI plan: one text becomes one JSON plan of ordered actions ---
+
+export interface AiQuota {
+  enforced: boolean;
+  limit: number;
+  used: number;
+  remaining: number;
+  window_hours: number;
+  next_available_at: string | null;
+  slot_free_at: string[];
+}
+
+export interface PlanSplitLine {
+  name: string;
+  amount: string | number;
+  is_you: boolean;
+  is_new_friend: boolean;
+}
+
+export interface PlanStep {
+  index: number;
+  type: string;
+  summary: string;
+  status: 'preview' | 'done' | 'failed' | 'skipped';
+  warnings: string[];
+  issues: string[];
+  split: PlanSplitLine[];
+  id: string | null;
+  result: { total: string; count: number; rows: { date: string; label: string; amount: string }[] } | null;
+}
+
+export type PlanAction = Record<string, unknown> & { type: string };
+
+export interface PlanResponse {
+  kind: 'write' | 'query' | 'empty';
+  steps: PlanStep[];
+  actions: PlanAction[];
+  deferred: string[];
+  warnings: string[];
+  can_apply: boolean;
+  quota: AiQuota;
+  model: string | null;
+  prompt_tokens: number;
+  completion_tokens: number;
+}
+
+export interface PlanApplyResponse {
+  steps: PlanStep[];
+  applied: number;
+  failed: boolean;
+}
+
+export interface SampleQuery {
+  id: string;
+  level: 'simple' | 'nested' | 'question';
+  title: string;
+  text: string;
+  steps: string[];
+  note: string | null;
+  example_json: Record<string, unknown>;
+}

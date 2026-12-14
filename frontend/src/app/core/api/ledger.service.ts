@@ -6,8 +6,13 @@ import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
+  AiQuota,
   AiStatus,
   AskResponse,
+  PlanAction,
+  PlanApplyResponse,
+  PlanResponse,
+  SampleQuery,
   BudgetPublic,
   CategoryMatch,
   CategoryPublic,
@@ -604,6 +609,28 @@ export class LedgerService {
 
   deleteMerchantMemory(id: string): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/ai/memory/${id}`, { headers: this.authHeaders() });
+  }
+
+  getAiQuota(): Observable<AiQuota> {
+    return this.http.get<AiQuota>(`${API_BASE_URL}/ai/quota`, { headers: this.authHeaders() });
+  }
+
+  getAiSamples(): Observable<SampleQuery[]> {
+    return this.http.get<SampleQuery[]>(`${API_BASE_URL}/ai/samples`, { headers: this.authHeaders() });
+  }
+
+  /** One text, one model call, one JSON plan. Uses one of the user's AI queries. */
+  planText(text: string): Observable<PlanResponse> {
+    return this.http.post<PlanResponse>(`${API_BASE_URL}/ai/plan`, { text }, { headers: this.authHeaders() });
+  }
+
+  /** Re-check an edited plan. Free: no model call. */
+  previewPlan(actions: PlanAction[]): Observable<PlanResponse> {
+    return this.http.post<PlanResponse>(`${API_BASE_URL}/ai/plan/preview`, { actions }, { headers: this.authHeaders() });
+  }
+
+  applyPlan(actions: PlanAction[]): Observable<PlanApplyResponse> {
+    return this.http.post<PlanApplyResponse>(`${API_BASE_URL}/ai/plan/apply`, { actions }, { headers: this.authHeaders() });
   }
 
   askLedger(question: string): Observable<AskResponse> {

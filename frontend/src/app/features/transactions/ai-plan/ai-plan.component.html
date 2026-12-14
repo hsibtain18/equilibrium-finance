@@ -1,0 +1,174 @@
+<p class="quota" [class.out]="blocked()">
+  <span class="material-symbols-outlined">bolt</span>
+  {{ quotaLabel() }}
+</p>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (!plan() && !applied()) {
+  <form class="stack" (ngSubmit)="run()">
+    <article class="eq-card field-card">
+      <p class="eq-label">Describe it in one message</p>
+      <textarea
+        name="plan-text"
+        [(ngModel)]="text"
+        rows="4"
+        maxlength="600"
+        [attr.disabled]="blocked() ? '' : null"
+        placeholder="e.g. create a bank account called HBL, add dinner 5000, I paid, split with Ali and Rehman"
+      ></textarea>
+      <p class="hint">
+        One message is one job: several steps that belong together, or one question. Only money entries and questions
+        about your own transactions are handled; anything else is discarded and still uses a query. We don't keep what
+        you type.
+      </p>
+      @if (sampleNote(); as s) {
+        @if (s.note) {
+          <p class="hint note">{{ s.note }}</p>
+        }
+      }
+    </article>
+    <button type="submit" class="eq-cta-primary" [disabled]="blocked() || running() || text.trim().length < 3">
+      {{ running() ? 'Reading…' : 'Make plan' }}
+    </button>
+  </form>
+
+  <section class="samples" aria-label="Suggested queries">
+    <h2>Try one of these</h2>
+    @for (g of groups(); track g.level) {
+      <p class="eq-label">{{ g.label }}</p>
+      <div class="chips">
+        @for (s of g.items; track s.id) {
+          <button type="button" class="chip example" (click)="useSample(s)">
+            {{ s.title }}
+            @if (s.steps.length > 1) {
+              <small>{{ s.steps.length }} steps</small>
+            }
+          </button>
+        }
+      </div>
+    }
+  </section>
+} @else if (applied()) {
+  @let result = applied()!;
+  <article class="eq-card result">
+    <h2>{{ result.failed ? 'Stopped part way' : 'Saved' }}</h2>
+    <ol class="steps">
+      @for (s of result.steps; track s.index) {
+        <li [attr.data-status]="s.status">
+          <span class="material-symbols-outlined">
+            {{ s.status === 'done' ? 'check_circle' : s.status === 'failed' ? 'error' : 'skip_next' }}
+          </span>
+          <div>
+            <p>{{ s.summary }}</p>
+            @for (i of s.issues; track i) {
+              <p class="issue">{{ i }}</p>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+    @if (result.failed) {
+      <p class="hint">Steps marked done are saved. Fix the one that failed and run only that part again.</p>
+    }
+  </article>
+  <div class="actions">
+    <button type="button" class="eq-cta-secondary" (click)="reset()">Another query</button>
+    <button type="button" class="eq-cta-primary" (click)="done()">Done</button>
+  </div>
+} @else if (plan()) {
+  @let p = plan()!;
+  @if (p.kind === 'query') {
+    @for (s of p.steps; track s.index) {
+      <article class="eq-card answer">
+        <p class="answer-text">{{ s.summary }}</p>
+        @if (s.result && s.result.rows.length) {
+          <ul>
+            @for (row of s.result.rows; track $index) {
+              <li>
+                <span>{{ row.label }} <small>{{ row.date }}</small></span>
+                <strong>Rs {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
+              </li>
+            }
+          </ul>
+        }
+        @for (w of s.warnings; track w) {
+          <p class="hint">{{ w }}</p>
+        }
+        <p class="hint">Numbers come straight from your ledger. Nothing was changed.</p>
+      </article>
+    }
+  } @else {
+    <ol class="steps">
+      @for (s of p.steps; track s.index) {
+        <li class="eq-card step" [class.bad]="s.issues.length">
+          <span class="material-symbols-outlined">{{ icon(s.type) }}</span>
+          <div class="body">
+            <p class="summary">{{ s.index }}. {{ s.summary }}</p>
+            @if (s.split.length) {
+              <ul class="split">
+                @for (line of s.split; track $index) {
+                  <li>
+                    <span>{{ line.name }}{{ line.is_new_friend ? ' (new friend)' : '' }}</span>
+                    <strong>Rs {{ toNumber(line.amount) | number: '1.2-2' }}</strong>
+                  </li>
+                }
+              </ul>
+            }
+            @for (w of s.warnings; track w) {
+              <p class="hint">{{ w }}</p>
+            }
+            @for (i of s.issues; track i) {
+              <p class="issue">{{ i }}</p>
+            }
+            @if (needsAccount(s)) {
+              <label class="fix">
+                <span class="eq-label">Which account?</span>
+                <select (change)="chooseAccount(s, $any($event.target).value)">
+                  <option value="">Choose…</option>
+                  @for (a of accounts(); track a.id) {
+                    <option [value]="a.id">{{ a.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  }
+
+  @for (w of p.warnings; track w) {
+    <p class="hint">{{ w }}</p>
+  }
+
+  @if (p.deferred.length) {
+    <article class="eq-card deferred">
+      <p class="eq-label">Not run: needs its own query</p>
+      @for (d of p.deferred; track d) {
+        <p>{{ d }}</p>
+        <button type="button" class="chip example" [disabled]="blocked()" (click)="useDeferred(d)">
+          Use as next query
+        </button>
+      }
+    </article>
+  }
+
+  <details class="json" [open]="showJson()" (toggle)="showJson.set($any($event.target).open)">
+    <summary>Show the JSON</summary>
+    <pre>{{ json() }}</pre>
+  </details>
+
+  <div class="actions">
+    <button type="button" class="eq-cta-secondary" (click)="reset()">
+      {{ p.kind === 'query' ? 'Ask something else' : 'Discard' }}
+    </button>
+    @if (p.kind !== 'query') {
+      <button type="button" class="eq-cta-primary" (click)="apply()" [disabled]="applying() || !p.can_apply">
+        {{ applying() ? 'Saving…' : 'Save ' + p.steps.length + (p.steps.length === 1 ? ' step' : ' steps') }}
+      </button>
+    }
+  </div>
+}
