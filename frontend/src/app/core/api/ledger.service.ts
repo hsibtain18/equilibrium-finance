@@ -14,6 +14,7 @@ import {
   PlanResponse,
   SampleQuery,
   BudgetPublic,
+  MonthlyReport,
   CategoryMatch,
   CategoryPublic,
   FriendRequestPublic,
@@ -211,6 +212,13 @@ export class LedgerService {
   getTransaction(id: string): Observable<TransactionPublic> {
     return this.http.get<TransactionPublic>(`${API_BASE_URL}/transactions/${id}`, {
       headers: this.authHeaders(),
+    });
+  }
+
+  monthlyReport(year: number, month: number): Observable<MonthlyReport> {
+    return this.http.get<MonthlyReport>(`${API_BASE_URL}/reports/monthly`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('year', year).set('month', month),
     });
   }
 

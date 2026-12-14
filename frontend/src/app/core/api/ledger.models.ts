@@ -181,6 +181,26 @@ export interface InvitePublic {
   created_at: string;
 }
 
+export interface CategorySpend {
+  category_id: string | null;
+  name: string;
+  amount: number | string;
+  previous_amount: number | string;
+  share_pct: number;
+}
+
+export interface MonthlyReport {
+  year: number;
+  month: number;
+  currency_code: string;
+  spent: number | string;
+  income: number | string;
+  net: number | string;
+  previous_spent: number | string;
+  change_pct: number | null;
+  categories: CategorySpend[];
+}
+
 export interface BudgetPublic {
   id: string;
   category_id: string;

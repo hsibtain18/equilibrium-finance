@@ -123,6 +123,11 @@ export const routes: Routes = [
           import('./features/budgets/budgets.component').then((m) => m.BudgetsComponent),
       },
       {
+        path: 'reports',
+        loadComponent: () =>
+          import('./features/reports/reports.component').then((m) => m.ReportsComponent),
+      },
+      {
         path: 'recurring',
         loadComponent: () =>
           import('./features/recurring/recurring.component').then((m) => m.RecurringComponent),

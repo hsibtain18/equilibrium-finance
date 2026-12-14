@@ -91,6 +91,7 @@ export class MoreComponent {
   readonly items: MoreItem[] = [
     { path: '/transactions', icon: 'receipt_long', title: 'Transactions', hint: 'Search, filter and export' },
     { path: '/budgets', icon: 'donut_large', title: 'Budgets & goals', hint: 'Monthly limits and savings goals' },
+    { path: '/reports', icon: 'insights', title: 'Reports', hint: 'Where your money went, month by month' },
     { path: '/groups', icon: 'luggage', title: 'Trips & groups', hint: 'Shared ledgers and settling up' },
     { path: '/recurring', icon: 'event_repeat', title: 'Recurring', hint: 'Bills and income on a schedule' },
     { path: '/settings', icon: 'settings', title: 'Settings', hint: 'Profile, country, notifications' },

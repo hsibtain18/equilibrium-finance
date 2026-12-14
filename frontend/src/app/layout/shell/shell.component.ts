@@ -83,6 +83,7 @@ export class ShellComponent implements OnInit {
         { path: '/transactions', label: 'Transactions', icon: 'receipt_long' },
         { path: '/accounts', label: 'Accounts', icon: 'account_balance_wallet' },
         { path: '/budgets', label: 'Budgets & activity', icon: 'donut_large' },
+        { path: '/reports', label: 'Reports', icon: 'insights' },
       ],
     },
     {
