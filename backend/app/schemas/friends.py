@@ -10,7 +10,8 @@ class FriendSearchResult(BaseModel):
     email: str
     found: bool
     name: str | None = None
-    # none | self | friend | request_sent | request_received
+    # none | self | friend | request_sent | request_received | other_country
+    # (other_country: the account is in a different country/currency, so they can't connect)
     relationship: str = "none"
     request_id: UUID | None = None
 

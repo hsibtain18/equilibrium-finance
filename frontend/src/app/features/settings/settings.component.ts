@@ -7,9 +7,11 @@ import {
   InvitePublic,
   NotificationPublic,
   OfflineDraftPublic,
+  OnboardingStatus,
   SettingsPublic,
 } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { CountryOption, FALLBACK_COUNTRIES } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
@@ -41,6 +43,11 @@ export class SettingsComponent implements OnInit {
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly editing = signal(false);
+  readonly onboarding = signal<OnboardingStatus | null>(null);
+  readonly countries = signal<CountryOption[]>(FALLBACK_COUNTRIES);
+  readonly pickingCountry = signal(false);
+  /** The country (and so the currency) can only change while the ledger is empty. */
+  readonly canChangeCountry = computed(() => this.onboarding()?.is_empty === true);
 
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.is_read).length);
 
@@ -81,6 +88,8 @@ export class SettingsComponent implements OnInit {
       },
       error: () => this.error.set('Could not load settings'),
     });
+    this.ledger.getOnboardingStatus().subscribe({ next: (o) => this.onboarding.set(o), error: () => undefined });
+    this.auth.listCountries().subscribe({ next: (rows) => rows.length && this.countries.set(rows), error: () => undefined });
     this.ledger.listInvites().subscribe((i) => this.invites.set(i));
     this.ledger.listNotifications().subscribe((n) => this.notifications.set(n));
     this.ledger.listOfflineDrafts().subscribe((d) => this.drafts.set(d));
@@ -105,6 +114,20 @@ export class SettingsComponent implements OnInit {
         },
         error: (err) => this.error.set(apiErrorMessage(err, 'Could not save settings')),
       });
+  }
+
+  changeCountry(code: string): void {
+    if (code === this.auth.currentUser()?.country_code) {
+      this.pickingCountry.set(false);
+      return;
+    }
+    this.auth.setCountry(code).subscribe({
+      next: (user) => {
+        this.pickingCountry.set(false);
+        this.message.set(`Country set to ${user.country_name} (${user.currency_code})`);
+      },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not change country')),
+    });
   }
 
   enablePush(): void {

@@ -80,6 +80,18 @@ describe('AddFriendComponent', () => {
     expect(card.textContent).toContain('Send friend request');
   });
 
+  it('does not offer a request to someone in another country', () => {
+    ledger.searchFriendByEmail.and.returnValue(of(search({ relationship: 'other_country' })));
+    component.setEmail('sara@example.com');
+    component.search();
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('[data-testid="search-result"]') as HTMLElement;
+    expect(card.textContent).toContain('different country and currency');
+    expect(card.textContent).not.toContain('Send friend request');
+    expect(card.querySelector('button.eq-cta-primary')).toBeNull();
+  });
+
   it('offers an email invite when the address is not registered', () => {
     ledger.searchFriendByEmail.and.returnValue(of(search({ found: false, name: null })));
     component.setEmail('new@example.com');

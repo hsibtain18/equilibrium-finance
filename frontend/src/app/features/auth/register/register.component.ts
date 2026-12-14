@@ -41,6 +41,11 @@ export class RegisterComponent implements OnInit {
     if (invited && invited.length <= 254) {
       this.form.patchValue({ email: invited });
     }
+    // An invite carries the inviter's country: friends must share a country and currency.
+    const wantedCountry = (this.route.snapshot.queryParamMap.get('country') ?? '').toUpperCase();
+    if (invited && FALLBACK_COUNTRIES.some((c) => c.code === wantedCountry)) {
+      this.country.set(wantedCountry);
+    }
   }
 
   ngOnInit(): void {

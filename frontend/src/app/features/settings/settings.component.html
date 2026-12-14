@@ -78,7 +78,29 @@
         <span class="ico"><span class="material-symbols-outlined">payments</span></span>
         <span class="item-text">Country & currency <small>One currency per profile</small></span>
         <span class="value">{{ auth.currentUser()?.country_name }} · {{ cur.code() }}</span>
+        @if (canChangeCountry()) {
+          <button type="button" class="chip-btn" (click)="pickingCountry.set(!pickingCountry())">
+            {{ pickingCountry() ? 'Close' : 'Change' }}
+          </button>
+        }
       </div>
+      @if (pickingCountry() && canChangeCountry()) {
+        <div class="country-pick" role="radiogroup" aria-label="Country">
+          @for (c of countries(); track c.code) {
+            <button
+              type="button"
+              class="chip-btn"
+              role="radio"
+              [attr.aria-checked]="c.code === auth.currentUser()?.country_code"
+              [class.on]="c.code === auth.currentUser()?.country_code"
+              (click)="changeCountry(c.code)"
+            >
+              {{ c.flag }} {{ c.name }} · {{ c.currency }}
+            </button>
+          }
+          <p class="hint">Only possible while you have no accounts, transactions or friends.</p>
+        </div>
+      }
     </div>
 
     <h2 class="eq-label">Data & shortcuts</h2>

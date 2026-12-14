@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.countries import COUNTRIES, country_of, currency_for, format_money, normalize_country
 from app.models.account import Account
+from app.models.person import Person
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.services.auth import AuthError
@@ -53,6 +54,17 @@ def change_country(db: Session, user: User, code: str) -> User:
             "Your ledger already has data in "
             f"{currency_for(user.country_code)}, so the country can no longer change. "
             "Reset to first login to start over in another country.",
+            status_code=409,
+        )
+    has_friends = db.scalar(
+        select(func.count())
+        .select_from(Person)
+        .where(Person.owner_user_id == user.id, Person.linked_user_id.is_not(None), Person.status == "on_app")
+    )
+    if has_friends:
+        raise AuthError(
+            "You are connected to friends who share your country and currency, "
+            "so your country can't change.",
             status_code=409,
         )
     user.country_code = new_code

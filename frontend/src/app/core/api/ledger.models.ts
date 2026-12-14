@@ -296,7 +296,13 @@ export interface AiStatus {
   fallback_heuristic: boolean;
 }
 
-export type FriendRelationship = 'none' | 'self' | 'friend' | 'request_sent' | 'request_received';
+export type FriendRelationship =
+  | 'none'
+  | 'self'
+  | 'friend'
+  | 'request_sent'
+  | 'request_received'
+  | 'other_country';
 
 export interface FriendSearchResult {
   email: string;

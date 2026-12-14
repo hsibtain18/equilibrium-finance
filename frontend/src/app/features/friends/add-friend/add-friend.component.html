@@ -68,6 +68,12 @@
         @case ('self') {
           <p class="state">You can't add yourself.</p>
         }
+        @case ('other_country') {
+          <p class="state">
+            {{ r.name }} uses a different country and currency, so you can't connect. Friends must share
+            the same country.
+          </p>
+        }
         @case ('request_sent') {
           <p class="state">Request already sent. Waiting for a reply.</p>
           @if (r.request_id) {

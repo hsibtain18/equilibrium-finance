@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.countries import country_of, currency_for
 from app.models.audit import AppNotification
 from app.models.friend import FriendRequest
 from app.models.person import Person
@@ -33,6 +34,24 @@ DECLINE_COOLDOWN = timedelta(days=7)
 
 
 # --- helpers ---------------------------------------------------------------
+
+
+def _same_country(a: User, b: User) -> bool:
+    return (a.country_code or "PK") == (b.country_code or "PK")
+
+
+def _cross_country_message(me: User, other: User) -> str:
+    """Why two profiles can't connect. One profile has one currency, so friends share it."""
+    return (
+        f"{display_name_for_plain(other)} is on a {country_of(other.country_code).name} profile "
+        f"({currency_for(other.country_code)}) and yours is {country_of(me.country_code).name} "
+        f"({currency_for(me.country_code)}). Friends must share the same country and currency, "
+        "so you can't connect."
+    )
+
+
+def display_name_for_plain(user: User) -> str:
+    return (user.full_name or user.email.split("@")[0]).strip()
 
 
 def display_name_for(db: Session, user: User) -> str:
@@ -113,6 +132,9 @@ def search_by_email(db: Session, me: User, raw_email: str) -> FriendSearchResult
             request_id=pending.id if pending else None,
         )
     result = FriendSearchResult(email=email, found=True, name=display_name_for(db, target))
+    if not _same_country(me, target):
+        result.relationship = "other_country"
+        return result
     if _friend_person(db, me.id, target):
         result.relationship = "friend"
         return result
@@ -151,6 +173,8 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
         raise AuthError("You can't add yourself", status_code=400)
 
     target = _find_user(db, email)
+    if target and not _same_country(me, target):
+        raise AuthError(_cross_country_message(me, target), status_code=409)
     if target and _friend_person(db, me.id, target):
         raise AuthError("You are already friends", status_code=409)
     if _pending(db, me.id, email):
@@ -237,7 +261,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
         }[status]
     else:
         assert invite is not None
-        invite_link = mailer.app_url(f"/auth/register?email={quote(email)}&invite={invite.token}")
+        invite_link = mailer.app_url(f"/auth/register?email={quote(email)}&invite={invite.token}&country={me.country_code}")
         text, html_body = mailer.render_email(
             f"{my_name} invited you to Equilibrium Finance",
             [
@@ -280,6 +304,10 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
     if requester is None:
         raise AuthError("Request not found", status_code=404)
     now = datetime.now(timezone.utc)
+    if not _same_country(requester, acceptor):
+        req.status, req.responded_at = "cancelled", now
+        db.commit()
+        raise AuthError(_cross_country_message(acceptor, requester), status_code=409)
     req.status, req.responded_at, req.addressee_id = "accepted", now, acceptor.id
 
     their_person = db.get(Person, req.requester_person_id) if req.requester_person_id else None
@@ -427,12 +455,28 @@ def claim_requests_for_new_user(db: Session, user: User) -> None:
             )
         ).all()
         for req in rows:
+            requester = db.get(User, req.requester_id)
+            if requester is not None and not _same_country(requester, user):
+                # Signed up in another country than the inviter: the two can't connect.
+                req.status, req.responded_at, req.addressee_id = "cancelled", datetime.now(timezone.utc), user.id
+                if req.invite_id:
+                    invite = db.get(Invite, req.invite_id)
+                    if invite:
+                        invite.status = "cancelled"
+                _notify(
+                    db,
+                    requester.id,
+                    "Invitation can't connect",
+                    f"{user.email} joined in {country_of(user.country_code).name}, but you use "
+                    f"{currency_for(requester.country_code)}. Friends must share a country and currency.",
+                    "friend",
+                )
+                continue
             req.addressee_id = user.id
             if req.invite_id:
                 invite = db.get(Invite, req.invite_id)
                 if invite:
                     invite.status = "joined"
-            requester = db.get(User, req.requester_id)
             who = display_name_for(db, requester) if requester else "Someone"
             _notify(
                 db,

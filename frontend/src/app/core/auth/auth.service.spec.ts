@@ -3,6 +3,7 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { Router } from '@angular/router';
 
 import { API_BASE_URL } from '../api/api-config';
+import { CurrencyService } from '../currency/currency.service';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
@@ -88,6 +89,50 @@ describe('AuthService', () => {
       refresh_token: 'new-refresh',
       token_type: 'bearer',
     });
+  });
+
+  it('registers with the chosen country and binds the profile currency', () => {
+    const currency = TestBed.inject(CurrencyService);
+    service.register('a@example.com', 'a-long-password', 'Aa', 'AE').subscribe();
+    const req = http.expectOne(`${API_BASE_URL}/auth/register`);
+    expect(req.request.body).toEqual({
+      email: 'a@example.com',
+      password: 'a-long-password',
+      full_name: 'Aa',
+      country_code: 'AE',
+    });
+    req.flush({
+      user: {
+        id: 'u1',
+        email: 'a@example.com',
+        full_name: 'Aa',
+        country_code: 'AE',
+        country_name: 'United Arab Emirates',
+        currency_code: 'AED',
+        created_at: '2026-12-14T00:00:00Z',
+      },
+      tokens: { access_token: 'a', refresh_token: 'r', token_type: 'bearer' },
+    });
+    expect(currency.code()).toBe('AED');
+    expect(service.currentUser()?.country_code).toBe('AE');
+  });
+
+  it('changes country through the API and updates the currency', () => {
+    const currency = TestBed.inject(CurrencyService);
+    service.setCountry('US').subscribe();
+    const req = http.expectOne(`${API_BASE_URL}/auth/me/country`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ country_code: 'US' });
+    req.flush({
+      id: 'u1',
+      email: 'a@example.com',
+      full_name: 'Aa',
+      country_code: 'US',
+      country_name: 'United States',
+      currency_code: 'USD',
+      created_at: '2026-12-14T00:00:00Z',
+    });
+    expect(currency.code()).toBe('USD');
   });
 
   it('loads social providers and posts social login', () => {

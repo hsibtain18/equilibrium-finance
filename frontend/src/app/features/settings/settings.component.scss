@@ -433,3 +433,22 @@ h1 {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.country-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem 1rem;
+
+  .chip-btn.on {
+    background: var(--eq-primary);
+    color: var(--eq-on-primary);
+  }
+
+  .hint {
+    flex-basis: 100%;
+    margin: 0.25rem 0 0;
+    font-size: 12px;
+    color: var(--eq-on-surface-variant);
+  }
+}
