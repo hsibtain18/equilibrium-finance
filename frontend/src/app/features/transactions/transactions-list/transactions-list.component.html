@@ -22,7 +22,7 @@
   <form class="toolbar" [formGroup]="filters" (ngSubmit)="search()">
     <label class="search">
       <span class="material-symbols-outlined">search</span>
-      <input formControlName="q" placeholder="Search merchant, note or tag" aria-label="Search transactions" />
+      <input formControlName="q" placeholder="Search merchant, note, category or tag" aria-label="Search transactions" (input)="onQueryInput()" />
       @if (filters.controls.q.value) {
         <button type="button" class="clear" (click)="clearQuery()" aria-label="Clear search">
           <span class="material-symbols-outlined">cancel</span>
@@ -107,6 +107,32 @@
         <span class="eq-label">Tag</span>
         <input formControlName="tag" placeholder="e.g. murree" />
       </label>
+      <div class="ranges" role="group" aria-label="Date range">
+        <button type="button" (click)="setRange('month')">This month</button>
+        <button type="button" (click)="setRange('30d')">Last 30 days</button>
+        <button type="button" (click)="setRange('year')">This year</button>
+        <button type="button" (click)="setRange('all')">Any date</button>
+      </div>
+      <div class="pair">
+        <label>
+          <span class="eq-label">From</span>
+          <input type="date" formControlName="date_from" />
+        </label>
+        <label>
+          <span class="eq-label">To</span>
+          <input type="date" formControlName="date_to" />
+        </label>
+      </div>
+      <div class="pair">
+        <label>
+          <span class="eq-label">Min amount</span>
+          <input type="number" inputmode="decimal" min="0" formControlName="min_amount" placeholder="0" />
+        </label>
+        <label>
+          <span class="eq-label">Max amount</span>
+          <input type="number" inputmode="decimal" min="0" formControlName="max_amount" placeholder="Any" />
+        </label>
+      </div>
       <div class="advanced-actions">
         <button type="button" class="eq-cta-secondary" (click)="resetFilters()">Reset</button>
         <button type="submit" class="eq-cta-primary">Apply</button>

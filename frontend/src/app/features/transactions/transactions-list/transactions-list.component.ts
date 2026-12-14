@@ -84,7 +84,31 @@ export class TransactionsListComponent implements OnInit {
     account_id: [''],
     category_id: [''],
     tag: [''],
+    date_from: [''],
+    date_to: [''],
+    min_amount: [''],
+    max_amount: [''],
   });
+
+  private searchTimer?: ReturnType<typeof setTimeout>;
+
+  /** Search as you type, once typing pauses. */
+  onQueryInput(): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.search(), 350);
+  }
+
+  /** Quick date ranges for the filter panel. */
+  setRange(kind: 'month' | '30d' | 'year' | 'all'): void {
+    const now = new Date();
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let from = '';
+    if (kind === 'month') from = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    if (kind === '30d') from = iso(new Date(now.getTime() - 29 * 86_400_000));
+    if (kind === 'year') from = iso(new Date(now.getFullYear(), 0, 1));
+    this.filters.patchValue({ date_from: from, date_to: '' });
+    this.search();
+  }
 
   readonly netFlow = computed(() =>
     this.rows().reduce((sum, r) => {
@@ -157,7 +181,7 @@ export class TransactionsListComponent implements OnInit {
 
   activeFilterCount(): number {
     const v = this.filters.getRawValue();
-    return [v.account_id, v.category_id, v.tag].filter(Boolean).length;
+    return [v.account_id, v.category_id, v.tag, v.date_from, v.date_to, v.min_amount, v.max_amount].filter(Boolean).length;
   }
 
   setType(value: TypeFilter): void {
@@ -259,16 +283,16 @@ export class TransactionsListComponent implements OnInit {
 
   hasFilters(): boolean {
     const v = this.filters.getRawValue();
-    return !!(v.q || v.txn_type || v.account_id || v.category_id || v.tag);
+    return !!(v.q || v.txn_type || v.account_id || v.category_id || v.tag || v.date_from || v.date_to || v.min_amount || v.max_amount);
   }
 
   clearAll(): void {
-    this.filters.reset({ q: '', txn_type: '', account_id: '', category_id: '', tag: '' });
+    this.filters.reset({ q: '', txn_type: '', account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: '', max_amount: '' });
     this.search();
   }
 
   resetFilters(): void {
-    this.filters.patchValue({ account_id: '', category_id: '', tag: '' });
+    this.filters.patchValue({ account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: '', max_amount: '' });
     this.search();
   }
 
@@ -283,6 +307,10 @@ export class TransactionsListComponent implements OnInit {
         account_id: value.account_id || undefined,
         category_id: value.category_id || undefined,
         tag: value.tag || undefined,
+        date_from: value.date_from || undefined,
+        date_to: value.date_to || undefined,
+        min_amount: value.min_amount || undefined,
+        max_amount: value.max_amount || undefined,
         limit: 100,
       })
       .subscribe({

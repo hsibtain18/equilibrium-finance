@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
@@ -43,11 +44,13 @@ def get_transactions(
     tag: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    min_amount: Decimal | None = Query(default=None, ge=0),
+    max_amount: Decimal | None = Query(default=None, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[TransactionPublic]:
-    if any([q, txn_type, account_id, category_id, tag, date_from, date_to]):
+    if any(v is not None and v != "" for v in [q, txn_type, account_id, category_id, tag, date_from, date_to, min_amount, max_amount]):
         return search_transactions(
             db,
             current_user.id,
@@ -58,6 +61,8 @@ def get_transactions(
             tag=tag,
             date_from=date_from,
             date_to=date_to,
+            min_amount=min_amount,
+            max_amount=max_amount,
             limit=limit,
         )
     return list_recent_transactions(db, current_user.id, limit=limit)

@@ -103,6 +103,8 @@ export interface TxnSearchParams {
   tag?: string;
   date_from?: string;
   date_to?: string;
+  min_amount?: number | string;
+  max_amount?: number | string;
   limit?: number;
 }
 

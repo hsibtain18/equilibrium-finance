@@ -311,6 +311,8 @@ def search_transactions(
     tag: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    min_amount: Decimal | None = None,
+    max_amount: Decimal | None = None,
     limit: int = 50,
 ) -> list[TransactionPublic]:
     stmt = (
@@ -326,8 +328,13 @@ def search_transactions(
                 Transaction.note.ilike(like),
                 Transaction.merchant.ilike(like),
                 Transaction.tags.ilike(like),
+                Category.name.ilike(like),
             )
         )
+    if min_amount is not None:
+        stmt = stmt.where(Transaction.amount >= min_amount)
+    if max_amount is not None:
+        stmt = stmt.where(Transaction.amount <= max_amount)
     if txn_type:
         stmt = stmt.where(Transaction.txn_type == txn_type)
     if account_id:
