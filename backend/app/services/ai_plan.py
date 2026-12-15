@@ -726,7 +726,7 @@ def _scope_message(db: Session, user_id: UUID, base: str) -> str:
 
 def run_plan_query(db: Session, user: User, text: str) -> PlanResponse:
     """The paid call. One slot is taken first and kept even if the text turns out not to be about money."""
-    usage = ai_quota.reserve(db, user.id)
+    usage = ai_quota.reserve(db, user.id, query_text=text)
     prompt_tokens = completion_tokens = 0
     try:
         try:

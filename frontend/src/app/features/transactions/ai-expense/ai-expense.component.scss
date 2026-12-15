@@ -85,6 +85,23 @@ form.off {
   color: #9a6700;
 }
 
+.quota {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0.75rem;
+  font-size: 13px;
+  color: var(--eq-on-surface-variant);
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
+
+  &.out {
+    color: var(--eq-error);
+  }
+}
+
 .error {
   margin: 0;
   color: #b42318;

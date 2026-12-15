@@ -155,9 +155,9 @@ def test_money_is_formatted_without_trailing_zeros() -> None:
     assert rs(Decimal("1666.67")) == "Rs 1,666.67"
 
 
-def test_only_times_and_token_counts_are_stored_never_the_text() -> None:
+def test_query_text_is_stored_with_the_usage_row() -> None:
     assert {c.name for c in AiQueryUsage.__table__.columns} == {
-        "id", "user_id", "created_at", "model", "prompt_tokens", "completion_tokens",
+        "id", "user_id", "created_at", "model", "query_text", "prompt_tokens", "completion_tokens",
     }
 
 

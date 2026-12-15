@@ -9,6 +9,7 @@ import {
   AccountPublic,
   AiDraft,
   AiDraftKind,
+  AiQuota,
   AskResponse,
   CategoryPublic,
   PersonRef,
@@ -71,6 +72,7 @@ export class AiExpenseComponent implements OnInit {
   readonly step = signal<'compose' | 'confirm'>('compose');
   readonly drafts = signal<EditableDraft[]>([]);
   readonly parseMeta = signal<{ source: string; model: string | null } | null>(null);
+  readonly quota = signal<AiQuota | null>(null);
   readonly parsing = signal(false);
   readonly submitting = signal(false);
   readonly preview = signal(false);
@@ -85,8 +87,13 @@ export class AiExpenseComponent implements OnInit {
   question = '';
 
   readonly pendingCount = computed(() => this.drafts().filter((d) => !d.saved).length);
+  readonly quotaBlocked = computed(() => {
+    const q = this.quota();
+    return !!q && q.enforced && q.remaining <= 0;
+  });
 
   ngOnInit(): void {
+    this.refreshQuota();
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
         this.preview.set(ob.sample_data_active);
@@ -102,6 +109,29 @@ export class AiExpenseComponent implements OnInit {
   private loadFormData(): void {
     this.ledger.listAccounts().subscribe({ next: (accounts) => this.accounts.set(accounts) });
     this.ledger.listCategories().subscribe({ next: (categories) => this.categories.set(categories) });
+  }
+
+  refreshQuota(): void {
+    this.ledger.getAiQuota().subscribe({ next: (q) => this.quota.set(q), error: () => undefined });
+  }
+
+  quotaLabel(): string {
+    const q = this.quota();
+    if (!q) return 'Checking your AI queries…';
+    if (!q.enforced) return 'AI queries are not limited right now';
+    if (q.remaining > 0) {
+      return `${q.remaining} of ${q.limit} AI queries left (resets ${q.window_hours} h after each use)`;
+    }
+    const when = q.next_available_at ? this.waitLabel(q.next_available_at) : 'soon';
+    return `All ${q.limit} AI queries used. Next one ${when}`;
+  }
+
+  private waitLabel(iso: string): string {
+    const minutes = Math.max(Math.ceil((new Date(iso).getTime() - Date.now()) / 60000), 1);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h && m) return `in ${h} h ${m} min`;
+    return h ? `in ${h} h` : `in ${m} min`;
   }
 
   statusLabel(): string {
@@ -131,10 +161,12 @@ export class AiExpenseComponent implements OnInit {
         this.drafts.set(res.drafts.map((d) => this.toEditable(d)));
         this.parseMeta.set({ source: res.source, model: res.model });
         this.step.set('confirm');
+        this.refreshQuota();
       },
       error: (err) => {
         this.parsing.set(false);
         this.error.set(apiErrorMessage(err, 'Could not parse that text.'));
+        this.refreshQuota();
       },
     });
   }

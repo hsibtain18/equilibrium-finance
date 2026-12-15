@@ -20,6 +20,12 @@
   <p class="status" [class.ok]="ai.reachable()" [class.warn]="ai.status() && !ai.reachable()">
     {{ statusLabel() }}
   </p>
+  @if (tab() !== 'plan') {
+    <p class="quota" [class.out]="quotaBlocked()">
+      <span class="material-symbols-outlined">bolt</span>
+      {{ quotaLabel() }}
+    </p>
+  }
 
   @if (tab() === 'plan') {
     @if (ai.reachable()) {
@@ -47,7 +53,7 @@
             Nothing is saved until you confirm.
           </p>
         </article>
-        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || parsing() || text.trim().length < 3">
+        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || quotaBlocked() || parsing() || text.trim().length < 3">
           {{ parsing() ? 'Reading…' : 'Make drafts' }}
         </button>
       </form>

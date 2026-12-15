@@ -2,7 +2,7 @@
 
 Every query uses up one slot, including ones that turn out not to be about money, because the
 model was still called. A slot comes back 24 hours after it was used, so a query run at 23:59
-is available again at 23:59 the next day. Only the time and token counts are stored, never text.
+is available again at 23:59 the next day. The query text is stored with the time and token counts.
 """
 
 from __future__ import annotations
@@ -84,7 +84,9 @@ def humanize_wait(delta: timedelta) -> str:
     return f"{hours} h" if hours else f"{mins} min"
 
 
-def reserve(db: Session, user_id: UUID, now: datetime | None = None) -> AiQueryUsage | None:
+def reserve(
+    db: Session, user_id: UUID, now: datetime | None = None, *, query_text: str | None = None
+) -> AiQueryUsage | None:
     """Take one slot before the model is called. Returns None when quotas are not enforced."""
     if not settings.ai_quota_enforced:
         return None
@@ -100,7 +102,8 @@ def reserve(db: Session, user_id: UUID, now: datetime | None = None) -> AiQueryU
             f"You have used all {status.limit} AI queries for now. The next one is available in {wait}.",
             status.next_available_at,
         )
-    usage = AiQueryUsage(user_id=user_id, model=settings.llm_model, created_at=moment)
+    text = " ".join((query_text or "").split())[:2000] or None
+    usage = AiQueryUsage(user_id=user_id, model=settings.llm_model, query_text=text, created_at=moment)
     db.add(usage)
     db.commit()
     db.refresh(usage)

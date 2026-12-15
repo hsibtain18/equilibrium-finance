@@ -48,6 +48,7 @@ describe('AiExpenseComponent', () => {
   beforeEach(async () => {
     ledger = jasmine.createSpyObj<LedgerService>('LedgerService', [
       'getOnboardingStatus',
+      'getAiQuota',
       'getAiStatus',
       'listAccounts',
       'listCategories',
@@ -60,6 +61,17 @@ describe('AiExpenseComponent', () => {
       'learnMerchant',
       'askLedger',
     ]);
+    ledger.getAiQuota.and.returnValue(
+      of({
+        enforced: true,
+        limit: 3,
+        used: 1,
+        remaining: 2,
+        window_hours: 24,
+        next_available_at: null,
+        slot_free_at: [],
+      }),
+    );
     ledger.getOnboardingStatus.and.returnValue(
       of({
         tutorial_completed: true,

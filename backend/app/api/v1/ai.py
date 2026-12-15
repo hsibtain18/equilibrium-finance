@@ -63,7 +63,7 @@ def post_parse_expense(
     usage = None
     try:
         assert_ai_parse_allowed(current_user.id)
-        usage = ai_quota.reserve(db, current_user.id)
+        usage = ai_quota.reserve(db, current_user.id, query_text=payload.text)
         result = parse_expense_text(db, current_user.id, payload.text)
         if result.source != "llm":
             ai_quota.refund(db, usage)  # the free offline parser answered, nothing paid was used
@@ -109,7 +109,7 @@ def post_plan(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> PlanResponse:
-    """One text -> one JSON plan. Uses one of the user's AI queries. The text is not stored."""
+    """One text -> one JSON plan. Uses one of the user's AI queries and stores the text."""
     try:
         assert_ai_parse_allowed(current_user.id)
         return run_plan_query(db, current_user, payload.text)
