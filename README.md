@@ -104,6 +104,17 @@ npm run cap:ios           # open Xcode (macOS)
 
 Buttons on login/register are driven by enabled rows from the API (not hard-coded).
 
+### Change settings without a redeploy
+
+`/api/v1/admin/config` (header `X-Admin-Key`) adds, updates and deletes settings. Keys whose name contains secret, password, token or api_key are encrypted and never returned. The server reads `google.client_id` and `google.client_secret` today, after the provider row and before the env vars. `GET /api/v1/admin/config/known-keys` lists them.
+
+```bash
+curl -X PUT "$API/api/v1/admin/config" -H "X-Admin-Key: $ADMIN_API_KEY" -H "Content-Type: application/json" \
+  -d '{"items":[{"key":"google.client_id","value":"..."},{"key":"google.client_secret","value":"..."}]}'
+```
+
+Postman: import `postman/equilibrium-api.postman_collection.json` plus an environment from `postman/`. The collection adds and refreshes the Bearer token itself. Rebuild it with `cd backend && .venv/bin/python scripts/make_postman.py`.
+
 1. Set `ADMIN_API_KEY` in `.env`
 2. Add a provider (Google example — paste client id/secret from Google Cloud / your attendance app):
 

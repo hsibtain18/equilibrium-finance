@@ -16,6 +16,7 @@ from app.schemas.social import (
     SocialProviderUpsert,
 )
 from app.services.auth import AuthError, issue_tokens, normalize_email
+from app.services.config_store import get_config_value
 
 
 def _admin_view(row: SocialProvider) -> SocialProviderAdmin:
@@ -31,6 +32,13 @@ def _admin_view(row: SocialProvider) -> SocialProviderAdmin:
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def _google_fallback(db: Session) -> tuple[str, str]:
+    """Google keys saved through /admin/config, then the environment."""
+    client_id = (get_config_value(db, "google.client_id") or settings.google_client_id).strip()
+    secret = (get_config_value(db, "google.client_secret") or settings.google_client_secret).strip()
+    return client_id, secret
 
 
 def list_public_providers(db: Session) -> list[SocialProviderPublic]:
@@ -49,7 +57,8 @@ def list_public_providers(db: Session) -> list[SocialProviderPublic]:
         for r in rows
     ]
     # Env-only Google still shows a button. The client id stays on the server.
-    if settings.google_client_id.strip() and settings.google_client_secret.strip():
+    fallback_id, fallback_secret = _google_fallback(db)
+    if fallback_id and fallback_secret:
         if not any(p.provider_key == "google" for p in public):
             public.append(
                 SocialProviderPublic(
@@ -159,14 +168,15 @@ def _verify_google_id_token(id_token: str, client_id: str) -> dict:
 
 
 def google_oauth_credentials(db: Session) -> tuple[str, str]:
-    """Client id and secret for the redirect flow. Env fills in anything the DB row lacks."""
+    """Client id and secret for the redirect flow. /admin/config then env fill in anything the provider row lacks."""
     row = db.scalar(
         select(SocialProvider).where(
             SocialProvider.provider_key == "google", SocialProvider.enabled.is_(True)
         )
     )
-    client_id = ((row.client_id if row else "") or settings.google_client_id).strip()
-    secret = ((row.client_secret if row and row.client_secret else "") or settings.google_client_secret).strip()
+    fallback_id, fallback_secret = _google_fallback(db)
+    client_id = ((row.client_id if row else "") or fallback_id).strip()
+    secret = ((row.client_secret if row and row.client_secret else "") or fallback_secret).strip()
     if not client_id or not secret:
         raise AuthError("Google sign-in is not configured", status_code=404)
     return client_id, secret

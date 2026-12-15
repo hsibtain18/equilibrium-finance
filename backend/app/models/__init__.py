@@ -1,6 +1,7 @@
 """SQLAlchemy models."""
 
 from app.models.account import Account
+from app.models.app_config import AppConfig
 from app.models.audit import AppNotification, OfflineDraft, TransactionEdit
 from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
@@ -43,6 +44,7 @@ __all__ = [
     "SocialAccount",
     "RecurringRule",
     "AiQueryUsage",
+    "AppConfig",
     "MerchantMemory",
     "FriendRequest",
 ]

@@ -38,8 +38,11 @@ class Settings(BaseSettings):
         alias="DATABASE_URL",
     )
 
-    # Protects POST/PATCH /auth/social-providers (not for end users)
+    # Protects POST/PATCH /auth/social-providers and /admin/config (not for end users)
     admin_api_key: str = Field(default="", alias="ADMIN_API_KEY")
+    # Encrypts secret values saved through /admin/config. Falls back to SECRET_KEY when empty.
+    # Changing it makes already-saved secrets unreadable, so set it once and keep it.
+    config_encryption_key: str = Field(default="", alias="CONFIG_ENCRYPTION_KEY")
 
     # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
     trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
