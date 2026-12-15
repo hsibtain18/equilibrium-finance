@@ -174,6 +174,10 @@ fi
 
 if [[ "${PRESERVE_ENV}" -eq 1 ]]; then
   cp "${TMP}/.env.keep" "${TARGET_REPO}/.env"
+elif [[ ! -f "${TARGET_REPO}/.env" && -f "${SRC}/.env" ]]; then
+  cp "${SRC}/.env" "${TARGET_REPO}/.env"
+  chmod 600 "${TARGET_REPO}/.env"
+  ok "Installed .env from the bundle"
 elif [[ ! -f "${TARGET_REPO}/.env" && -f "${TARGET_REPO}/.env.example" ]]; then
   cp "${TARGET_REPO}/.env.example" "${TARGET_REPO}/.env"
   warn "Created .env from .env.example — edit SECRET_KEY / DATABASE_URL / LLM_* before running API"
