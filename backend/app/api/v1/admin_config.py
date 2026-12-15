@@ -5,7 +5,7 @@ Every route needs the `X-Admin-Key` header. Secret values are encrypted at rest 
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps_admin import require_admin_key
@@ -16,9 +16,11 @@ from app.schemas.app_config import (
     ConfigPatch,
     ConfigPublic,
     ConfigUpsert,
+    GoogleConfigIn,
+    GoogleConfigStatus,
     KnownConfigKey,
 )
-from app.services import config_store
+from app.services import config_store, oauth_google, social
 from app.services.auth import AuthError
 
 router = APIRouter(prefix="/admin/config", tags=["admin-config"], dependencies=[Depends(require_admin_key)])
@@ -38,6 +40,49 @@ def list_settings(db: Session = Depends(get_db)) -> list[ConfigPublic]:
 def known_keys() -> list[KnownConfigKey]:
     """The keys the server reads today (Google sign-in)."""
     return config_store.KNOWN_KEYS
+
+
+def _google_status(db: Session, request: Request) -> GoogleConfigStatus:
+    sources = social.google_credential_sources(db)
+    try:
+        client_id, _ = social.google_oauth_credentials(db)
+        configured = True
+    except AuthError:
+        client_id, configured = "", False
+    return GoogleConfigStatus(
+        configured=configured,
+        client_id=client_id,
+        client_id_source=sources["client_id"],
+        client_secret_source=sources["client_secret"],
+        redirect_uri=oauth_google.google_redirect_uri(request),
+    )
+
+
+@router.get("/google", response_model=GoogleConfigStatus)
+def google_status(request: Request, db: Session = Depends(get_db)) -> GoogleConfigStatus:
+    """Which Google client id and secret the server reads at runtime, and the redirect URI to allow in Google Cloud."""
+    return _google_status(db, request)
+
+
+@router.put("/google", response_model=GoogleConfigStatus)
+def save_google(payload: GoogleConfigIn, request: Request, db: Session = Depends(get_db)) -> GoogleConfigStatus:
+    """Save the Google client id and secret. The secret is stored encrypted. Sign-in uses them on the next request."""
+    config_store.upsert_config(db, "google.client_id", payload.client_id.strip(), False, "Google OAuth web client id")
+    config_store.upsert_config(
+        db, "google.client_secret", payload.client_secret.strip(), True, "Google OAuth web client secret"
+    )
+    return _google_status(db, request)
+
+
+@router.delete("/google", status_code=status.HTTP_204_NO_CONTENT)
+def clear_google(db: Session = Depends(get_db)) -> Response:
+    """Remove the saved Google keys (the env vars, if any, apply again)."""
+    for key in ("google.client_id", "google.client_secret"):
+        try:
+            config_store.delete_config(db, key)
+        except AuthError:
+            pass
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("", response_model=ConfigPublic, status_code=status.HTTP_201_CREATED)

@@ -41,6 +41,29 @@ def _google_fallback(db: Session) -> tuple[str, str]:
     return client_id, secret
 
 
+def google_credential_sources(db: Session) -> dict[str, str]:
+    """Where each Google credential is read from at runtime: provider, config, env or none."""
+    row = db.scalar(
+        select(SocialProvider).where(
+            SocialProvider.provider_key == "google", SocialProvider.enabled.is_(True)
+        )
+    )
+    out: dict[str, str] = {}
+    for name, from_row, config_key, env_value in (
+        ("client_id", row.client_id if row else "", "google.client_id", settings.google_client_id),
+        ("client_secret", row.client_secret if row else "", "google.client_secret", settings.google_client_secret),
+    ):
+        if (from_row or "").strip():
+            out[name] = "provider"
+        elif (get_config_value(db, config_key) or "").strip():
+            out[name] = "config"
+        elif (env_value or "").strip():
+            out[name] = "env"
+        else:
+            out[name] = "none"
+    return out
+
+
 def list_public_providers(db: Session) -> list[SocialProviderPublic]:
     rows = db.scalars(
         select(SocialProvider)

@@ -50,3 +50,18 @@ class KnownConfigKey(BaseModel):
     secret: bool
     used_by: str
     description: str
+
+
+class GoogleConfigIn(BaseModel):
+    client_id: str = Field(min_length=8, max_length=300)
+    client_secret: str = Field(min_length=4, max_length=300)
+
+
+class GoogleConfigStatus(BaseModel):
+    """What the server will use for Google sign-in right now. The secret is never shown."""
+
+    configured: bool
+    client_id: str
+    client_id_source: str
+    client_secret_source: str
+    redirect_uri: str

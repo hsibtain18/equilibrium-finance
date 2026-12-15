@@ -203,6 +203,8 @@ def build_item(path: str, method: str, op: dict, spec: dict) -> dict:
                 {"key": "google.client_secret", "value": "YOUR_CLIENT_SECRET"},
             ]
             data = {"items": google} if method == "put" else google[0]
+        elif path.endswith("/admin/config/google"):
+            data = {"client_id": "{{google_client_id}}", "client_secret": "{{google_client_secret}}"}
         elif path.endswith("/admin/config/{key}"):
             data = {"value": "new value", "description": "What this is for"}
             if method == "patch":
@@ -289,6 +291,8 @@ def environment(name: str, base_url: str) -> dict:
             {"key": "email", "value": "demo@equilibrium.finance", "enabled": True},
             {"key": "password", "value": "", "type": "secret", "enabled": True},
             {"key": "admin_key", "value": "", "type": "secret", "enabled": True},
+            {"key": "google_client_id", "value": "", "enabled": True},
+            {"key": "google_client_secret", "value": "", "type": "secret", "enabled": True},
         ],
         "_postman_variable_scope": "environment",
     }

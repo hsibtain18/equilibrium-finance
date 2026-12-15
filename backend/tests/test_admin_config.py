@@ -105,3 +105,27 @@ def test_google_keys_from_config_are_used(monkeypatch) -> None:
 
     client.delete("/api/v1/admin/config/google.client_id", headers=ADMIN)
     client.delete("/api/v1/admin/config/google.client_secret", headers=ADMIN)
+
+
+def test_google_endpoint_saves_and_reports_runtime_source(monkeypatch) -> None:
+    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-key")
+    monkeypatch.setenv("API_PUBLIC_URL", "https://api.example.test")
+    get_settings.cache_clear()
+    saved = client.put(
+        "/api/v1/admin/config/google",
+        headers=ADMIN,
+        json={"client_id": "id-123.apps.googleusercontent.com", "client_secret": "GOCSPX-not-a-real-secret"},
+    )
+    assert saved.status_code == 200
+    body = saved.json()
+    assert body["configured"] is True
+    assert body["client_id_source"] == "config"
+    assert body["client_secret_source"] == "config"
+    assert "GOCSPX" not in saved.text
+
+    # The redirect flow reads the saved keys on the next request, with no restart.
+    start = client.get("/api/v1/auth/social/google/start", follow_redirects=False)
+    assert start.status_code in (302, 307)
+    assert "client_id=id-123.apps.googleusercontent.com" in start.headers["location"]
+
+    assert client.delete("/api/v1/admin/config/google", headers=ADMIN).status_code == 204
