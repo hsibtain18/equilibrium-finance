@@ -11,6 +11,13 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'auth/social/callback',
+    loadComponent: () =>
+      import('./features/auth/social-callback/social-callback.component').then(
+        (m) => m.SocialCallbackComponent,
+      ),
+  },
+  {
     path: 'auth/register',
     canActivate: [guestGuard],
     loadComponent: () =>

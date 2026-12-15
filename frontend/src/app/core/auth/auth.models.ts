@@ -37,7 +37,6 @@ export interface RegisterResponse {
 export interface SocialProviderPublic {
   provider_key: string;
   display_name: string;
-  client_id: string;
   icon: string;
   sort_order: number;
 }

@@ -54,8 +54,14 @@ class Settings(BaseSettings):
     smtp_starttls: bool = Field(default=True, alias="SMTP_STARTTLS")
     smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
     smtp_timeout_seconds: float = Field(default=10.0, alias="SMTP_TIMEOUT_SECONDS")
-    # Public URL of the web app; used for links inside emails.
+    # Public URL of the web app; used for links inside emails and the social-login return.
     app_base_url: str = Field(default="http://localhost:4200", alias="APP_BASE_URL")
+    # Public URL of this API. Google's redirect must match it exactly.
+    # Leave empty locally and the request host is used.
+    api_public_url: str = Field(default="", alias="API_PUBLIC_URL")
+    # Used only on the server (redirect flow). Never sent to the frontend.
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", alias="GOOGLE_CLIENT_SECRET")
 
     # Local LLM (Ollama) for AI text → expense draft. Keep on the same host as FastAPI.
     llm_enabled: bool = Field(default=True, alias="LLM_ENABLED")

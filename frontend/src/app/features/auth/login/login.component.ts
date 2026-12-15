@@ -36,6 +36,17 @@ export class LoginComponent {
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
   readonly error = signal<string | null>(null);
 
+  constructor() {
+    const code = this.route.snapshot.queryParamMap.get('error');
+    const messages: Record<string, string> = {
+      oauth_denied: 'Google sign-in was cancelled.',
+      oauth_state: 'Google sign-in expired. Try again.',
+      oauth_failed: 'Google sign-in could not be completed.',
+      oauth_config: 'Google sign-in is not set up on the server.',
+    };
+    if (code && messages[code]) this.error.set(messages[code]);
+  }
+
   readonly form = this.fb.nonNullable.group({
     email: [
       environment.production ? '' : DEMO_EMAIL,

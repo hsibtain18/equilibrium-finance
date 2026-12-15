@@ -122,10 +122,11 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/social-providers \
   }'
 ```
 
-3. In Google Cloud Console for that OAuth client, add authorized JavaScript origin:
-   `http://localhost:4200` (and your production web origin later).
-4. Public list (no secrets): `GET /api/v1/auth/social-providers`
-5. App buttons appear automatically; Google uses Identity Services → `POST /auth/social/login`
+3. In Google Cloud Console, add this authorized redirect URI (the browser goes to your API, not the Angular app):
+   `http://127.0.0.1:8000/api/v1/auth/social/google/callback`
+   and the same path on the deployed API. You can also set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and skip the curl; those values stay on the server.
+4. Public list (no client id, no secret): `GET /api/v1/auth/social-providers`
+5. The Google button sends the browser to `GET /auth/social/google/start`. Google redirects back to the API, which then returns the app to `/auth/social/callback` with a one-time code.
 
 Disable with `PATCH /api/v1/auth/social-providers/google` and `{ "enabled": false }`.
 

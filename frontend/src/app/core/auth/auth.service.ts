@@ -46,6 +46,20 @@ export class AuthService {
       .pipe(tap((user) => this.applyUser(user)));
   }
 
+  /** Full-page redirect. Google keys stay on the API. */
+  socialStartUrl(provider: string, countryCode?: string): string {
+    const url = new URL(`${API_BASE_URL}/auth/social/${provider}/start`);
+    if (countryCode) url.searchParams.set('country_code', countryCode);
+    return url.toString();
+  }
+
+  /** Trade the one-time code from /auth/social/callback for a session. */
+  exchangeSocialCode(code: string): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${API_BASE_URL}/auth/social/exchange`, { code })
+      .pipe(tap((tokens) => this.persistTokens(tokens)));
+  }
+
   /** `countryCode` only matters when this sign-in creates a brand-new profile. */
   socialLogin(provider: string, idToken: string, countryCode?: string): Observable<TokenResponse> {
     return this.http

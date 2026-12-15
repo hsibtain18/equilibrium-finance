@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
 from tests.helpers import client
@@ -46,7 +47,7 @@ def test_public_providers_empty_then_appear(monkeypatch) -> None:
     assert key in keys
     row = next(p for p in public.json() if p["provider_key"] == key)
     assert "client_secret" not in row
-    assert row["client_id"] == "test-client-id-12345678"
+    assert "client_id" not in row
 
     disabled = client.patch(
         f"/api/v1/auth/social-providers/{key}",
@@ -114,3 +115,67 @@ def test_google_social_login_creates_user(monkeypatch) -> None:
     )
     assert me.status_code == 200
     assert me.json()["email"] == email
+
+
+def test_google_redirect_keeps_secret_on_server_and_exchanges_once(monkeypatch) -> None:
+    _ensure_admin_key(monkeypatch)
+    client.post(
+        "/api/v1/auth/social-providers",
+        headers=ADMIN,
+        json={
+            "provider_key": "google",
+            "display_name": "Google",
+            "client_id": "gis-client-id-12345678",
+            "client_secret": "super-secret-value",
+            "icon": "google",
+            "enabled": True,
+            "sort_order": 0,
+        },
+    )
+
+    start = client.get("/api/v1/auth/social/google/start?country_code=PK", follow_redirects=False)
+    assert start.status_code == 302
+    location = start.headers["location"]
+    assert location.startswith("https://accounts.google.com/o/oauth2/v2/auth?")
+    assert "super-secret-value" not in location
+    assert "client_id=gis-client-id-12345678" in location
+    query = parse_qs(urlparse(location).query)
+    assert query["redirect_uri"] == ["http://testserver/api/v1/auth/social/google/callback"]
+    state = query["state"][0]
+
+    email = f"redirect-{uuid4().hex[:8]}@gmail.com"
+    fake_claims = {
+        "iss": "https://accounts.google.com",
+        "sub": f"google-sub-{uuid4().hex}",
+        "email": email,
+        "email_verified": True,
+        "name": "Redirect User",
+    }
+    with (
+        patch("app.api.v1.social.exchange_google_code", return_value="fake.jwt.token.value"),
+        patch("app.services.social._verify_google_id_token", return_value=fake_claims),
+    ):
+        callback = client.get(
+            "/api/v1/auth/social/google/callback",
+            params={"code": "google-auth-code", "state": state},
+            follow_redirects=False,
+        )
+    assert callback.status_code == 302, callback.text
+    back = callback.headers["location"]
+    assert back.startswith("http://localhost:4200/auth/social/callback?code=")
+    handoff = parse_qs(urlparse(back).query)["code"][0]
+    assert "super-secret-value" not in back
+
+    exchanged = client.post("/api/v1/auth/social/exchange", json={"code": handoff})
+    assert exchanged.status_code == 200, exchanged.text
+    assert exchanged.json()["access_token"]
+    again = client.post("/api/v1/auth/social/exchange", json={"code": handoff})
+    assert again.status_code == 401
+
+    mismatch = client.get(
+        "/api/v1/auth/social/google/callback",
+        params={"code": "x", "state": "not-the-cookie"},
+        follow_redirects=False,
+    )
+    assert mismatch.status_code == 302
+    assert mismatch.headers["location"].endswith("error=oauth_state")

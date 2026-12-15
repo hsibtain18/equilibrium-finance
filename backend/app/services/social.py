@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.countries import normalize_country
 
 from app.models.social import SocialAccount, SocialProvider
@@ -38,16 +39,28 @@ def list_public_providers(db: Session) -> list[SocialProviderPublic]:
         .where(SocialProvider.enabled.is_(True))
         .order_by(SocialProvider.sort_order.asc(), SocialProvider.display_name.asc())
     ).all()
-    return [
+    public = [
         SocialProviderPublic(
             provider_key=r.provider_key,
             display_name=r.display_name,
-            client_id=r.client_id,
             icon=r.icon,
             sort_order=r.sort_order,
         )
         for r in rows
     ]
+    # Env-only Google still shows a button. The client id stays on the server.
+    if settings.google_client_id.strip() and settings.google_client_secret.strip():
+        if not any(p.provider_key == "google" for p in public):
+            public.append(
+                SocialProviderPublic(
+                    provider_key="google",
+                    display_name="Google",
+                    icon="google",
+                    sort_order=0,
+                )
+            )
+            public.sort(key=lambda p: (p.sort_order, p.display_name))
+    return public
 
 
 def list_admin_providers(db: Session) -> list[SocialProviderAdmin]:
@@ -145,6 +158,20 @@ def _verify_google_id_token(id_token: str, client_id: str) -> dict:
     return info
 
 
+def google_oauth_credentials(db: Session) -> tuple[str, str]:
+    """Client id and secret for the redirect flow. Env fills in anything the DB row lacks."""
+    row = db.scalar(
+        select(SocialProvider).where(
+            SocialProvider.provider_key == "google", SocialProvider.enabled.is_(True)
+        )
+    )
+    client_id = ((row.client_id if row else "") or settings.google_client_id).strip()
+    secret = ((row.client_secret if row and row.client_secret else "") or settings.google_client_secret).strip()
+    if not client_id or not secret:
+        raise AuthError("Google sign-in is not configured", status_code=404)
+    return client_id, secret
+
+
 def social_login(
     db: Session, *, provider: str, id_token: str, country_code: str = "PK"
 ) -> tuple[User, TokenResponse]:
@@ -155,7 +182,20 @@ def social_login(
         claims = _verify_google_id_token(id_token, cfg.client_id)
     else:
         raise AuthError(f"Provider '{key}' login is not implemented yet", status_code=501)
+    return social_login_from_claims(db, provider=key, claims=claims, country_code=country_code)
 
+
+def login_with_google_id_token(
+    db: Session, *, id_token: str, client_id: str, country_code: str = "PK"
+) -> tuple[User, TokenResponse]:
+    claims = _verify_google_id_token(id_token, client_id)
+    return social_login_from_claims(db, provider="google", claims=claims, country_code=country_code)
+
+
+def social_login_from_claims(
+    db: Session, *, provider: str, claims: dict, country_code: str = "PK"
+) -> tuple[User, TokenResponse]:
+    key = provider.strip().lower()
     subject = str(claims["sub"])
     email = normalize_email(str(claims["email"]))
     full_name = (claims.get("name") or "").strip() or None

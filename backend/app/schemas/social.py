@@ -9,11 +9,10 @@ from app.core.countries import normalize_country
 
 
 class SocialProviderPublic(BaseModel):
-    """Safe payload for login/register buttons (no secrets)."""
+    """Safe payload for login/register buttons. No client id and no secret."""
 
     provider_key: str
     display_name: str
-    client_id: str
     icon: str
     sort_order: int
 
@@ -48,6 +47,12 @@ class SocialProviderPatch(BaseModel):
     icon: str | None = Field(default=None, max_length=40)
     enabled: bool | None = None
     sort_order: int | None = None
+
+
+class SocialExchangeRequest(BaseModel):
+    """One-time code from the OAuth redirect, exchanged for app tokens."""
+
+    code: str = Field(min_length=20, max_length=200)
 
 
 class SocialLoginRequest(BaseModel):

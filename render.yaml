@@ -27,7 +27,9 @@ services:
         sync: false
       - key: CORS_ORIGINS # the frontend origin(s), comma separated, e.g. https://equilibrium.pages.dev
         sync: false
-      - key: APP_BASE_URL # the frontend URL, used for links inside emails
+      - key: APP_BASE_URL # the frontend URL, used for links inside emails and the Google return
+        sync: false
+      - key: API_PUBLIC_URL # this API's public origin, no path, e.g. https://equilibrium-finance-tu29.onrender.com
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false

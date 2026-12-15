@@ -2,8 +2,6 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 
 import { SocialProviderPublic } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
-import { requestGoogleIdToken } from '../../../core/auth/google-identity';
-import { apiErrorMessage } from '../../../core/api/api-status.service';
 
 @Component({
   selector: 'app-social-buttons',
@@ -32,37 +30,22 @@ export class SocialButtonsComponent implements OnInit {
     });
   }
 
-  async continueWith(provider: SocialProviderPublic): Promise<void> {
+  continueWith(provider: SocialProviderPublic): void {
     if (this.loading() || this.busy()) return;
-    this.loading.set(true);
     this.localError.set(null);
     this.errorChange.emit(null);
-
-    try {
-      let idToken: string;
-      if (provider.provider_key === 'google') {
-        idToken = await requestGoogleIdToken(provider.client_id);
-      } else {
-        throw new Error(`${provider.display_name} sign-in is not wired yet`);
-      }
-
-      this.auth.socialLogin(provider.provider_key, idToken, this.countryCode()).subscribe({
-        next: () => {
-          this.loading.set(false);
-          this.signedIn.emit();
-        },
-        error: (err) => {
-          this.loading.set(false);
-          const message = apiErrorMessage(err, `Could not sign in with ${provider.display_name}`);
-          this.localError.set(message);
-          this.errorChange.emit(message);
-        },
-      });
-    } catch (err) {
-      this.loading.set(false);
-      const message = err instanceof Error ? err.message : 'Social sign-in failed';
+    if (provider.provider_key !== 'google') {
+      const message = `${provider.display_name} sign-in is not wired yet`;
       this.localError.set(message);
       this.errorChange.emit(message);
+      return;
     }
+    this.loading.set(true);
+    this.go(this.auth.socialStartUrl(provider.provider_key, this.countryCode()));
+  }
+
+  /** Full navigation so the API can redirect to Google. */
+  protected go(url: string): void {
+    window.location.assign(url);
   }
 }

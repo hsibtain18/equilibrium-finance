@@ -143,10 +143,9 @@ describe('AuthService', () => {
     const list = http.expectOne(`${API_BASE_URL}/auth/social-providers`);
     expect(list.request.method).toBe('GET');
     list.flush([
-      {
+        {
         provider_key: 'google',
         display_name: 'Google',
-        client_id: 'abc',
         icon: 'google',
         sort_order: 1,
       },
