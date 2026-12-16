@@ -49,12 +49,14 @@ info "Bundle: ${ZIP}"
 info "Repo:   ${TARGET_REPO}"
 
 unzip -tq "${ZIP}" >/dev/null || die "zip is damaged: ${ZIP}"
-unzip -l "${ZIP}" | grep -q "${INNER}/scripts/merge-bundle-and-android.sh" \
+LISTING="$(unzip -Z1 "${ZIP}")"
+has() { grep -qxF -- "$1" <<<"${LISTING}"; }
+has "${INNER}/scripts/merge-bundle-and-android.sh" \
   || die "zip has no scripts/merge-bundle-and-android.sh — build it with scripts/make-bundle.sh"
-unzip -l "${ZIP}" | grep -q "${INNER}/frontend/" || die "zip does not look like equilibrium-finance"
+has "${INNER}/frontend/package.json" || die "zip does not look like equilibrium-finance"
 
 HAS_ENV=0
-unzip -l "${ZIP}" | grep -q " ${INNER}/\.env$" && HAS_ENV=1
+has "${INNER}/.env" && HAS_ENV=1
 if [[ "${HAS_ENV}" -eq 1 ]]; then ok "zip contains .env"; else warn "zip has no .env (an .env.example copy will be used)"; fi
 
 # The zip can hold secrets: keep it private.
