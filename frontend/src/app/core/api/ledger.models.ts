@@ -87,6 +87,25 @@ export interface PersonHistory {
   events: HistoryEvent[];
 }
 
+export interface ReminderPreview {
+  count: number;
+  total: string | number;
+  currency_code: string;
+  title: string;
+  lines: string[];
+  /** WhatsApp message with the grid inside a monospace block. */
+  text: string;
+}
+
+export interface ReminderResult {
+  sent: boolean;
+  count: number;
+  total: string | number;
+  currency_code: string;
+  title: string;
+  lines: string[];
+}
+
 export interface SplitLine {
   person_id: string | null;
   name: string;

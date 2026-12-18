@@ -79,6 +79,29 @@
           </div>
         </article>
 
+        @if (theyOwe() > 0) {
+          <article class="eq-card remind">
+            <p class="eq-label">Remind {{ h.person.display_name }}</p>
+            <p class="muted">Sends the open bills as a numbered list with the total.</p>
+            <div class="actions">
+              <button type="button" class="eq-cta-secondary" [disabled]="reminding()" (click)="showReminder()">
+                <span class="material-symbols-outlined">visibility</span> Preview
+              </button>
+              <button type="button" class="eq-cta-secondary" [disabled]="reminding()" (click)="openWhatsApp()">
+                <span class="material-symbols-outlined">chat</span> WhatsApp
+              </button>
+              @if (h.person.linked_user_id) {
+                <button type="button" class="eq-cta-primary" [disabled]="busy() || preview() || reminding()" (click)="remindInApp()">
+                  <span class="material-symbols-outlined">notifications_active</span> Send in app
+                </button>
+              }
+            </div>
+            @if (reminder(); as r) {
+              <pre class="reminder-text" aria-label="Reminder message">{{ r.text }}</pre>
+            }
+          </article>
+        }
+
         @if (theyRecorded() > 0) {
           <article class="eq-card note">
             <span class="material-symbols-outlined">info</span>

@@ -131,6 +131,24 @@ h1 {
   }
 }
 
+.remind {
+  padding: 1rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.reminder-text {
+  margin: 0.4rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: var(--eq-surface-variant, rgba(0, 0, 0, 0.05));
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .note {
   display: flex;
   align-items: flex-start;

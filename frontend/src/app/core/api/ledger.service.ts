@@ -40,6 +40,8 @@ import {
   RecurringRunResult,
   SavingsPublic,
   SettingsPublic,
+  ReminderPreview,
+  ReminderResult,
   SplitLine,
   TransactionEditPublic,
   TransactionPublic,
@@ -284,6 +286,20 @@ export class LedgerService {
     invite?: boolean;
   }): Observable<PersonPublic> {
     return this.http.post<PersonPublic>(`${API_BASE_URL}/people`, payload, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  /** Open bills they owe you, as a list and a WhatsApp message. Sends nothing. */
+  getReminder(id: string): Observable<ReminderPreview> {
+    return this.http.get<ReminderPreview>(`${API_BASE_URL}/people/${id}/reminder`, {
+      headers: this.authHeaders(),
+    });
+  }
+
+  /** Notify a friend on the app and email them. Once per 24 hours per friend. */
+  remindPerson(id: string): Observable<ReminderResult> {
+    return this.http.post<ReminderResult>(`${API_BASE_URL}/people/${id}/remind`, {}, {
       headers: this.authHeaders(),
     });
   }

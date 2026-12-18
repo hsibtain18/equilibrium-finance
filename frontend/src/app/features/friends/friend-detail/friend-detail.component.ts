@@ -1,9 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../../../core/api/api-status.service';
-import { HistoryEvent, PersonHistory } from '../../../core/api/ledger.models';
+import { HistoryEvent, PersonHistory, ReminderPreview } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
@@ -32,6 +33,9 @@ export class FriendDetailComponent implements OnInit {
   readonly busy = signal(false);
   readonly preview = signal(false);
   readonly filter = signal<Filter>('all');
+  /** The reminder text shown under the reminder card (Preview or WhatsApp). */
+  readonly reminder = signal<ReminderPreview | null>(null);
+  readonly reminding = signal(false);
 
   readonly theyOwe = computed(() => Number(this.history()?.they_owe ?? 0));
   readonly iOwe = computed(() => Number(this.history()?.i_owe ?? 0));
@@ -105,6 +109,53 @@ export class FriendDetailComponent implements OnInit {
         this.error.set(apiErrorMessage(err, 'Could not record that payment.'));
       },
     });
+  }
+
+  /** Loads the open bills as a numbered list and WhatsApp text, without sending anything. */
+  async showReminder(): Promise<ReminderPreview | null> {
+    this.error.set(null);
+    this.reminding.set(true);
+    try {
+      const r = await firstValueFrom(this.ledger.getReminder(this.id));
+      this.reminder.set(r);
+      return r;
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Could not build the reminder.'));
+      return null;
+    } finally {
+      this.reminding.set(false);
+    }
+  }
+
+  /** Opens WhatsApp with the message filled in. The user taps send. */
+  async openWhatsApp(): Promise<void> {
+    const r = this.reminder() ?? (await this.showReminder());
+    if (!r) return;
+    const digits = (this.history()?.person.phone ?? '').replace(/\D/g, '');
+    const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
+    window.open(`${base}?text=${encodeURIComponent(r.text)}`, '_blank', 'noopener');
+  }
+
+  /** Sends the reminder inside the app and by email. Friends on the app only. */
+  async remindInApp(): Promise<void> {
+    if (this.preview() || this.busy() || this.reminding()) return;
+    const name = this.history()?.person.display_name ?? 'them';
+    const ok = await this.confirm.ask({
+      header: `Remind ${name}?`,
+      message: `${name} gets the numbered list in their notifications and by email. You can send one reminder every 24 hours.`,
+      confirmText: 'Send reminder',
+    });
+    if (!ok) return;
+    this.reminding.set(true);
+    this.error.set(null);
+    try {
+      const sent = await firstValueFrom(this.ledger.remindPerson(this.id));
+      this.message.set(`Reminder sent to ${name}: ${this.cur.format(Number(sent.total))} across ${sent.count} ${sent.count === 1 ? 'bill' : 'bills'}.`);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err, 'Could not send the reminder.'));
+    } finally {
+      this.reminding.set(false);
+    }
   }
 
   icon(e: HistoryEvent): string {
