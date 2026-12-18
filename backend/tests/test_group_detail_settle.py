@@ -180,3 +180,58 @@ def test_co_payer_paying_exact_share_owes_nothing() -> None:
     assert not any(b["person_id"] == sara["id"] and float(b["net_amount"]) != 0 for b in body["balances"])
     ious = client.get("/api/v1/ious", headers=headers).json()
     assert not any(i["person_id"] == sara["id"] for i in ious)
+
+
+def test_settling_a_trip_does_not_double_count_what_is_already_owed() -> None:
+    headers = register_and_login()["headers"]
+    account = create_account(headers)
+    friend = client.post("/api/v1/people", headers=headers, json={"display_name": "Trip Friend"}).json()
+    group_id = client.post(
+        "/api/v1/groups",
+        headers=headers,
+        json={"name": "Cabin", "group_type": "trip", "member_person_ids": [friend["id"]]},
+    ).json()["id"]
+    expense = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "amount": "2000.00",
+            "occurred_on": date.today().isoformat(),
+            "group_id": group_id,
+            "split_mode": "equal",
+            "splits": [{"person_id": None}, {"person_id": friend["id"]}],
+        },
+    )
+    assert expense.status_code == 201, expense.text
+
+    def owed() -> float:
+        history = client.get(f"/api/v1/people/{friend['id']}/history", headers=headers).json()
+        return float(history["they_owe"])
+
+    assert owed() == 1000
+    for _ in range(2):
+        settle = client.post(f"/api/v1/groups/{group_id}/settle", headers=headers, json={})
+        assert settle.status_code == 200, settle.text
+        assert owed() == 1000
+
+
+def test_cannot_split_an_expense_with_someone_elses_contact() -> None:
+    owner = register_and_login()["headers"]
+    stranger = register_and_login()["headers"]
+    contact = client.post("/api/v1/people", headers=owner, json={"display_name": "Private Pal"}).json()
+    account = create_account(stranger)
+    response = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=stranger,
+        json={
+            "account_id": account["id"],
+            "amount": "100.00",
+            "occurred_on": date.today().isoformat(),
+            "split_mode": "equal",
+            "splits": [{"person_id": None}, {"person_id": contact["id"]}],
+        },
+    )
+    assert response.status_code == 404, response.text
+    balance = client.get("/api/v1/accounts", headers=stranger).json()[0]["balance"]
+    assert float(balance) == float(account["balance"])

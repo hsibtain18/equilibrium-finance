@@ -150,6 +150,32 @@ def _resolve_splits(
     return prepared
 
 
+def _check_split_people(db: Session, user_id: UUID, lines: list[dict]) -> None:
+    """Only the payer's own contacts can be on a split; nobody else's people or accounts."""
+    person_ids = {ln["person_id"] for ln in lines if not ln["is_self"] and ln["person_id"] is not None}
+    if person_ids:
+        found = set(
+            db.scalars(
+                select(Person.id).where(Person.id.in_(person_ids), Person.owner_user_id == user_id)
+            ).all()
+        )
+        if found != person_ids:
+            raise AuthError("Person not found", status_code=404)
+    other_users = {
+        ln["user_id"] for ln in lines if ln.get("user_id") not in (None, user_id) and ln["person_id"] is None
+    }
+    if other_users:
+        linked = set(
+            db.scalars(
+                select(Person.linked_user_id).where(
+                    Person.owner_user_id == user_id, Person.linked_user_id.in_(other_users)
+                )
+            ).all()
+        )
+        if linked != other_users:
+            raise AuthError("Person not found", status_code=404)
+
+
 def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> Transaction:
     account = db.scalar(
         select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
@@ -167,6 +193,7 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
 
     amount = Decimal(payload.amount)
     resolved_splits = _resolve_splits(user_id, amount, payload.split_mode, payload.splits)
+    _check_split_people(db, user_id, resolved_splits)
 
     txn = Transaction(
         user_id=user_id,

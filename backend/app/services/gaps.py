@@ -357,10 +357,33 @@ def _group_pool(
 
 def settle_group(db: Session, user_id: UUID, group_id: UUID, note: str | None) -> GroupDetailPublic:
     detail = group_detail(db, user_id, group_id)
-    # Create IOUs from negative balances (they owe) toward the current user when positive.
+    # Expenses the user posted already created IOUs for each person's share. Settling only adds an
+    # IOU for whatever those don't cover, so a trip is never counted twice.
+    own_txn_ids = db.scalars(
+        select(Transaction.id).where(Transaction.group_id == group_id, Transaction.user_id == user_id)
+    ).all()
     for bal in detail.balances:
         if bal.person_id and bal.net_amount < 0:
-            amount = abs(Decimal(bal.net_amount))
+            is_mine = db.scalar(
+                select(Person.id).where(Person.id == bal.person_id, Person.owner_user_id == user_id)
+            )
+            if is_mine is None:
+                continue
+            tracked = Decimal("0")
+            if own_txn_ids:
+                tracked = Decimal(
+                    db.scalar(
+                        select(func.coalesce(func.sum(Iou.amount), 0)).where(
+                            Iou.owner_user_id == user_id,
+                            Iou.person_id == bal.person_id,
+                            Iou.direction == "they_owe",
+                            Iou.transaction_id.in_(own_txn_ids),
+                        )
+                    )
+                )
+            amount = abs(Decimal(bal.net_amount)) - tracked
+            if amount <= 0:
+                continue
             existing = db.scalar(
                 select(func.count()).select_from(Iou).where(
                     Iou.owner_user_id == user_id,
