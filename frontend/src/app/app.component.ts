@@ -6,15 +6,17 @@ import { CapacitorInitService } from './core/native/capacitor-init.service';
 import { LockService } from './core/lock/lock.service';
 import { ThemeService } from './core/theme/theme.service';
 import { LockScreenComponent } from './shared/lock-screen/lock-screen.component';
+import { CalcPadComponent } from './shared/money/calc-pad.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [IonApp, RouterOutlet, LockScreenComponent],
+  imports: [IonApp, RouterOutlet, LockScreenComponent, CalcPadComponent],
   template: `
     <ion-app [attr.inert]="lock.locked() ? '' : null" [attr.aria-hidden]="lock.locked() ? 'true' : null">
       <router-outlet />
     </ion-app>
+    <app-calc-pad />
     @if (lock.locked()) {
       <app-lock-screen />
     }

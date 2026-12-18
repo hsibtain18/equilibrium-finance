@@ -324,6 +324,11 @@ input[appMoney] {
   }
 }
 
+/* The amount calculator sits over the bottom of the screen; let the page scroll past it. */
+body.eq-calc-open {
+  padding-bottom: calc(var(--eq-calc-h, 0px) + 1rem);
+}
+
 /* Overlays must cover the viewport, not the (taller, scrolling) page. Ionic's own
    `position: absolute` only worked while ion-app was exactly one screen tall. */
 ion-modal,

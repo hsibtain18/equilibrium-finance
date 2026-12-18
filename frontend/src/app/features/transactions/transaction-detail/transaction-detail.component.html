@@ -27,7 +27,7 @@
       <form class="eq-card fields" [formGroup]="form" (ngSubmit)="save()">
         <label class="field">
           <span>Amount ({{ cur.symbol() }})</span>
-          <input appMoney formControlName="amount" placeholder="0.00" />
+          <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" />
         </label>
         <label class="field">
           <span>Date</span>

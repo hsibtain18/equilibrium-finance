@@ -25,7 +25,7 @@
       <p class="eq-label">Amount</p>
       <div class="amount-row">
         <span>{{ cur.symbol() }}</span>
-        <input appMoney formControlName="amount" placeholder="0.00" aria-label="Amount" />
+        <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" aria-label="Amount" />
         <span class="pkr">{{ cur.code() }}</span>
       </div>
       @if (form.controls.amount.touched && form.controls.amount.invalid) {

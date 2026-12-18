@@ -18,7 +18,7 @@
       <label for="transfer-amount">Amount</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
-        <input id="transfer-amount" appMoney formControlName="amount" placeholder="0.00"
+        <input id="transfer-amount" appMoney appMoneyCalc formControlName="amount" placeholder="0.00"
           [style.width.ch]="widthCh(form.controls.amount.value)" />
       </div>
     </div>

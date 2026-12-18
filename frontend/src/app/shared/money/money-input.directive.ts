@@ -1,7 +1,8 @@
-import { Directive, ElementRef, Input, forwardRef, inject } from '@angular/core';
+import { Directive, ElementRef, Input, booleanAttribute, forwardRef, inject } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 import { formatForInput, formatTyping, parseMoney } from './money-format';
+import { MoneyCalcService } from './money-calc.service';
 
 /**
  * Amount box that shows "1,234.56" while the form gets the number 1234.56.
@@ -10,6 +11,8 @@ import { formatForInput, formatTyping, parseMoney } from './money-format';
  * <input appMoney formControlName="amount" placeholder="0.00" />
  * <input appMoney [appMoneyDecimals]="0" ... />   whole numbers only
  * <input appMoney [appMoneyNegative]="true" ... /> allows a leading minus
+ * <input appMoney appMoneyCalc ... />              opens the calculator pad on focus so several
+ *                                                  amounts can be added into one
  */
 @Directive({
   selector: 'input[appMoney]',
@@ -17,17 +20,22 @@ import { formatForInput, formatTyping, parseMoney } from './money-format';
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => MoneyInputDirective), multi: true }],
   host: {
     type: 'text',
-    inputmode: 'decimal',
+    '[attr.inputmode]': 'appMoneyCalc ? "none" : "decimal"',
     autocomplete: 'off',
     '(input)': 'onInput()',
     '(blur)': 'onBlur()',
+    '(focus)': 'openCalc()',
+    '(click)': 'openCalc()',
   },
 })
 export class MoneyInputDirective implements ControlValueAccessor {
   @Input() appMoneyDecimals = 2;
   @Input() appMoneyNegative = false;
+  /** Shows the calculator pad instead of the phone keyboard. */
+  @Input({ transform: booleanAttribute }) appMoneyCalc = false;
 
   private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef);
+  private readonly calc = inject(MoneyCalcService);
   private onChange: (value: number | null) => void = () => {};
   private onTouched: () => void = () => {};
 
@@ -45,6 +53,22 @@ export class MoneyInputDirective implements ControlValueAccessor {
 
   setDisabledState(disabled: boolean): void {
     this.el.nativeElement.disabled = disabled;
+  }
+
+  openCalc(): void {
+    const input = this.el.nativeElement;
+    if (!this.appMoneyCalc || input.disabled || this.calc.isOpenFor(input)) return;
+    this.calc.open(
+      {
+        el: input,
+        onValue: (value) => {
+          input.value = formatForInput(value, this.appMoneyDecimals);
+          this.onChange(value);
+        },
+      },
+      parseMoney(input.value),
+    );
+    setTimeout(() => input.scrollIntoView({ block: 'center', behavior: 'smooth' }), 120);
   }
 
   onInput(): void {
