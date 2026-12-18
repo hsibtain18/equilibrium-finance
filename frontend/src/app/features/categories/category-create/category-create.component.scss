@@ -28,8 +28,8 @@
   color: var(--eq-error);
 
   &.income {
-    background: color-mix(in srgb, var(--eq-tertiary, #4ade80) 18%, transparent);
-    color: var(--eq-tertiary, #4ade80);
+    background: color-mix(in srgb, var(--eq-secondary) 18%, transparent);
+    color: var(--eq-secondary);
   }
 }
 

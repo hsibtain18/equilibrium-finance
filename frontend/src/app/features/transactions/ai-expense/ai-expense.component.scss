@@ -82,7 +82,7 @@ form.off {
 }
 
 .status.warn {
-  color: #9a6700;
+  color: var(--eq-warn);
 }
 
 .quota {
@@ -104,7 +104,7 @@ form.off {
 
 .error {
   margin: 0;
-  color: #b42318;
+  color: var(--eq-error);
   font-size: 14px;
 }
 
@@ -185,11 +185,11 @@ form.off {
   }
 
   &[data-kind='transfer'] {
-    border-left-color: #7048e8;
+    border-left-color: var(--eq-primary);
   }
 
   &[data-kind='iou'] {
-    border-left-color: #e8590c;
+    border-left-color: var(--eq-warn);
   }
 
   &.saved {
@@ -296,7 +296,7 @@ form.off {
 }
 
 .hint.warn {
-  color: #9a6700;
+  color: var(--eq-warn);
 }
 
 .answer {

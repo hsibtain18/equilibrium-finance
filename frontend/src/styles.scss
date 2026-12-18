@@ -1,33 +1,33 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap");
 
-/* Stitch Material tokens — Equilibrium PK */
+/* Equilibrium palette: warm paper and ink in light, soft charcoal in dark, one green-teal accent. */
 :root,
 :root[data-theme='light'] {
-  --eq-background: #f7f9ff;
-  --eq-surface: #f7f9ff;
-  --eq-surface-dim: #d8dae0;
-  --eq-surface-bright: #f7f9ff;
+  --eq-background: #f6f5f1;
+  --eq-surface: #f6f5f1;
+  --eq-surface-dim: #e4e2dc;
+  --eq-surface-bright: #ffffff;
   --eq-surface-container-lowest: #ffffff;
-  --eq-surface-container-low: #f1f3f9;
-  --eq-surface-container: #ebedf3;
-  --eq-surface-container-high: #e5e8ee;
-  --eq-surface-container-highest: #e0e2e8;
-  --eq-surface-variant: #e5e8ee;
-  --eq-on-surface: #181c20;
-  --eq-on-surface-variant: #464555;
-  --eq-outline: #777686;
-  --eq-outline-variant: #c7c5d7;
-  --eq-primary: #4d44e3;
-  --eq-primary-container: #4f46e5;
+  --eq-surface-container-low: #ffffff;
+  --eq-surface-container: #f0efea;
+  --eq-surface-container-high: #e9e7e1;
+  --eq-surface-container-highest: #e0ded7;
+  --eq-surface-variant: #ebe9e3;
+  --eq-on-surface: #1f2421;
+  --eq-on-surface-variant: #5a615d;
+  --eq-outline: #8a908c;
+  --eq-outline-variant: #e3e1da;
+  --eq-primary: #1f6f5c;
+  --eq-primary-container: #1f6f5c;
   --eq-on-primary: #ffffff;
-  --eq-on-primary-container: #dad7ff;
-  --eq-primary-fixed: #e2dfff;
-  --eq-secondary: #006c4a;
-  --eq-secondary-container: #00a572;
+  --eq-on-primary-container: #e3f1ec;
+  --eq-primary-fixed: #dbede6;
+  --eq-secondary: #2b7a4b;
+  --eq-secondary-container: #3d9563;
   --eq-on-secondary: #ffffff;
-  --eq-error: #ba1a1a;
-  --eq-error-container: #ffdad6;
+  --eq-error: #b3261e;
+  --eq-error-container: #fbe6e3;
+  --eq-warn: #9a6a00;
   --eq-radius-lg: 0.5rem;
   --eq-radius-xl: 0.75rem;
   --eq-radius-2xl: 1rem;
@@ -36,39 +36,41 @@
   --eq-space-md: 1rem;
   --eq-space-lg: 1.5rem;
   --eq-margin: 1rem;
-  --eq-shadow-card: 0 1px 8px rgba(24, 28, 32, 0.06);
-  --eq-shadow-fab: 0 4px 16px rgba(79, 70, 229, 0.35);
-  --eq-nav-blur: color-mix(in srgb, var(--eq-surface-container-low) 90%, transparent);
+  --eq-border: 1px solid var(--eq-outline-variant);
+  --eq-shadow-card: 0 1px 2px rgba(31, 36, 33, 0.04);
+  --eq-shadow-fab: 0 4px 12px rgba(31, 36, 33, 0.18);
+  --eq-nav-blur: color-mix(in srgb, var(--eq-surface-container-low) 92%, transparent);
 }
 
 :root[data-theme='dark'] {
-  --eq-background: #111317;
-  --eq-surface: #111317;
-  --eq-surface-dim: #111317;
-  --eq-surface-bright: #37393e;
-  --eq-surface-container-lowest: #0c0e12;
-  --eq-surface-container-low: #1a1c20;
-  --eq-surface-container: #1e2024;
-  --eq-surface-container-high: #282a2e;
-  --eq-surface-container-highest: #333539;
-  --eq-surface-variant: #333539;
-  --eq-on-surface: #e2e2e8;
-  --eq-on-surface-variant: #c7c4d8;
-  --eq-outline: #918fa1;
-  --eq-outline-variant: #464555;
-  --eq-primary: #c3c0ff;
-  --eq-primary-container: #4f46e5;
-  --eq-on-primary: #1d00a5;
-  --eq-on-primary-container: #dad7ff;
-  --eq-primary-fixed: #e2dfff;
-  --eq-secondary: #4edea3;
-  --eq-secondary-container: #00a572;
-  --eq-on-secondary: #003824;
-  --eq-error: #ffb4ab;
-  --eq-error-container: #93000a;
-  --eq-shadow-card: 0 1px 12px rgba(0, 0, 0, 0.28);
-  --eq-shadow-fab: 0 4px 16px rgba(79, 70, 229, 0.35);
-  --eq-nav-blur: color-mix(in srgb, var(--eq-surface-container-low) 90%, transparent);
+  --eq-background: #151817;
+  --eq-surface: #151817;
+  --eq-surface-dim: #151817;
+  --eq-surface-bright: #363b38;
+  --eq-surface-container-lowest: #101211;
+  --eq-surface-container-low: #1c201e;
+  --eq-surface-container: #222624;
+  --eq-surface-container-high: #2a2f2c;
+  --eq-surface-container-highest: #333835;
+  --eq-surface-variant: #2f3431;
+  --eq-on-surface: #e6e8e4;
+  --eq-on-surface-variant: #a8afaa;
+  --eq-outline: #7d847f;
+  --eq-outline-variant: #2e3330;
+  --eq-primary: #7cc4ad;
+  --eq-primary-container: #2b7a66;
+  --eq-on-primary: #08261d;
+  --eq-on-primary-container: #d2ebe2;
+  --eq-primary-fixed: #24453b;
+  --eq-secondary: #82cf9e;
+  --eq-secondary-container: #3d9563;
+  --eq-on-secondary: #0b2616;
+  --eq-error: #f0a59c;
+  --eq-error-container: #4a1f1b;
+  --eq-warn: #e3b450;
+  --eq-shadow-card: none;
+  --eq-shadow-fab: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --eq-nav-blur: color-mix(in srgb, var(--eq-surface-container-low) 92%, transparent);
 }
 
 /* Back-compat aliases used by older screens */
@@ -159,17 +161,17 @@ button.link {
 
 /* Map Ionic tokens onto Equilibrium palette */
 :root {
-  --ion-font-family: Inter, system-ui, sans-serif;
+  --ion-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ion-background-color: var(--eq-background);
   --ion-text-color: var(--eq-on-surface);
   --ion-toolbar-background: var(--eq-surface-container-low);
   --ion-tab-bar-background: var(--eq-surface-container-low);
-  --ion-color-primary: #4f46e5;
-  --ion-color-primary-rgb: 79, 70, 229;
+  --ion-color-primary: #1f6f5c;
+  --ion-color-primary-rgb: 31, 111, 92;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #453ec9;
-  --ion-color-primary-tint: #6159e8;
+  --ion-color-primary-shade: #1b6251;
+  --ion-color-primary-tint: #357d6c;
   --ion-safe-area-top: env(safe-area-inset-top);
   --ion-safe-area-bottom: env(safe-area-inset-bottom);
 }
@@ -186,7 +188,10 @@ body {
   min-height: 100%;
   background: var(--eq-background);
   color: var(--eq-on-surface);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -210,17 +215,37 @@ a {
 /* Shared Stitch primitives */
 .eq-label {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--eq-on-surface-variant);
 }
 
 .eq-card {
   background: var(--eq-surface-container-low);
+  border: var(--eq-border);
   border-radius: var(--eq-radius-2xl);
   box-shadow: var(--eq-shadow-card);
+}
+
+/* Amounts line up in columns and never wrap mid-number. */
+.amt,
+.big,
+.money,
+.total,
+.share,
+.chip-amt,
+.burn-amt,
+.val,
+input[appMoney] {
+  font-variant-numeric: tabular-nums;
+}
+
+.amt,
+.money,
+.chip-amt {
+  white-space: nowrap;
 }
 
 .eq-pill {
@@ -249,12 +274,15 @@ a {
   justify-content: center;
   gap: 0.45rem;
   min-height: 48px;
-  border: 0;
+  padding: 0 1.1rem;
+  border: 1px solid transparent;
   border-radius: var(--eq-radius-xl);
   background: var(--eq-primary-container);
   color: #fff;
+  font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--eq-primary-container) 28%, transparent);
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -264,20 +292,28 @@ a {
   justify-content: center;
   gap: 0.45rem;
   min-height: 48px;
-  border: 0;
+  padding: 0 1.1rem;
+  border: 1px solid var(--eq-outline-variant);
   border-radius: var(--eq-radius-xl);
-  background: var(--eq-surface-container-high);
+  background: var(--eq-surface-container-low);
   color: var(--eq-on-surface);
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
 }
 
 .eq-cta-primary,
 .eq-cta-secondary {
-  transition: transform 0.12s ease, opacity 0.15s ease;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
 
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    filter: brightness(0.92);
   }
 
   &:disabled {
@@ -342,8 +378,9 @@ ion-alert.eq-alert {
   --width: calc(100% - 48px);
 
   .alert-wrapper {
-    border-radius: 22px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+    border-radius: 16px;
+    border: var(--eq-border);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
   }
 
   .alert-title {
@@ -368,7 +405,7 @@ ion-alert.eq-alert {
   .alert-button {
     margin: 0;
     min-height: 44px;
-    border-radius: 999px;
+    border-radius: var(--eq-radius-xl);
     font-weight: 600;
     text-transform: none;
     justify-content: center;

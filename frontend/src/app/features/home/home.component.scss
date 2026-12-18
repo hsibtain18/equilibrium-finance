@@ -397,11 +397,11 @@
   border-left: 4px solid var(--eq-secondary, #2f6f4e);
 
   &[data-severity='warn'] {
-    border-left-color: #d97706;
+    border-left-color: var(--eq-warn);
   }
 
   &[data-severity='critical'] {
-    border-left-color: #b42318;
+    border-left-color: var(--eq-error);
   }
 
   p {

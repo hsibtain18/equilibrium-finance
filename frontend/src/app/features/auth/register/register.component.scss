@@ -99,7 +99,7 @@
   margin: 0 auto 1rem;
   border-radius: var(--eq-radius-xl);
   background: var(--eq-surface-lowest);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border: var(--eq-border);
   display: grid;
   place-items: center;
 }
@@ -122,7 +122,7 @@
   background: var(--eq-surface-lowest);
   border-radius: var(--eq-radius-xl);
   padding: var(--eq-space-lg);
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  border: var(--eq-border);
   display: grid;
   gap: var(--eq-space-md);
 }

@@ -64,7 +64,7 @@
   --background: var(--eq-nav-blur);
   --border: 0;
   backdrop-filter: blur(18px);
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.28);
+  border-top: var(--eq-border);
   padding-bottom: env(safe-area-inset-bottom);
   height: calc(56px + env(safe-area-inset-bottom));
   z-index: 40;
@@ -290,8 +290,6 @@ ion-tab-button.tab-selected {
     padding: 0 0.75rem;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--eq-outline);
   }
 

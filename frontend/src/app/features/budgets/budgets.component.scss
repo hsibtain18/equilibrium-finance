@@ -247,8 +247,8 @@ h2 {
 }
 
 .vault[data-status='near'] {
-  --bar: #f5b301;
-  --left: #f5b301;
+  --bar: var(--eq-warn);
+  --left: var(--eq-warn);
 }
 
 .vault[data-status='over'] {
@@ -279,8 +279,8 @@ h2 {
 }
 
 .tag.near {
-  background: color-mix(in srgb, #f5b301 18%, transparent);
-  color: #f5b301;
+  background: color-mix(in srgb, var(--eq-warn) 18%, transparent);
+  color: var(--eq-warn);
 }
 
 .tag.over {

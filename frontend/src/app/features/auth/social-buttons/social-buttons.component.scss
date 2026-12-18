@@ -10,8 +10,6 @@
     background: var(--eq-surface);
     color: var(--eq-on-surface-variant);
     font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   &::before {
@@ -40,7 +38,7 @@
   border-radius: 0.5rem;
   background: var(--eq-surface-lowest);
   color: var(--eq-on-surface);
-  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  border: var(--eq-border);
   font-weight: 500;
   cursor: pointer;
 

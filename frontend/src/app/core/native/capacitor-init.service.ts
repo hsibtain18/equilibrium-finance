@@ -26,7 +26,7 @@ export class CapacitorInitService {
       const dark = this.theme.mode() === 'dark';
       await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
       if (Capacitor.getPlatform() === 'android') {
-        await StatusBar.setBackgroundColor({ color: dark ? '#111317' : '#f7f9ff' });
+        await StatusBar.setBackgroundColor({ color: dark ? '#151817' : '#f6f5f1' });
       }
     } catch {
       // StatusBar unavailable on some simulators
