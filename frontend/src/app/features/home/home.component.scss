@@ -73,7 +73,9 @@
 
 .greeting h2 {
   margin: 0.1rem 0 0;
-  font-size: 22px;
+  font-size: clamp(18px, 5.6vw, 22px);
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .icon-btn {
@@ -93,22 +95,9 @@
   padding: 1.25rem;
 }
 
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -3rem;
-  top: -3rem;
-  width: 10rem;
-  height: 10rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--eq-primary-container) 14%, transparent);
-  filter: blur(18px);
-  pointer-events: none;
-}
-
 .spendable {
   margin: 0.35rem 0 0.25rem;
-  font-size: 34px;
+  font-size: clamp(28px, 9vw, 34px);
   font-weight: 700;
   letter-spacing: -0.03em;
 }

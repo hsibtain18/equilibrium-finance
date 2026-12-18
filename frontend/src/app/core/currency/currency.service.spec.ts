@@ -25,11 +25,13 @@ describe('CurrencyService', () => {
   });
 
   it('formats plain text per currency', () => {
-    expect(svc.format(1200)).toBe('Rs 1,200');
+    expect(svc.format(1200)).toBe('Rs\u00a01,200');
+    expect(svc.format(12.5)).toBe('Rs\u00a012.50');
     svc.set('AED');
-    expect(svc.format(1200)).toBe('AED 1,200');
+    expect(svc.format(1200)).toBe('AED\u00a01,200');
     svc.set('USD');
     expect(svc.format(1200)).toBe('$1,200');
+    expect(svc.symbolFor('PKR')).toBe('Rs');
   });
 
   it('currency pipe shows the right symbol for each profile currency', () => {

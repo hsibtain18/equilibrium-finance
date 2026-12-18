@@ -51,10 +51,7 @@
 }
 
 .flare {
-  position: absolute;
-  border-radius: 999px;
-  filter: blur(48px);
-  pointer-events: none;
+  display: none;
 }
 
 .flare-a {

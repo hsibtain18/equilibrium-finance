@@ -150,7 +150,7 @@
     <div class="net">
       <p class="muted">Net flow</p>
       <p class="net-amt" [class.neg]="netFlow() < 0">
-        @if (loading()) { — } @else { {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | money: currency() }} }
+        @if (loading()) { — } @else { {{ netFlow() > 0 ? '+' : '' }}{{ netFlow() | money: currency() }} }
       </p>
     </div>
   </article>

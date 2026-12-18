@@ -216,11 +216,7 @@
 
 .pool {
   gap: 0.6rem;
-  background: linear-gradient(
-    140deg,
-    color-mix(in srgb, var(--eq-primary-container) 18%, var(--eq-surface-container-low)),
-    var(--eq-surface-container-low)
-  );
+  background: var(--eq-surface-container-low);
 
   .eq-label {
     margin: 0;

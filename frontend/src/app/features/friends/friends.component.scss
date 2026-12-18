@@ -175,8 +175,9 @@ h1 {
 }
 
 .chip.active {
-  background: var(--eq-on-surface);
-  color: var(--eq-surface);
+  background: var(--eq-primary-container);
+  border-color: transparent;
+  color: #fff;
 }
 
 .section-head {

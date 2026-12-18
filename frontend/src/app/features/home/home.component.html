@@ -99,8 +99,8 @@
       </div>
       <p class="spendable">{{ masked(summary.spendable_today, summary.currency_code) }}</p>
       <p class="hero-sub">
-        Across {{ summary.accounts.length }} accounts ·
-        {{ summary.recent_transactions.length }} recent txns
+        Across {{ summary.accounts.length }} {{ summary.accounts.length === 1 ? 'account' : 'accounts' }} ·
+        {{ summary.recent_transactions.length }} recent {{ summary.recent_transactions.length === 1 ? 'transaction' : 'transactions' }}
       </p>
       <div class="hero-actions">
         <button type="button" class="eq-cta-primary" (click)="requestAlteration('/expenses/new')">

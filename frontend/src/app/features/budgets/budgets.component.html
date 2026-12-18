@@ -67,6 +67,7 @@
       <label class="field">
         <span>Category</span>
         <select formControlName="category_id">
+          <option value="" disabled>Choose a category</option>
           @for (c of categories(); track c.id) {
             <option [value]="c.id">{{ c.name }}</option>
           }

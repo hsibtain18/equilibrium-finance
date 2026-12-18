@@ -20,13 +20,13 @@ export function formatAmount(value: number): string {
   });
 }
 
-/** "Rs 1,200", "-Rs 50.25", "$1,200". */
+/** "Rs 1,200", "-Rs 50.25", "$1,200". The symbol is joined with a no-break space so it never wraps alone. */
 export function formatMoney(value: number | string | null | undefined, symbol: string): string {
   const n = Number(value ?? 0);
   const safe = Number.isFinite(n) ? n : 0;
   const text = formatAmount(safe);
   const sign = safe < 0 && Math.round(Math.abs(safe) * 100) > 0 ? '-' : '';
-  return symbol === '$' ? `${sign}$${text}` : `${sign}${symbol} ${text}`;
+  return symbol === '$' ? `${sign}$${text}` : `${sign}${symbol}\u00a0${text}`;
 }
 
 /** Text typed into an amount box → number, or null when empty. Commas are ignored. */

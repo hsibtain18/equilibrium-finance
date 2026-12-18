@@ -114,12 +114,12 @@ form {
   input {
     width: 6ch;
     min-width: 2ch;
-    max-width: 240px;
+    max-width: 100%;
     field-sizing: content;
     border: 0;
     background: transparent;
     color: var(--eq-on-surface);
-    font-size: 40px;
+    font-size: clamp(28px, 9vw, 40px);
     font-weight: 600;
     text-align: center;
     outline: none;

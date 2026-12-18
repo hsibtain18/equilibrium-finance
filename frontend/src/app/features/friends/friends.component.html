@@ -32,7 +32,7 @@
         <p class="muted">Owed to you</p>
         <span class="sum-ico pos"><span class="material-symbols-outlined">south_west</span></span>
       </div>
-      <p class="pos">+{{ owedToYou() | money }}</p>
+      <p class="pos">{{ owedToYou() > 0 ? '+' : '' }}{{ owedToYou() | money }}</p>
       <p class="muted">{{ theyOweCount() }} open</p>
     </article>
     <article class="eq-card">
@@ -40,7 +40,7 @@
         <p class="muted">You owe</p>
         <span class="sum-ico"><span class="material-symbols-outlined">north_east</span></span>
       </div>
-      <p class="neg">-{{ youOwe() | money }}</p>
+      <p class="neg">{{ youOwe() > 0 ? '-' : '' }}{{ youOwe() | money }}</p>
       <p class="muted">{{ iOweCount() }} open</p>
     </article>
   </div>

@@ -77,7 +77,9 @@
       <div class="item">
         <span class="ico"><span class="material-symbols-outlined">payments</span></span>
         <span class="item-text">Country & currency <small>One currency per profile</small></span>
-        <span class="value">{{ auth.currentUser()?.country_name }} · {{ cur.code() }}</span>
+        <span class="value">
+          @if (auth.currentUser()?.country_name; as country) { {{ country }} · }{{ cur.code() }}
+        </span>
         @if (canChangeCountry()) {
           <button type="button" class="chip-btn" (click)="pickingCountry.set(!pickingCountry())">
             {{ pickingCountry() ? 'Close' : 'Change' }}
