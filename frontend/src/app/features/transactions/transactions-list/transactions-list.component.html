@@ -60,7 +60,7 @@
                 <small class="bad">{{ w.failed }}</small>
               }
             </span>
-            <span class="amt">{{ w.amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
+            <span class="amt">{{ w.amount | money }}</span>
           </li>
         }
       </ul>
@@ -125,12 +125,12 @@
       </div>
       <div class="pair">
         <label>
-          <span class="eq-label">Min amount</span>
-          <input type="number" inputmode="decimal" min="0" formControlName="min_amount" placeholder="0" />
+          <span class="eq-label">Min amount ({{ cur.symbol() }})</span>
+          <input appMoney formControlName="min_amount" placeholder="0.00" />
         </label>
         <label>
-          <span class="eq-label">Max amount</span>
-          <input type="number" inputmode="decimal" min="0" formControlName="max_amount" placeholder="Any" />
+          <span class="eq-label">Max amount ({{ cur.symbol() }})</span>
+          <input appMoney formControlName="max_amount" placeholder="Any" />
         </label>
       </div>
       <div class="advanced-actions">
@@ -150,7 +150,7 @@
     <div class="net">
       <p class="muted">Net flow</p>
       <p class="net-amt" [class.neg]="netFlow() < 0">
-        @if (loading()) { — } @else { {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | currency: currency() : 'symbol-narrow' : '1.0-0' }} }
+        @if (loading()) { — } @else { {{ netFlow() >= 0 ? '+' : '' }}{{ netFlow() | money: currency() }} }
       </p>
     </div>
   </article>
@@ -193,7 +193,7 @@
                   </span>
                 </span>
                 <span class="amt" [class.in]="row.txn_type === 'income'">
-                  {{ signed(row) > 0 ? '+' : '' }}{{ signed(row) | currency: row.currency_code : 'symbol-narrow' : '1.0-0' }}
+                  {{ signed(row) > 0 ? '+' : '' }}{{ signed(row) | money: row.currency_code }}
                 </span>
               </a>
               <div class="row-actions">

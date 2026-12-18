@@ -89,7 +89,7 @@
             @for (row of s.result.rows; track $index) {
               <li>
                 <span>{{ row.label }} <small>{{ row.date }}</small></span>
-                <strong>{{ cur.symbol() }} {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
+                <strong>{{ toNumber(row.amount) | money }}</strong>
               </li>
             }
           </ul>
@@ -112,7 +112,7 @@
                 @for (line of s.split; track $index) {
                   <li>
                     <span>{{ line.name }}{{ line.is_new_friend ? ' (new friend)' : '' }}</span>
-                    <strong>{{ cur.symbol() }} {{ toNumber(line.amount) | number: '1.2-2' }}</strong>
+                    <strong>{{ toNumber(line.amount) | money }}</strong>
                   </li>
                 }
               </ul>

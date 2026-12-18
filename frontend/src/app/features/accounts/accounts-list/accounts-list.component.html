@@ -27,16 +27,16 @@
         <p class="eq-label">Total liquid balances</p>
         <span class="eq-pill safe">Manual · {{ cur.code() }}</span>
       </div>
-      <p class="big">{{ totalLiquid() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
+      <p class="big">{{ totalLiquid() | money }}</p>
       <p class="muted">Net available today across wallets & banks</p>
       <div class="split">
         <div>
           <p class="muted">Liquid assets</p>
-          <p class="pos">{{ liquidAssets() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
+          <p class="pos">{{ liquidAssets() | money }}</p>
         </div>
         <div>
           <p class="muted">Liabilities</p>
-          <p class="neg">{{ liabilities() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
+          <p class="neg">{{ liabilities() | money }}</p>
         </div>
       </div>
       <a routerLink="/accounts/new" class="eq-cta-primary full">
@@ -72,7 +72,7 @@
             </div>
             <div class="right">
               <p class="amt" [class.neg]="amountNumber(account.balance) < 0">
-                {{ amountNumber(account.balance) | currency: account.currency_code:'symbol-narrow':'1.0-0' }}
+                {{ amountNumber(account.balance) | money: account.currency_code }}
               </p>
               <span class="eq-pill safe">{{ account.currency_code }}</span>
             </div>

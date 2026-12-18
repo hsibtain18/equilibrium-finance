@@ -79,10 +79,8 @@
             <div class="amount-row">
               <span>{{ cur.symbol() }}</span>
               <input
-                type="number"
-                inputmode="decimal"
-                min="0.01"
-                step="0.01"
+                appMoney
+                placeholder="0.00"
                 [(ngModel)]="d.amount"
                 [name]="'amount' + i"
                 [disabled]="d.saved"
@@ -181,7 +179,7 @@
                   </span>
                 }
               </div>
-              <p class="hint">Your share {{ cur.symbol() }} {{ myShare(d) | number: '1.0-2' }}; the rest is recorded as owed to you.</p>
+              <p class="hint">Your share {{ myShare(d) | money }}; the rest is recorded as owed to you.</p>
             </div>
           }
 
@@ -238,7 +236,7 @@
             @for (row of r.rows; track row.label) {
               <li>
                 <span>{{ row.label }}</span>
-                <strong>{{ cur.symbol() }} {{ toNumber(row.amount) | number: '1.0-0' }}</strong>
+                <strong>{{ toNumber(row.amount) | money }}</strong>
                 @if (row.detail) {
                   <small>{{ row.detail }}</small>
                 }

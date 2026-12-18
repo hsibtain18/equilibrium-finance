@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -8,11 +8,13 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { MoneyPipe } from '../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
+  imports: [MoneyInputDirective, MoneyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
@@ -35,7 +37,7 @@ export class RecurringComponent implements OnInit {
     account_id: ['', Validators.required],
     category_id: [''],
     txn_type: ['expense' as 'expense' | 'income', Validators.required],
-    amount: [1000, [Validators.required, Validators.min(1)]],
+    amount: [null as number | null, [Validators.required, Validators.min(1)]],
     merchant: [''],
     note: [''],
     frequency: ['monthly' as 'daily' | 'weekly' | 'monthly' | 'yearly', Validators.required],
@@ -74,7 +76,7 @@ export class RecurringComponent implements OnInit {
         account_id: v.account_id,
         category_id: v.category_id || null,
         txn_type: v.txn_type,
-        amount: v.amount,
+        amount: v.amount ?? 0,
         merchant: v.merchant || null,
         note: v.note || null,
         frequency: v.frequency,
@@ -84,7 +86,7 @@ export class RecurringComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.form.patchValue({ merchant: '', note: '', amount: 1000 });
+          this.form.patchValue({ merchant: '', note: '', amount: null });
           this.showForm.set(false);
           this.reload();
         },

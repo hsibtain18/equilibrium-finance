@@ -6,15 +6,18 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { amountWidthCh } from '../../../shared/money/money-format';
 
 @Component({
   selector: 'app-account-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './account-create.component.html',
   styleUrl: './account-create.component.scss',
 })
 export class AccountCreateComponent implements OnInit {
+  readonly widthCh = amountWidthCh;
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -33,7 +36,7 @@ export class AccountCreateComponent implements OnInit {
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
     account_type: ['bank' as 'bank' | 'cash' | 'wallet' | 'credit', Validators.required],
-    opening_balance: [0, [Validators.required]],
+    opening_balance: [null as number | null],
   });
 
   ngOnInit(): void {
@@ -58,7 +61,7 @@ export class AccountCreateComponent implements OnInit {
         name: value.name.trim(),
         account_type: value.account_type,
         currency_code: this.cur.code(),
-        opening_balance: value.opening_balance,
+        opening_balance: value.opening_balance ?? 0,
       })
       .subscribe({
         next: () => {

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,6 +15,8 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { formatMoney } from '../../shared/money/money-format';
+import { MoneyPipe } from '../../shared/money/money.pipe';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -59,7 +61,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -464,12 +466,7 @@ export class HomeComponent implements OnInit {
 
   masked(amount: string | number, currency = this.cur.code()): string {
     if (this.hideBalances()) return '••••••';
-    return new Intl.NumberFormat(this.cur.info().locale, {
-      style: 'currency',
-      currency,
-      currencyDisplay: 'narrowSymbol',
-      maximumFractionDigits: 0,
-    }).format(this.amountNumber(amount));
+    return formatMoney(this.amountNumber(amount), this.cur.symbolFor(currency));
   }
 
   accountIcon(type: string): string {

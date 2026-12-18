@@ -10,7 +10,7 @@
     @if (net(); as n) {
       <span class="eq-pill net" [class.safe]="n >= 0" [class.warn]="n < 0">
         <span class="material-symbols-outlined">{{ n >= 0 ? 'trending_up' : 'trending_down' }}</span>
-        Net {{ n > 0 ? '+' : '' }}{{ n | currency: cur.code():'symbol-narrow':'1.0-0' }}
+        Net {{ n > 0 ? '+' : '' }}{{ n | money }}
       </span>
     }
   </header>
@@ -32,7 +32,7 @@
         <p class="muted">Owed to you</p>
         <span class="sum-ico pos"><span class="material-symbols-outlined">south_west</span></span>
       </div>
-      <p class="pos">+{{ owedToYou() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
+      <p class="pos">+{{ owedToYou() | money }}</p>
       <p class="muted">{{ theyOweCount() }} open</p>
     </article>
     <article class="eq-card">
@@ -40,7 +40,7 @@
         <p class="muted">You owe</p>
         <span class="sum-ico"><span class="material-symbols-outlined">north_east</span></span>
       </div>
-      <p class="neg">-{{ youOwe() | currency: cur.code():'symbol-narrow':'1.0-0' }}</p>
+      <p class="neg">-{{ youOwe() | money }}</p>
       <p class="muted">{{ iOweCount() }} open</p>
     </article>
   </div>
@@ -106,7 +106,7 @@
             </div>
             <div class="right">
               <p class="amt" [class.pos]="iou.direction === 'they_owe'" [class.neg]="iou.direction === 'i_owe'">
-                {{ iou.direction === 'they_owe' ? '+' : '-' }}{{ iou.remaining_amount | currency: cur.code():'symbol-narrow':'1.0-0' }}
+                {{ iou.direction === 'they_owe' ? '+' : '-' }}{{ iou.remaining_amount | money }}
               </p>
               @if (iou.status === 'open') {
                 <button type="button" class="pill-action" [class.primary]="iou.direction === 'i_owe'" [disabled]="preview()" (click)="settle(iou)">
@@ -157,8 +157,8 @@
         </div>
         <div class="two">
           <label class="field">
-            <span>Amount ({{ cur.code() }})</span>
-            <input formControlName="amount" type="number" min="0.01" step="0.01" inputmode="decimal" />
+            <span>Amount ({{ cur.symbol() }})</span>
+            <input appMoney formControlName="amount" placeholder="0.00" />
           </label>
           <label class="field">
             <span>Note</span>

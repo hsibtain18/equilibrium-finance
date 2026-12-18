@@ -36,12 +36,12 @@
     <div class="summary-main">
       <div>
         <p class="big" [class.neg]="totals().left < 0">
-          {{ totals().left | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
+          {{ totals().left | money }}
           <span>{{ totals().left < 0 ? 'over' : 'left' }}</span>
         </p>
         <p class="muted">
-          {{ totals().spent | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} spent of
-          {{ totals().limit | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
+          {{ totals().spent | money }} spent of
+          {{ totals().limit | money }}
         </p>
       </div>
       <div class="ring" [style.--pct]="Math.min(totals().pct, 100)" [class.over]="totals().pct > 100">
@@ -51,11 +51,11 @@
     <div class="burn">
       <div>
         <p class="muted">Daily allowance</p>
-        <p class="burn-amt">{{ totals().dailyAllowed | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} / day</p>
+        <p class="burn-amt">{{ totals().dailyAllowed | money }} / day</p>
       </div>
       <div class="right">
         <p class="muted">Average spend</p>
-        <p class="burn-amt">{{ totals().avgBurn | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} / day</p>
+        <p class="burn-amt">{{ totals().avgBurn | money }} / day</p>
       </div>
     </div>
   </article>
@@ -73,8 +73,8 @@
         </select>
       </label>
       <label class="field">
-        <span>Monthly limit ({{ cur.code() }})</span>
-        <input formControlName="limit_amount" type="number" min="1" inputmode="numeric" />
+        <span>Monthly limit ({{ cur.symbol() }})</span>
+        <input appMoney formControlName="limit_amount" placeholder="0.00" />
       </label>
       <div class="form-actions">
         <button type="button" class="eq-cta-secondary" (click)="showBudgetForm.set(false)">Cancel</button>
@@ -102,8 +102,8 @@
               }
             </div>
             <div class="vault-amt">
-              <strong>{{ b.spent_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</strong>
-              <span class="muted">of {{ b.limit_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
+              <strong>{{ b.spent_amount | money }}</strong>
+              <span class="muted">of {{ b.limit_amount | money }}</span>
             </div>
           </div>
           <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
@@ -111,9 +111,9 @@
             <span class="muted">{{ b.progress_pct }}% spent</span>
             <span class="left">
               @if (remaining(b) >= 0) {
-                {{ remaining(b) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} left
+                {{ remaining(b) | money }} left
               } @else {
-                +{{ -remaining(b) | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} over
+                +{{ -remaining(b) | money }} over
               }
             </span>
           </div>
@@ -140,12 +140,12 @@
         </label>
         <div class="two">
           <label class="field">
-            <span>Target ({{ cur.code() }})</span>
-            <input formControlName="target_amount" type="number" min="1" inputmode="numeric" />
+            <span>Target ({{ cur.symbol() }})</span>
+            <input appMoney formControlName="target_amount" placeholder="0.00" />
           </label>
           <label class="field">
-            <span>Saved so far</span>
-            <input formControlName="current_amount" type="number" min="0" inputmode="numeric" />
+            <span>Saved so far ({{ cur.symbol() }})</span>
+            <input appMoney formControlName="current_amount" placeholder="0.00" />
           </label>
         </div>
         <div class="form-actions">
@@ -164,8 +164,8 @@
           <div class="goal-copy">
             <strong>{{ s.name }}</strong>
             <span class="muted">
-              {{ s.current_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }} of
-              {{ s.target_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
+              {{ s.current_amount | money }} of
+              {{ s.target_amount | money }}
             </span>
           </div>
           <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">Add money</button>

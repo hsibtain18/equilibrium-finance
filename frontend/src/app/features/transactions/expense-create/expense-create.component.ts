@@ -1,7 +1,7 @@
-import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
@@ -20,6 +20,9 @@ import {
 import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { formatAmount, formatForInput, formatTyping, parseMoney } from '../../../shared/money/money-format';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
@@ -44,7 +47,9 @@ function distribute(total: number, keys: string[]): Record<string, number> {
   selector: 'app-expense-create',
   standalone: true,
   imports: [
-    CurrencyPipe,
+    MoneyPipe,
+    MoneyInputDirective,
+    FormsModule,
     NgTemplateOutlet,
     ReactiveFormsModule,
     RouterLink,
@@ -165,16 +170,22 @@ export class ExpenseCreateComponent implements OnInit {
   /** How the unsettled remainder reads in the current unit. */
   unsettledText(): string {
     const v = Math.abs(this.unsettled());
-    return this.splitMode() === 'percent' ? `${v}%` : this.cur.format(v);
+    return this.splitMode() === 'percent' ? `${formatAmount(v)}%` : this.cur.format(v);
   }
 
-  inputText(key: string): string | number {
-    return this.drafts()[key] ?? this.values()[key] ?? 0;
+  inputText(key: string): string {
+    const v = this.values()[key];
+    return this.drafts()[key] ?? (v ? formatForInput(v, this.inputDecimals()) : '');
   }
 
-  editAmount(key: string, text: string): void {
+  inputDecimals(): number {
+    return this.splitMode() === 'shares' ? 0 : 2;
+  }
+
+  editAmount(key: string, typed: string): void {
     if (this.splitMode() === 'equal') this.splitMode.set('exact');
-    const raw = Math.max(0, Number(text) || 0);
+    const text = formatTyping(typed, this.inputDecimals());
+    const raw = Math.max(0, parseMoney(text) ?? 0);
     const value = this.splitMode() === 'shares' ? Math.round(raw) : round2(raw);
     const base = this.isCustom() ? this.custom() : this.values();
     this.custom.set({ ...base, [key]: value });
@@ -420,14 +431,18 @@ export class ExpenseCreateComponent implements OnInit {
     return this.paidDrafts()[id] ?? '';
   }
 
-  setPaid(id: string, text: string): void {
-    this.paidDrafts.update((d) => ({ ...d, [id]: text }));
+  setPaid(id: string, typed: string): void {
+    this.paidDrafts.update((d) => ({ ...d, [id]: formatTyping(typed) }));
+  }
+
+  paidHint(id: string): string {
+    return formatForInput(this.amounts()[id]) || '0.00';
   }
 
   /** Rupees a co-payer handed over, or undefined to let the server use their share. */
   private coPaid(personId: string | null, coPayers: string[]): number | undefined {
     if (!personId || !coPayers.includes(personId)) return undefined;
-    const n = Number(this.paidDrafts()[personId]);
+    const n = parseMoney(this.paidDrafts()[personId]) ?? 0;
     return n > 0 ? round2(n) : undefined;
   }
 

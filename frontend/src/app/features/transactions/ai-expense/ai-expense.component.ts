@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -19,6 +18,8 @@ import { AiPlanComponent } from '../ai-plan/ai-plan.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -50,7 +51,7 @@ const ASK_EXAMPLES = [
 @Component({
   selector: 'app-ai-expense',
   standalone: true,
-  imports: [DecimalPipe, FormsModule, RouterLink, SampleBannerComponent, AiPlanComponent],
+  imports: [MoneyInputDirective, MoneyPipe, FormsModule, RouterLink, SampleBannerComponent, AiPlanComponent],
   templateUrl: './ai-expense.component.html',
   styleUrl: './ai-expense.component.scss',
 })

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -10,13 +10,14 @@ import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
 
 type Filter = 'all' | 'bills' | 'payments';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [SkeletonComponent, CurrencyPipe, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })

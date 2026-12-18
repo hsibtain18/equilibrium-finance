@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -7,11 +6,12 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
 
 @Component({
   selector: 'app-accounts-list',
   standalone: true,
-  imports: [EmptyStateComponent, SkeletonComponent, CurrencyPipe, RouterLink],
+  imports: [MoneyPipe, EmptyStateComponent, SkeletonComponent, RouterLink],
   templateUrl: './accounts-list.component.html',
   styleUrl: './accounts-list.component.scss',
 })

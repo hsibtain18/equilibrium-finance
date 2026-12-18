@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,11 +9,13 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { MoneyPipe } from '../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [EmptyStateComponent, CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
@@ -75,7 +76,7 @@ export class FriendsComponent implements OnInit {
   readonly iouForm = this.fb.nonNullable.group({
     person_id: ['', Validators.required],
     direction: ['they_owe' as 'they_owe' | 'i_owe', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     note: [''],
   });
 
@@ -136,7 +137,7 @@ export class FriendsComponent implements OnInit {
       .createIou({
         person_id: v.person_id,
         direction: v.direction,
-        amount: v.amount,
+        amount: v.amount ?? 0,
         note: v.note || null,
       })
       .subscribe({

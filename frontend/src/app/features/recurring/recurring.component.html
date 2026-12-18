@@ -52,7 +52,7 @@
             </div>
             <div class="right">
               <strong [class.in-amt]="r.txn_type === 'income'">
-                {{ r.amount | currency: r.currency_code : 'symbol-narrow' : '1.0-0' }}
+                {{ r.amount | money: r.currency_code }}
               </strong>
               <p class="meta">
                 @if (r.is_active) {
@@ -99,8 +99,8 @@
         <input formControlName="merchant" placeholder="Nayatel, K-Electric…" />
       </label>
       <label class="field">
-        <span>Amount ({{ cur.code() }})</span>
-        <input formControlName="amount" type="number" min="1" inputmode="numeric" />
+        <span>Amount ({{ cur.symbol() }})</span>
+        <input appMoney formControlName="amount" placeholder="0.00" />
       </label>
     </div>
     <div class="split even">
@@ -134,7 +134,7 @@
       </label>
       <label class="field">
         <span>Every</span>
-        <input formControlName="interval" type="number" min="1" max="24" inputmode="numeric" />
+        <input formControlName="interval" type="number" min="1" max="24" inputmode="numeric" placeholder="1" />
       </label>
       <label class="field">
         <span>Starts on</span>

@@ -7,15 +7,18 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { amountWidthCh } from '../../../shared/money/money-format';
 
 @Component({
   selector: 'app-transfer-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './transfer-create.component.html',
   styleUrl: './transfer-create.component.scss',
 })
 export class TransferCreateComponent implements OnInit {
+  readonly widthCh = amountWidthCh;
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -29,7 +32,7 @@ export class TransferCreateComponent implements OnInit {
   readonly form = this.fb.nonNullable.group({
     from_account_id: ['', Validators.required],
     to_account_id: ['', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
     note: [''],
   });
@@ -74,7 +77,7 @@ export class TransferCreateComponent implements OnInit {
       .createTransfer({
         from_account_id: value.from_account_id,
         to_account_id: value.to_account_id,
-        amount: value.amount,
+        amount: value.amount ?? 0,
         occurred_on: value.occurred_on,
         note: value.note || null,
       })

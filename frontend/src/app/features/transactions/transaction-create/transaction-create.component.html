@@ -28,8 +28,8 @@
       <label for="txn-amount">Amount</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
-        <input id="txn-amount" formControlName="amount" type="number" min="0.01" step="0.01" inputmode="decimal"
-          [style.width.ch]="('' + form.controls.amount.value).length + 1" />
+        <input id="txn-amount" appMoney formControlName="amount" placeholder="0.00"
+          [style.width.ch]="widthCh(form.controls.amount.value)" />
       </div>
     </div>
 

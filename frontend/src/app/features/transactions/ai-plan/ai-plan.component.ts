@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -15,6 +14,7 @@ import {
 } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
 
 const ICONS: Record<string, string> = {
   create_account: 'account_balance',
@@ -36,7 +36,7 @@ const LEVEL_LABEL: Record<SampleQuery['level'], string> = {
 @Component({
   selector: 'app-ai-plan',
   standalone: true,
-  imports: [DecimalPipe, FormsModule],
+  imports: [MoneyPipe, FormsModule],
   templateUrl: './ai-plan.component.html',
   styleUrl: './ai-plan.component.scss',
 })
@@ -45,7 +45,7 @@ export class AiPlanComponent implements OnInit {
 
   get placeholderExample(): string {
     const i = this.cur.info();
-    return `e.g. create a bank account called ${i.bank}, add dinner ${this.cur.format(5000 * i.scale, 0)}, I paid, split with ${i.friend} and Sam`;
+    return `e.g. create a bank account called ${i.bank}, add dinner ${this.cur.format(5000 * i.scale)}, I paid, split with ${i.friend} and Sam`;
   }
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);

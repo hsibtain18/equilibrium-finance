@@ -11,11 +11,12 @@ import { isSampleLock } from '../sample-banner/sample-banner.component';
 import { SmartMatchComponent } from '../smart-match/smart-match.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { MoneyInputDirective } from '../money/money-input.directive';
 
 @Component({
   selector: 'app-quick-add',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent, SmartMatchComponent],
+  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent, SmartMatchComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
 })

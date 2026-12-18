@@ -25,7 +25,7 @@
       <p class="eq-label">Amount</p>
       <div class="amount-row">
         <span>{{ cur.symbol() }}</span>
-        <input formControlName="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0" />
+        <input appMoney formControlName="amount" placeholder="0.00" aria-label="Amount" />
         <span class="pkr">{{ cur.code() }}</span>
       </div>
       @if (form.controls.amount.touched && form.controls.amount.invalid) {
@@ -145,7 +145,7 @@
         </div>
         @if (participants()) {
           <span class="each">
-            {{ isCustom() ? 'Custom split' : (eachShare() | currency: cur.code() : 'symbol-narrow' : '1.0-2') + ' each' }}
+            {{ isCustom() ? 'Custom split' : (eachShare() | money) + ' each' }}
           </span>
         }
       </div>
@@ -185,12 +185,11 @@
                   />
                   <input
                     class="item-price"
-                    type="number"
-                    inputmode="decimal"
-                    min="0"
-                    placeholder="0"
-                    [value]="item.price ?? ''"
-                    (input)="editItem(i, { price: $any($event.target).value === '' ? null : +$any($event.target).value })"
+                    appMoney
+                    placeholder="0.00"
+                    [ngModel]="item.price"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="editItem(i, { price: $event })"
                     [attr.aria-label]="'Item ' + (i + 1) + ' price'"
                   />
                   <button type="button" class="item-x" (click)="removeItem(i)" aria-label="Remove item">
@@ -216,7 +215,7 @@
             </button>
             <label class="item-extra">
               <span>Tax &amp; tip (shared in proportion)</span>
-              <input type="number" inputmode="decimal" min="0" placeholder="0" [value]="extra() ?? ''" (input)="extra.set($any($event.target).value === '' ? null : +$any($event.target).value)" />
+              <input appMoney placeholder="0.00" [ngModel]="extra()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="extra.set($event)" />
             </label>
             <div class="item-foot">
               <strong>Total {{ cur.format(itemsTotal()) }}</strong>
@@ -252,11 +251,8 @@
                   <label class="paid-input">
                     <span>{{ cur.symbol() }}</span>
                     <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      inputmode="decimal"
-                      [placeholder]="'' + (amounts()[p.id] || 0)"
+                      appMoney
+                      [placeholder]="paidHint(p.id)"
                       [attr.aria-label]="'Amount ' + p.display_name + ' paid'"
                       [value]="paidText(p.id)"
                       (input)="setPaid(p.id, $any($event.target).value)"
@@ -345,10 +341,9 @@
             <span>{{ cur.symbol() }}</span>
           }
           <input
-            type="number"
-            min="0"
-            [step]="unit() === '×' ? 1 : 0.01"
-            inputmode="decimal"
+            appMoney
+            [appMoneyDecimals]="inputDecimals()"
+            placeholder="0"
             [attr.aria-label]="label"
             [value]="inputText(key)"
             (input)="editAmount(key, $any($event.target).value)"
@@ -358,7 +353,7 @@
           }
         </label>
         @if (!isMoney()) {
-          <small class="money">{{ amounts()[key] | currency: cur.code() : 'symbol-narrow' : '1.0-2' }}</small>
+          <small class="money">{{ amounts()[key] | money }}</small>
         }
       </span>
     </ng-template>

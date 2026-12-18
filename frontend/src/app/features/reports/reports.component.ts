@@ -1,4 +1,4 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { apiErrorMessage } from '../../core/api/api-status.service';
@@ -7,12 +7,13 @@ import { MonthlyReport } from '../../core/api/ledger.models';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
+import { MoneyPipe } from '../../shared/money/money.pipe';
 
 /** Where the month went: totals, month-over-month change and a per-category breakdown. */
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [CurrencyPipe, DecimalPipe, EmptyStateComponent, SkeletonComponent],
+  imports: [MoneyPipe, DecimalPipe, EmptyStateComponent, SkeletonComponent],
   template: `
     <section class="page">
       <header class="topbar">
@@ -36,7 +37,7 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
         <article class="eq-card totals">
           <div>
             <p class="eq-label">Spent</p>
-            <p class="big">{{ r.spent | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
+            <p class="big">{{ r.spent | money }}</p>
             @if (r.change_pct !== null) {
               <p class="delta" [class.up]="r.change_pct > 0" [class.down]="r.change_pct < 0">
                 {{ r.change_pct > 0 ? '▲' : r.change_pct < 0 ? '▼' : '' }}
@@ -48,9 +49,9 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
           </div>
           <div class="side">
             <p class="eq-label">Income</p>
-            <p class="amt">{{ r.income | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
+            <p class="amt">{{ r.income | money }}</p>
             <p class="eq-label">Net</p>
-            <p class="amt" [class.neg]="+r.net < 0">{{ r.net | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</p>
+            <p class="amt" [class.neg]="+r.net < 0">{{ r.net | money }}</p>
           </div>
         </article>
 
@@ -64,13 +65,13 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
                 <li>
                   <div class="line">
                     <span class="name">{{ c.name }}</span>
-                    <span class="val">{{ c.amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
+                    <span class="val">{{ c.amount | money }}</span>
                   </div>
                   <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
                   <small class="muted">
                     {{ c.share_pct | number: '1.0-0' }}% of spend
                     @if (+c.previous_amount > 0 || +c.amount > 0) {
-                      · last month {{ c.previous_amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
+                      · last month {{ c.previous_amount | money }}
                     }
                   </small>
                 </li>

@@ -26,8 +26,8 @@
 
       <form class="eq-card fields" [formGroup]="form" (ngSubmit)="save()">
         <label class="field">
-          <span>Amount</span>
-          <input type="number" step="0.01" inputmode="decimal" formControlName="amount" />
+          <span>Amount ({{ cur.symbol() }})</span>
+          <input appMoney formControlName="amount" placeholder="0.00" />
         </label>
         <label class="field">
           <span>Date</span>
@@ -63,13 +63,13 @@
                     {{ line.name }}
                   }
                 </span>
-                <span class="share">{{ line.amount | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}</span>
+                <span class="share">{{ line.amount | money }}</span>
                 <span class="state">
                   @if (line.is_you) {
                     Your share
                   } @else if (line.iou_status === 'open') {
                     {{ line.iou_direction === 'i_owe' ? 'You owe' : 'Owes you' }}
-                    {{ line.iou_remaining | currency: cur.code() : 'symbol-narrow' : '1.0-0' }}
+                    {{ line.iou_remaining | money }}
                   } @else if (line.iou_status === 'settled') {
                     Settled
                   } @else {

@@ -1,4 +1,4 @@
-import { CurrencyPipe, TitleCasePipe } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -16,6 +16,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
 
@@ -41,7 +43,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, CurrencyPipe, TitleCasePipe],
+  imports: [MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -88,8 +90,8 @@ export class TransactionsListComponent implements OnInit {
     tag: [''],
     date_from: [''],
     date_to: [''],
-    min_amount: [''],
-    max_amount: [''],
+    min_amount: [null as number | null],
+    max_amount: [null as number | null],
   });
 
   private searchTimer?: ReturnType<typeof setTimeout>;
@@ -289,12 +291,12 @@ export class TransactionsListComponent implements OnInit {
   }
 
   clearAll(): void {
-    this.filters.reset({ q: '', txn_type: '', account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: '', max_amount: '' });
+    this.filters.reset({ q: '', txn_type: '', account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: null, max_amount: null });
     this.search();
   }
 
   resetFilters(): void {
-    this.filters.patchValue({ account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: '', max_amount: '' });
+    this.filters.patchValue({ account_id: '', category_id: '', tag: '', date_from: '', date_to: '', min_amount: null, max_amount: null });
     this.search();
   }
 

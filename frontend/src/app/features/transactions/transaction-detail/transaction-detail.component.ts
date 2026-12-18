@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,11 +11,13 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { TransactionActionsService } from '../../../shared/transactions/transaction-actions.service';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [SkeletonComponent, CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
+  imports: [MoneyInputDirective, MoneyPipe, SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -43,7 +45,7 @@ export class TransactionDetailComponent implements OnInit {
     note: [''],
     tags: [''],
     occurred_on: ['', Validators.required],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
   });
 
   ngOnInit(): void {
@@ -107,7 +109,7 @@ export class TransactionDetailComponent implements OnInit {
         note: v.note || '',
         tags: v.tags || '',
         occurred_on: v.occurred_on,
-        amount: v.amount,
+        amount: v.amount ?? undefined,
       })
       .subscribe({
         next: (txn) => {

@@ -1,5 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 
+import { formatMoney } from '../../shared/money/money-format';
+
 const STORAGE_KEY = 'eq_currency';
 
 export interface CurrencyInfo {
@@ -44,12 +46,15 @@ export class CurrencyService {
     localStorage.removeItem(STORAGE_KEY);
   }
 
-  /** "Rs 1,200", "AED 1,200" or "$1,200" for plain-text messages. */
-  format(amount: number | string, maxFraction = 2): string {
-    const info = this.info();
-    const value = Number(amount);
-    const text = value.toLocaleString(info.locale, { maximumFractionDigits: maxFraction });
-    return info.symbol === '$' ? `$${text}` : `${info.symbol} ${text}`;
+  /** "Rs 1,200", "AED 12.50" or "$1,200": commas, and two decimals only when there are cents. */
+  format(amount: number | string): string {
+    return formatMoney(amount, this.info().symbol);
+  }
+
+  /** Symbol for any currency code, e.g. a transaction recorded in another currency. */
+  symbolFor(code: string | null | undefined): string {
+    const key = (code || this.current()).toUpperCase();
+    return KNOWN[key]?.symbol ?? key;
   }
 
   private static stored(): string {

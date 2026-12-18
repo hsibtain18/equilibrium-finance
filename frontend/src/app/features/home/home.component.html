@@ -233,7 +233,7 @@
             </div>
             <div class="txn-right">
               <p class="amt" [class.in]="txn.txn_type === 'income'">
-                {{ hideBalances() ? '••••' : (signedAmount(txn.txn_type, txn.amount) | currency: txn.currency_code:'symbol-narrow':'1.0-0') }}
+                {{ hideBalances() ? '••••' : (signedAmount(txn.txn_type, txn.amount) | money: txn.currency_code) }}
               </p>
               <p class="when">{{ txn.occurred_on | date: 'mediumDate' }}</p>
             </div>

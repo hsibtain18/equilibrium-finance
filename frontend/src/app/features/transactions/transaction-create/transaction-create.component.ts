@@ -7,15 +7,18 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { amountWidthCh } from '../../../shared/money/money-format';
 
 @Component({
   selector: 'app-transaction-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './transaction-create.component.html',
   styleUrl: './transaction-create.component.scss',
 })
 export class TransactionCreateComponent implements OnInit {
+  readonly widthCh = amountWidthCh;
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -31,7 +34,7 @@ export class TransactionCreateComponent implements OnInit {
     txn_type: ['expense' as 'expense' | 'income', Validators.required],
     account_id: ['', Validators.required],
     category_id: [''],
-    amount: [0, [Validators.required, Validators.min(0.01)]],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
     merchant: [''],
     note: [''],
@@ -83,7 +86,7 @@ export class TransactionCreateComponent implements OnInit {
         txn_type: value.txn_type,
         account_id: value.account_id,
         category_id: value.category_id || null,
-        amount: value.amount,
+        amount: value.amount ?? 0,
         occurred_on: value.occurred_on,
         merchant: value.merchant || null,
         note: value.note || null,

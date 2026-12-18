@@ -18,8 +18,8 @@
       <label for="opening">Opening balance</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
-        <input id="opening" formControlName="opening_balance" type="number" step="0.01" inputmode="decimal"
-          [style.width.ch]="('' + form.controls.opening_balance.value).length + 1" />
+        <input id="opening" appMoney [appMoneyNegative]="true" formControlName="opening_balance" placeholder="0.00"
+          [style.width.ch]="widthCh(form.controls.opening_balance.value)" />
       </div>
       <small>Use a negative number for credit card debt</small>
     </div>

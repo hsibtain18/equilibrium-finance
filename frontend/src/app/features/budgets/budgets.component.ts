@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,6 +9,8 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { MoneyPipe } from '../../shared/money/money.pipe';
+import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -26,7 +27,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-budgets',
   standalone: true,
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [MoneyInputDirective, MoneyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
 })
@@ -71,15 +72,15 @@ export class BudgetsComponent implements OnInit {
 
   readonly budgetForm = this.fb.nonNullable.group({
     category_id: ['', Validators.required],
-    limit_amount: [10000, [Validators.required, Validators.min(1)]],
+    limit_amount: [null as number | null, [Validators.required, Validators.min(1)]],
     year: [this.now.getFullYear(), Validators.required],
     month: [this.now.getMonth() + 1, Validators.required],
   });
 
   readonly savingsForm = this.fb.nonNullable.group({
     name: ['', Validators.required],
-    target_amount: [100000, [Validators.required, Validators.min(1)]],
-    current_amount: [0, Validators.min(0)],
+    target_amount: [null as number | null, [Validators.required, Validators.min(1)]],
+    current_amount: [null as number | null, Validators.min(0)],
   });
 
   ngOnInit(): void {
@@ -107,7 +108,7 @@ export class BudgetsComponent implements OnInit {
   saveBudget(): void {
     if (this.budgetForm.invalid || this.preview()) return;
     const v = this.budgetForm.getRawValue();
-    this.ledger.createBudget(v).subscribe({
+    this.ledger.createBudget({ ...v, limit_amount: v.limit_amount ?? 0 }).subscribe({
       next: () => {
         this.showBudgetForm.set(false);
         this.reload();
@@ -119,9 +120,9 @@ export class BudgetsComponent implements OnInit {
   saveSavings(): void {
     if (this.savingsForm.invalid || this.preview()) return;
     const v = this.savingsForm.getRawValue();
-    this.ledger.createSavings(v).subscribe({
+    this.ledger.createSavings({ ...v, target_amount: v.target_amount ?? 0, current_amount: v.current_amount ?? 0 }).subscribe({
       next: () => {
-        this.savingsForm.reset({ name: '', target_amount: 100000, current_amount: 0 });
+        this.savingsForm.reset({ name: '', target_amount: null, current_amount: null });
         this.showGoalForm.set(false);
         this.reload();
       },

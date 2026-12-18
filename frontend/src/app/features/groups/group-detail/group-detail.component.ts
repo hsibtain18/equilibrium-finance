@@ -1,4 +1,3 @@
-import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -7,11 +6,12 @@ import { LedgerService } from '../../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
+import { MoneyPipe } from '../../../shared/money/money.pipe';
 
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [CurrencyPipe, RouterLink, SampleBannerComponent],
+  imports: [MoneyPipe, RouterLink, SampleBannerComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
