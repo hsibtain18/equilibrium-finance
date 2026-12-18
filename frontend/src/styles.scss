@@ -306,6 +306,7 @@ input[appMoney] {
 
 .eq-cta-primary,
 .eq-cta-secondary {
+  white-space: nowrap;
   transition: background-color 0.15s ease, opacity 0.15s ease;
 
   &:hover:not(:disabled) {

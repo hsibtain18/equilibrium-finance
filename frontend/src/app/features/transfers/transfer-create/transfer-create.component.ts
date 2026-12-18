@@ -44,10 +44,10 @@ export class TransferCreateComponent implements OnInit {
         this.ledger.listAccounts().subscribe({
           next: (accounts) => {
             this.accounts.set(accounts);
-            if (accounts.length >= 2) {
+            if (accounts.length >= 1) {
               this.form.patchValue({
                 from_account_id: accounts[0].id,
-                to_account_id: accounts[1].id,
+                to_account_id: accounts[1]?.id ?? '',
               });
             }
           },
