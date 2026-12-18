@@ -69,13 +69,15 @@ def build_preview(who: str, friend_first: str, currency: str, items: list[OpenIt
     title = f"{who} reminds you: {currency} {_num(total)} open"
     lines = [f"{n}. {i.when:%d %b} · {i.what} · {currency} {_num(i.amount)}" for n, i in enumerate(items, 1)]
     lines.append(f"Total: {currency} {_num(total)} across {count} {bills}")
+    grid = _grid(items)
+    total_line = f"Total: {currency} {_num(total)}".rjust(len(grid[0]))
     text = "\n".join(
         [
             f"Hi {friend_first}, here's what is still open between us:",
             "",
             "```",
-            *_grid(items),
-            f"Total: {currency} {_num(total)}",
+            *grid,
+            total_line,
             "```",
             "",
             f"Please settle when you can. Thanks, {who}.",

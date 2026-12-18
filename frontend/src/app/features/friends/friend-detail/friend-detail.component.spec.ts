@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { OnboardingStatus, PersonHistory } from '../../../core/api/ledger.models';
+import { OnboardingStatus, PersonHistory, ReminderPreview, ReminderResult } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { FriendDetailComponent } from './friend-detail.component';
@@ -64,6 +64,8 @@ describe('FriendDetailComponent', () => {
       'getPersonHistory',
       'settleWithPerson',
       'getOnboardingStatus',
+      'getReminder',
+      'remindPerson',
     ]);
     confirm = jasmine.createSpyObj<ConfirmService>('ConfirmService', ['askText', 'ask']);
     ledger.getOnboardingStatus.and.returnValue(of({ sample_data_active: false } as OnboardingStatus));
@@ -116,6 +118,57 @@ describe('FriendDetailComponent', () => {
     confirm.askText.and.resolveTo(null);
     await component.settle('they_owe');
     expect(ledger.settleWithPerson).not.toHaveBeenCalled();
+  });
+
+  describe('reminders', () => {
+    const preview: ReminderPreview = {
+      count: 1,
+      total: '1000',
+      currency_code: 'PKR',
+      title: 'Hassan reminds you: PKR 1,000 open',
+      lines: ['1. 10 Dec · Dinner · PKR 1,000'],
+      text: 'Hi Sara, here is what is open.',
+    };
+
+    it('shows the reminder card when they owe you', () => {
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Remind Sara Khan');
+      expect(text).toContain('Send in app');
+    });
+
+    it('opens WhatsApp to their number with the message filled in', async () => {
+      ledger.getReminder.and.returnValue(of(preview));
+      const open = spyOn(window, 'open');
+      component.history.set(history({ person: { ...history().person, phone: '+92 300 123-4567' } }));
+      await component.openWhatsApp();
+      expect(open).toHaveBeenCalledWith(
+        `https://wa.me/923001234567?text=${encodeURIComponent(preview.text)}`,
+        '_blank',
+        'noopener',
+      );
+    });
+
+    it('uses the share screen when no phone is saved', async () => {
+      ledger.getReminder.and.returnValue(of(preview));
+      const open = spyOn(window, 'open');
+      await component.openWhatsApp();
+      expect(String(open.calls.mostRecent().args[0])).toContain('https://wa.me/?text=');
+    });
+
+    it('sends nothing when the confirmation is cancelled', async () => {
+      confirm.ask.and.resolveTo(false);
+      await component.remindInApp();
+      expect(ledger.remindPerson).not.toHaveBeenCalled();
+    });
+
+    it('sends in the app after confirming and shows what was sent', async () => {
+      confirm.ask.and.resolveTo(true);
+      const sent: ReminderResult = { sent: true, count: 1, total: '1000', currency_code: 'PKR', title: preview.title, lines: preview.lines };
+      ledger.remindPerson.and.returnValue(of(sent));
+      await component.remindInApp();
+      expect(ledger.remindPerson).toHaveBeenCalledWith('p1');
+      expect(component.message()).toContain('Reminder sent to Sara Khan');
+    });
   });
 
   it('shows an error with retry when the history cannot load', () => {
