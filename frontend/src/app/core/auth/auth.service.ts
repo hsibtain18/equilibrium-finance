@@ -1,7 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, catchError, finalize, from, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  finalize,
+  from,
+  of,
+  shareReplay,
+  tap,
+  throwError,
+  timeout,
+} from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
 import { clearAllLocalDrafts, clearLocalDraftsForUser } from '../offline/offline-db';
@@ -137,9 +147,13 @@ export class AuthService {
     const userId = this.getUserId();
 
     const clearLocal = () => {
-      const wipe$ = userId
-        ? from(clearLocalDraftsForUser(userId)).pipe(catchError(() => of(null)))
-        : from(clearAllLocalDrafts()).pipe(catchError(() => of(null)));
+      // A blocked IndexedDB open must never keep the user signed in.
+      const wipe$ = (
+        userId ? from(clearLocalDraftsForUser(userId)) : from(clearAllLocalDrafts())
+      ).pipe(
+        timeout(3000),
+        catchError(() => of(null)),
+      );
       wipe$.subscribe({
         complete: () => {
           localStorage.removeItem(ACCESS_KEY);
@@ -167,6 +181,7 @@ export class AuthService {
     this.http
       .post(`${API_BASE_URL}/auth/logout`, { refresh_token: refresh }, { headers })
       .pipe(
+        timeout(5000),
         catchError(() => of(null)),
         finalize(() => clearLocal()),
       )
