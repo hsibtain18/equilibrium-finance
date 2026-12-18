@@ -6,10 +6,11 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.person_ledger import PersonHistory, PersonSettle
+from app.schemas.person_ledger import PersonHistory, PersonSettle, ReminderPreview, ReminderResult
 from app.schemas.v1_extra import PersonCreate, PersonPublic
 from app.services.auth import AuthError
 from app.services.person_ledger import person_history, settle_with_person
+from app.services.reminders import remind_person, reminder_preview
 from app.services.v1_features import create_person, list_people
 
 router = APIRouter(prefix="/people", tags=["people"])
@@ -44,6 +45,32 @@ def get_person_history(
 ) -> PersonHistory:
     try:
         return person_history(db, current_user, person_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.get("/{person_id}/reminder", response_model=ReminderPreview)
+def get_person_reminder(
+    person_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ReminderPreview:
+    """The open bills they owe you as a numbered list, with the WhatsApp message. Sends nothing."""
+    try:
+        return reminder_preview(db, current_user, person_id)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.post("/{person_id}/remind", response_model=ReminderResult)
+def post_person_remind(
+    person_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_ledger_writable),
+) -> ReminderResult:
+    """Send the reminder in the app and by email. Friends on the app only; once per 24 hours."""
+    try:
+        return remind_person(db, current_user, person_id)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 

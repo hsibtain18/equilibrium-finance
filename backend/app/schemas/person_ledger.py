@@ -35,6 +35,26 @@ class PersonHistory(BaseModel):
     events: list[HistoryEvent]
 
 
+class ReminderPreview(BaseModel):
+    """What a reminder says. `text` is the WhatsApp message with the grid inside a monospace block."""
+
+    count: int
+    total: Decimal
+    currency_code: str
+    title: str
+    lines: list[str]
+    text: str
+
+
+class ReminderResult(BaseModel):
+    sent: bool
+    count: int
+    total: Decimal
+    currency_code: str
+    title: str
+    lines: list[str]
+
+
 class PersonSettle(BaseModel):
     amount: Decimal = Field(gt=0)
     direction: str = "they_owe"
