@@ -57,6 +57,11 @@
   }
 }
 
+.new-btn.on {
+  background: var(--eq-surface-container-high);
+  color: var(--eq-on-surface);
+}
+
 .new-btn {
   display: inline-flex;
   align-items: center;

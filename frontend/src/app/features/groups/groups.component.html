@@ -19,7 +19,7 @@
         Past ({{ pastGroups().length }})
       </button>
     </div>
-    <button type="button" class="new-btn" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+    <button type="button" class="new-btn" [class.on]="showForm()" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
       <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
       {{ showForm() ? 'Close' : 'New trip' }}
     </button>
