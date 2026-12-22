@@ -112,7 +112,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        return [part.strip() for part in self.cors_origins_csv.split(",") if part.strip()]
+        configured = [part.strip() for part in self.cors_origins_csv.split(",") if part.strip()]
+        # The installed app's WebView sends these origins (Capacitor Android and iOS). They carry no
+        # cookies; the API uses bearer tokens, so allowing them adds no cross-site risk.
+        native = ["https://localhost", "http://localhost", "capacitor://localhost"]
+        return configured + [origin for origin in native if origin not in configured]
 
     def assert_secure_for_runtime(self) -> None:
         """Refuse to boot production (or any non-dev) with the default JWT secret."""
