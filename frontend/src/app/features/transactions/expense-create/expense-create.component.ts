@@ -23,6 +23,7 @@ import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { formatAmount, formatForInput, formatTyping, parseMoney } from '../../../shared/money/money-format';
+import { localToday } from '../../../shared/date/local-date';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
@@ -88,7 +89,7 @@ export class ExpenseCreateComponent implements OnInit {
     group_id: [''],
     // Starts empty (not 0) so typing "123" gives 123, not "0123".
     amount: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
-    occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
+    occurred_on: [localToday(), Validators.required],
     merchant: [''],
     note: [''],
     tags: [''],

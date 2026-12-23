@@ -6,8 +6,8 @@ import logging
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, aliased
 
 from app.models.audit import AppNotification
 from app.models.iou import Iou, IouSettlement
@@ -16,7 +16,7 @@ from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.person_ledger import HistoryEvent, PersonHistory, PersonSettle, SplitLinePublic
-from app.schemas.v1_extra import PersonPublic
+from app.schemas.v1_extra import FriendRecordedDebt, PersonPublic
 from app.services import mailer
 from app.services.auth import AuthError
 from app.services.friends import _friend_person, display_name_for
@@ -132,6 +132,43 @@ def person_history(db: Session, user: User, person_id: UUID) -> PersonHistory:
         they_recorded=they_recorded,
         events=events,
     )
+
+
+def friend_recorded_debts(db: Session, user: User) -> list[FriendRecordedDebt]:
+    """Open debts friends on the app recorded against this user, less what the user recorded themselves."""
+    mine, theirs = aliased(Person), aliased(Person)
+    rows = db.execute(
+        select(mine.id, mine.display_name, func.sum(Iou.remaining_amount))
+        .join(theirs, (theirs.owner_user_id == mine.linked_user_id) & (theirs.linked_user_id == user.id))
+        .join(Iou, (Iou.person_id == theirs.id) & (Iou.owner_user_id == theirs.owner_user_id))
+        .where(
+            mine.owner_user_id == user.id,
+            mine.status == "on_app",
+            theirs.status == "on_app",
+            Iou.direction == "they_owe",
+            Iou.status == "open",
+        )
+        .group_by(mine.id, mine.display_name)
+        .order_by(mine.display_name)
+    ).all()
+    own: dict[UUID, Decimal] = {
+        person_id: Decimal(total)
+        for person_id, total in db.execute(
+            select(Iou.person_id, func.sum(Iou.remaining_amount))
+            .where(Iou.owner_user_id == user.id, Iou.direction == "i_owe", Iou.status == "open")
+            .group_by(Iou.person_id)
+        ).all()
+    }
+    debts = []
+    for person_id, name, total in rows:
+        extra = Decimal(total) - own.get(person_id, ZERO)
+        if extra > 0:
+            debts.append(
+                FriendRecordedDebt(
+                    person_id=person_id, person_name=name, amount=extra, currency_code=user.currency_code
+                )
+            )
+    return debts
 
 
 def notify_counterpart(db: Session, me: User, person: Person, amount: Decimal, direction: str) -> None:

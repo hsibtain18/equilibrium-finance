@@ -235,3 +235,67 @@ def test_cannot_split_an_expense_with_someone_elses_contact() -> None:
     assert response.status_code == 404, response.text
     balance = client.get("/api/v1/accounts", headers=stranger).json()[0]["balance"]
     assert float(balance) == float(account["balance"])
+
+
+def test_trip_balances_use_everything_paid_and_add_up_to_zero() -> None:
+    headers = register_and_login()["headers"]
+    account = create_account(headers)
+    friends = [
+        client.post("/api/v1/people", headers=headers, json={"display_name": name}).json()["id"]
+        for name in ("Bilal", "Hira")
+    ]
+    group_id = client.post(
+        "/api/v1/groups", headers=headers, json={"name": "Three", "group_type": "trip", "member_person_ids": friends}
+    ).json()["id"]
+    expense = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=headers,
+        json={
+            "account_id": account["id"],
+            "amount": "300.00",
+            "occurred_on": date.today().isoformat(),
+            "group_id": group_id,
+            "split_mode": "equal",
+            "splits": [{"person_id": None}, *({"person_id": f} for f in friends)],
+        },
+    )
+    assert expense.status_code == 201, expense.text
+
+    body = client.get(f"/api/v1/groups/{group_id}", headers=headers).json()
+    nets = {b["display_name"]: float(b["net_amount"]) for b in body["balances"]}
+    assert nets == {"You": 200, "Bilal": -100, "Hira": -100}
+
+
+def test_friend_with_an_account_is_listed_once_and_sees_their_own_share() -> None:
+    owner = register_and_login()
+    friend = register_and_login()
+    account = create_account(owner["headers"])
+    sent = client.post("/api/v1/friends/requests", headers=owner["headers"], json={"email": friend["email"]})
+    assert sent.status_code == 201, sent.text
+    request = client.get("/api/v1/friends/requests", headers=friend["headers"]).json()["incoming"][0]
+    accepted = client.post(f"/api/v1/friends/requests/{request['id']}/accept", headers=friend["headers"])
+    assert accepted.status_code == 200, accepted.text
+    contact = client.get("/api/v1/people", headers=owner["headers"]).json()[0]["id"]
+    group_id = client.post(
+        "/api/v1/groups",
+        headers=owner["headers"],
+        json={"name": "Pair", "group_type": "trip", "member_person_ids": [contact]},
+    ).json()["id"]
+    expense = client.post(
+        "/api/v1/transactions/expenses/rich",
+        headers=owner["headers"],
+        json={
+            "account_id": account["id"],
+            "amount": "1000.00",
+            "occurred_on": date.today().isoformat(),
+            "group_id": group_id,
+            "split_mode": "equal",
+            "splits": [{"person_id": None}, {"person_id": contact}],
+        },
+    )
+    assert expense.status_code == 201, expense.text
+
+    pool = client.get(f"/api/v1/groups/{group_id}", headers=friend["headers"]).json()["pool"]
+    assert len(pool["members"]) == 2
+    assert float(pool["your_share"]) == 500
+    assert float(pool["average_per_member"]) == 500

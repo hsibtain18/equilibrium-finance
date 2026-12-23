@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { amountWidthCh } from '../../../shared/money/money-format';
+import { localToday } from '../../../shared/date/local-date';
 
 @Component({
   selector: 'app-transaction-create',
@@ -35,7 +36,7 @@ export class TransactionCreateComponent implements OnInit {
     account_id: ['', Validators.required],
     category_id: [''],
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
+    occurred_on: [localToday(), Validators.required],
     merchant: [''],
     note: [''],
   });

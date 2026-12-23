@@ -134,6 +134,15 @@ class IouPublic(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class FriendRecordedDebt(BaseModel):
+    """What a friend's own ledger says the current user owes, beyond what the user already recorded."""
+
+    person_id: UUID
+    person_name: str
+    amount: Decimal
+    currency_code: str
+
+
 class SettleIou(BaseModel):
     amount: Decimal = Field(gt=0)
     note: str | None = Field(default=None, max_length=500)

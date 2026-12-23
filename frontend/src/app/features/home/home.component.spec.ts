@@ -20,6 +20,7 @@ describe('HomeComponent', () => {
           useValue: {
             loadMe: () => of({ id: 'u1', email: 'demo@example.com', full_name: 'Demo User' }),
             getUserId: () => 'u1',
+            currentUser: () => ({ id: 'u1' }),
             logout: () => undefined,
           },
         },
@@ -81,6 +82,7 @@ describe('HomeComponent', () => {
               }),
             listBudgets: () => of([]),
             listIous: () => of([]),
+            listFriendRecordedDebts: () => of([]),
             listSavings: () => of([]),
             getAiNudges: () => of([]),
             getAiStatus: () =>

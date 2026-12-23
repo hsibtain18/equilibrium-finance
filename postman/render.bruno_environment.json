@@ -1,0 +1,218 @@
+{
+  "name": "Equilibrium - Render",
+  "variables": [
+    {
+      "name": "base_url",
+      "value": "https://equilibrium-finance-tu29.onrender.com",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "email",
+      "value": "demo@equilibrium.finance",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "password",
+      "value": "EquilibriumDemo1!",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "full_name",
+      "value": "Test User",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "country_code",
+      "value": "PK",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "admin_key",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "access_token",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "refresh_token",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "google_client_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "google_client_secret",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "friend_email",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "reset_email",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "today",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "year",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "month",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "account_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "second_account_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "category_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "txn_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "person_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "group_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "iou_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "goal_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "rule_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "request_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "notif_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "memory_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "provider_key",
+      "value": "google",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "config_key",
+      "value": "google.client_id",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "receipt_filename",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    }
+  ],
+  "info": {
+    "type": "bruno-environment"
+  }
+}

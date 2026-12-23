@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
@@ -107,12 +108,7 @@ export class LoginComponent {
             this.error.set('Sign-in timed out. The server may be waking up. Wait a moment and try again.');
             return;
           }
-          const detail = err?.error?.detail;
-          this.error.set(
-            typeof detail === 'string'
-              ? detail
-              : 'Could not sign in. Check email and password.',
-          );
+          this.error.set(apiErrorMessage(err, 'Could not sign in. Check email and password.'));
         },
       });
   }

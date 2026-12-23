@@ -4,6 +4,15 @@ import { catchError, switchMap, throwError } from 'rxjs';
 
 import { AuthService } from './auth.service';
 
+/**
+ * Only a rejected session ends it. No signal, a timeout or a waking server (status 0, 5xx) must
+ * not sign anyone out: logging out also deletes drafts that have not been sent yet.
+ */
+export function isSessionRejected(err: unknown): boolean {
+  if (err instanceof HttpErrorResponse) return err.status === 401 || err.status === 403;
+  return err instanceof Error && err.message === 'No refresh token';
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.getAccessToken();
@@ -33,6 +42,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => err);
       }
       return auth.refreshSession().pipe(
+        catchError((refreshErr) => {
+          if (isSessionRejected(refreshErr)) auth.logout();
+          return throwError(() => refreshErr);
+        }),
+        // After the catch above, so an ordinary error from the repeated request is not read as a dead session.
         switchMap(() => {
           const nextToken = auth.getAccessToken();
           const retry = req.clone({
@@ -41,11 +55,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
               'X-Auth-Retry': '1',
             },
           });
-          return next(retry);
-        }),
-        catchError((refreshErr) => {
-          auth.logout();
-          return throwError(() => refreshErr);
+          return next(retry).pipe(
+            catchError((retryErr) => {
+              if (retryErr instanceof HttpErrorResponse && retryErr.status === 401) auth.logout();
+              return throwError(() => retryErr);
+            }),
+          );
         }),
       );
     }),

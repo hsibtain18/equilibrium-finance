@@ -9,6 +9,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { amountWidthCh } from '../../../shared/money/money-format';
+import { localToday } from '../../../shared/date/local-date';
 
 @Component({
   selector: 'app-transfer-create',
@@ -33,7 +34,7 @@ export class TransferCreateComponent implements OnInit {
     from_account_id: ['', Validators.required],
     to_account_id: ['', Validators.required],
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
-    occurred_on: [new Date().toISOString().slice(0, 10), Validators.required],
+    occurred_on: [localToday(), Validators.required],
     note: [''],
   });
 

@@ -12,6 +12,7 @@ import { SmartMatchComponent } from '../smart-match/smart-match.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { MoneyInputDirective } from '../money/money-input.directive';
+import { localToday } from '../date/local-date';
 
 @Component({
   selector: 'app-quick-add',
@@ -145,7 +146,7 @@ export class QuickAddComponent implements OnInit {
         account_id: v.account_id,
         category_id: v.category_id || null,
         amount: Number(v.amount),
-        occurred_on: new Date().toISOString().slice(0, 10),
+        occurred_on: localToday(),
         merchant: v.merchant.trim() || null,
       })
       .subscribe({

@@ -41,7 +41,7 @@ export class GroupDetailComponent implements OnInit {
   load(id: string): void {
     this.ledger.getGroupDetail(id).subscribe({
       next: (detail) => this.detail.set(detail),
-      error: () => this.error.set('Group not found'),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Group not found')),
     });
   }
 

@@ -238,6 +238,8 @@
               <p class="when">{{ txn.occurred_on | date: 'mediumDate' }}</p>
             </div>
           </li>
+        } @empty {
+          <li><p class="meta">No transactions yet.</p></li>
         }
       </ul>
     </section>

@@ -49,7 +49,9 @@
           <p class="big" [class.pos]="net() >= 0" [class.neg]="net() < 0">
             {{ (net() < 0 ? -net() : net()) | money }}
           </p>
-          <p class="muted">{{ h.open_count }} open {{ h.open_count === 1 ? 'bill' : 'bills' }}</p>
+          @if (h.open_count > 0 || extraOwed() <= 0) {
+            <p class="muted">{{ h.open_count }} open {{ h.open_count === 1 ? 'bill' : 'bills' }}</p>
+          }
 
           <div class="split-totals">
             <div>
@@ -58,7 +60,7 @@
             </div>
             <div>
               <p class="muted">You owe them</p>
-              <p class="neg small">{{ iOwe() | money }}</p>
+              <p class="neg small">{{ iOwe() + extraOwed() | money }}</p>
             </div>
           </div>
 
@@ -73,7 +75,7 @@
                 <span class="material-symbols-outlined">send</span> I paid them
               </button>
             }
-            @if (theyOwe() <= 0 && iOwe() <= 0) {
+            @if (theyOwe() <= 0 && iOwe() <= 0 && extraOwed() <= 0) {
               <p class="muted">All settled up. Nothing is open between you.</p>
             }
           </div>
@@ -102,12 +104,12 @@
           </article>
         }
 
-        @if (theyRecorded() > 0) {
+        @if (extraOwed() > 0) {
           <article class="eq-card note">
             <span class="material-symbols-outlined">info</span>
             <p>
-              {{ h.person.display_name }} has noted that you owe them
-              {{ theyRecorded() | money }} in their own ledger.
+              {{ h.person.display_name }} recorded {{ extraOwed() | money }} that you owe them. After you pay, ask them to
+              mark it as paid.
             </p>
           </article>
         }

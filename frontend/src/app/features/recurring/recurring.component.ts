@@ -10,6 +10,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
+import { localToday } from '../../shared/date/local-date';
 
 @Component({
   selector: 'app-recurring',
@@ -42,7 +43,7 @@ export class RecurringComponent implements OnInit {
     note: [''],
     frequency: ['monthly' as 'daily' | 'weekly' | 'monthly' | 'yearly', Validators.required],
     interval: [1, [Validators.required, Validators.min(1), Validators.max(24)]],
-    start_on: [new Date().toISOString().slice(0, 10), Validators.required],
+    start_on: [localToday(), Validators.required],
   });
 
   ngOnInit(): void {

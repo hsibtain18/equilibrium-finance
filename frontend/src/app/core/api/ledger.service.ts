@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Observable, Subject, catchError, of } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { API_BASE_URL } from './api-config';
@@ -17,6 +17,7 @@ import {
   MonthlyReport,
   CategoryMatch,
   CategoryPublic,
+  FriendRecordedDebt,
   FriendRequestPublic,
   FriendRequestResult,
   FriendRequestsResponse,
@@ -332,6 +333,13 @@ export class LedgerService {
 
   listIous(): Observable<IouPublic[]> {
     return this.http.get<IouPublic[]>(`${API_BASE_URL}/ious`, { headers: this.authHeaders() });
+  }
+
+  /** Debts friends recorded against you. Extra information, so a failure just means none are shown. */
+  listFriendRecordedDebts(): Observable<FriendRecordedDebt[]> {
+    return this.http
+      .get<FriendRecordedDebt[]>(`${API_BASE_URL}/ious/recorded-by-friends`, { headers: this.authHeaders() })
+      .pipe(catchError(() => of([] as FriendRecordedDebt[])));
   }
 
   createIou(payload: {

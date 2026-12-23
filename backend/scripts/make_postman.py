@@ -34,8 +34,10 @@ PATH_VARS = {"key": "config_key", "filename": "receipt_filename"}
 
 # name -> (default value, secret)
 ENV_VARS: list[tuple[str, str, bool]] = [
-    ("email", "", False),
-    ("password", "", True),
+    # The seeded demo login (db/seeds/demo_users.md). The password is not marked
+    # secret because Bruno blanks secret values on import.
+    ("email", "demo@equilibrium.finance", False),
+    ("password", "EquilibriumDemo1!", False),
     ("full_name", "Test User", False),
     ("country_code", "PK", False),
     ("admin_key", "", True),
@@ -368,15 +370,35 @@ def environment(name: str, base_url: str) -> dict:
     return {"name": name, "values": values, "_postman_variable_scope": "environment"}
 
 
+def bruno_environment(postman: dict) -> dict:
+    """Bruno's own environment format; its importer rejects Postman's `values`."""
+    return {
+        "name": postman["name"],
+        "variables": [
+            {
+                "name": v["key"],
+                "value": v["value"],
+                "type": "text",
+                "enabled": True,
+                "secret": v["type"] == "secret",
+            }
+            for v in postman["values"]
+        ],
+        "info": {"type": "bruno-environment"},
+    }
+
+
 def main() -> None:
     spec = app.openapi()
     OUT.mkdir(exist_ok=True)
+    local = environment("Equilibrium - Local", "http://localhost:8000")
+    render = environment("Equilibrium - Render", "https://equilibrium-finance-tu29.onrender.com")
     files = {
         "equilibrium-api.postman_collection.json": build_collection(spec),
-        "local.postman_environment.json": environment("Equilibrium - Local", "http://localhost:8000"),
-        "render.postman_environment.json": environment(
-            "Equilibrium - Render", "https://equilibrium-finance-tu29.onrender.com"
-        ),
+        "local.postman_environment.json": local,
+        "render.postman_environment.json": render,
+        "local.bruno_environment.json": bruno_environment(local),
+        "render.bruno_environment.json": bruno_environment(render),
     }
     for name, data in files.items():
         (OUT / name).write_text(json.dumps(data, indent=2) + "\n")

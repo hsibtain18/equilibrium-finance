@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.v1_extra import IouCreate, IouPublic, SettleIou
+from app.schemas.v1_extra import FriendRecordedDebt, IouCreate, IouPublic, SettleIou
 from app.services.auth import AuthError
+from app.services.person_ledger import friend_recorded_debts
 from app.services.v1_features import create_iou, list_ious, settle_iou
 
 router = APIRouter(prefix="/ious", tags=["ious"])
@@ -19,6 +20,14 @@ def get_ious(
     current_user: User = Depends(get_current_user),
 ) -> list[IouPublic]:
     return list_ious(db, current_user.id)
+
+
+@router.get("/recorded-by-friends", response_model=list[FriendRecordedDebt])
+def get_recorded_by_friends(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> list[FriendRecordedDebt]:
+    return friend_recorded_debts(db, current_user)
 
 
 @router.post("", response_model=IouPublic, status_code=201)

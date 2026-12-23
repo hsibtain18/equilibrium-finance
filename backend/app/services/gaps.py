@@ -251,38 +251,17 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
     ).all()
     expenses = [to_transaction_public(db, t) for t in txn_rows]
 
-    # Net per person from splits on group expenses (positive = they owe the payer/group)
-    nets: dict[str, Decimal] = {}
-    names: dict[str, str] = {}
-    for txn in txn_rows:
-        splits = db.scalars(
-            select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)
-        ).all()
-        if not splits:
-            continue
-        for s in splits:
-            # What is still owed on this line: the share minus any cash the co-payer handed over.
-            owed = Decimal(s.amount) - covered_amount(s)
-            if owed == 0:
-                continue
-            if s.user_id == txn.user_id or (s.person_id is None and s.user_id is None):
-                key = f"user:{txn.user_id}"
-                names[key] = "You" if txn.user_id == user_id else "Member"
-                nets[key] = nets.get(key, Decimal("0")) + owed
-            elif s.person_id:
-                key = f"person:{s.person_id}"
-                pname = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
-                names[key] = pname
-                nets[key] = nets.get(key, Decimal("0")) - owed
-
+    pool = _group_pool(db, user_id, members, txn_rows)
+    # One line per real person: what they paid minus their share (positive = they are owed).
     balances = [
         GroupBalancePublic(
-            person_id=UUID(k.split(":")[1]) if k.startswith("person:") else None,
-            user_id=UUID(k.split(":")[1]) if k.startswith("user:") else None,
-            display_name=names[k],
-            net_amount=v,
+            person_id=m.person_id,
+            user_id=m.user_id,
+            display_name=m.display_name,
+            net_amount=m.paid - m.share,
         )
-        for k, v in nets.items()
+        for m in pool.members
+        if m.paid != m.share
     ]
 
     return GroupDetailPublic(
@@ -293,7 +272,7 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         members=members,
         expenses=expenses,
         balances=balances,
-        pool=_group_pool(db, user_id, members, txn_rows),
+        pool=pool,
         created_at=group.created_at,
     )
 
@@ -305,23 +284,36 @@ def _group_pool(
     zero = Decimal("0")
     rows: dict[str, GroupPoolMember] = {}
 
-    def row(key: str, name: str, *, person_id: UUID | None = None, uid: UUID | None = None) -> GroupPoolMember:
+    def row(*, uid: UUID | None = None, person_id: UUID | None = None, name: str | None = None) -> GroupPoolMember:
+        # A friend with an account is one person, whether a line names their user or anyone's contact for them.
+        if person_id and not uid:
+            contact = db.get(Person, person_id)
+            if contact is not None:
+                uid = contact.linked_user_id
+                name = name or contact.display_name
+        key = f"user:{uid}" if uid else f"person:{person_id}"
         if key not in rows:
-            rows[key] = GroupPoolMember(person_id=person_id, user_id=uid, display_name=name, share=zero, paid=zero)
+            if uid == user_id:
+                name = "You"
+            elif not name and uid:
+                name = db.scalar(select(User.full_name).where(User.id == uid))
+            rows[key] = GroupPoolMember(
+                person_id=person_id, user_id=uid, display_name=name or "Member", share=zero, paid=zero
+            )
+        elif person_id and rows[key].person_id is None:
+            rows[key].person_id = person_id
         return rows[key]
 
     for m in members:
-        if m.user_id:
-            row(f"user:{m.user_id}", "You" if m.user_id == user_id else (m.display_name or "Member"), uid=m.user_id)
-        elif m.person_id:
-            row(f"person:{m.person_id}", m.display_name or "Member", person_id=m.person_id)
+        if m.user_id or m.person_id:
+            row(uid=m.user_id, person_id=m.person_id, name=m.display_name)
 
     total = zero
     expense_rows = [t for t in txn_rows if t.txn_type == "expense"]
     for txn in expense_rows:
         amount = Decimal(txn.amount)
         total += amount
-        payer = row(f"user:{txn.user_id}", "You" if txn.user_id == user_id else "Member", uid=txn.user_id)
+        payer = row(uid=txn.user_id)
         payer.paid += amount
 
         splits = db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all()
@@ -330,8 +322,7 @@ def _group_pool(
             continue
         for s in splits:
             if s.person_id:
-                name = db.scalar(select(Person.display_name).where(Person.id == s.person_id)) or "Member"
-                member = row(f"person:{s.person_id}", name, person_id=s.person_id)
+                member = row(person_id=s.person_id)
                 member.share += Decimal(s.amount)
                 cash = covered_amount(s)
                 if cash:
@@ -339,7 +330,7 @@ def _group_pool(
                     member.paid += cash
                     payer.paid -= cash
             elif s.user_id and s.user_id != txn.user_id:
-                row(f"user:{s.user_id}", "Member", uid=s.user_id).share += Decimal(s.amount)
+                row(uid=s.user_id).share += Decimal(s.amount)
             else:
                 payer.share += Decimal(s.amount)
 
@@ -362,10 +353,17 @@ def settle_group(db: Session, user_id: UUID, group_id: UUID, note: str | None) -
     own_txn_ids = db.scalars(
         select(Transaction.id).where(Transaction.group_id == group_id, Transaction.user_id == user_id)
     ).all()
-    for bal in detail.balances:
-        if bal.person_id and bal.net_amount < 0:
+    mine: dict[UUID, Decimal] = {}
+    if own_txn_ids:
+        for line in db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id.in_(own_txn_ids))):
+            if line.person_id and line.user_id != user_id:
+                mine[line.person_id] = mine.get(line.person_id, Decimal("0")) + (
+                    Decimal(line.amount) - covered_amount(line)
+                )
+    for person_id, owed in mine.items():
+        if owed > 0:
             is_mine = db.scalar(
-                select(Person.id).where(Person.id == bal.person_id, Person.owner_user_id == user_id)
+                select(Person.id).where(Person.id == person_id, Person.owner_user_id == user_id)
             )
             if is_mine is None:
                 continue
@@ -375,19 +373,19 @@ def settle_group(db: Session, user_id: UUID, group_id: UUID, note: str | None) -
                     db.scalar(
                         select(func.coalesce(func.sum(Iou.amount), 0)).where(
                             Iou.owner_user_id == user_id,
-                            Iou.person_id == bal.person_id,
+                            Iou.person_id == person_id,
                             Iou.direction == "they_owe",
                             Iou.transaction_id.in_(own_txn_ids),
                         )
                     )
                 )
-            amount = abs(Decimal(bal.net_amount)) - tracked
+            amount = owed - tracked
             if amount <= 0:
                 continue
             existing = db.scalar(
                 select(func.count()).select_from(Iou).where(
                     Iou.owner_user_id == user_id,
-                    Iou.person_id == bal.person_id,
+                    Iou.person_id == person_id,
                     Iou.note == (note or f"Trip settle {detail.name}"),
                 )
             )
@@ -396,7 +394,7 @@ def settle_group(db: Session, user_id: UUID, group_id: UUID, note: str | None) -
             db.add(
                 Iou(
                     owner_user_id=user_id,
-                    person_id=bal.person_id,
+                    person_id=person_id,
                     direction="they_owe",
                     amount=amount,
                     remaining_amount=amount,

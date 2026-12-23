@@ -1920,6 +1920,35 @@
           ]
         },
         {
+          "name": "Get Recorded By Friends",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/ious/recorded-by-friends",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ious",
+                "recorded-by-friends"
+              ]
+            }
+          }
+        },
+        {
           "name": "Post Settle",
           "request": {
             "method": "POST",

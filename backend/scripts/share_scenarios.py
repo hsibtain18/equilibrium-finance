@@ -445,6 +445,16 @@ class Run:
                   int(pool.get("expense_count", d.get("expense_count", len(d.get("expenses", []))))) == 7,
                   json.dumps(pool or d)[:200])
         rep.check("group has 4 members", len(d.get("members", [])) >= 4, f"members={len(d.get('members', []))}")
+        shares: dict[str, Decimal] = {}
+        for viewer in (u1, u2, self.u(4)):
+            seen = body(api.get(viewer, f"/groups/{gid}"))
+            people = seen["pool"]["members"]
+            names = [m["display_name"] for m in people]
+            rep.check(f"{viewer.tag} sees each of the 4 people once in the pool", len(people) == 4, str(names))
+            net = sum((D(b["net_amount"]) for b in seen["balances"]), D("0"))
+            rep.check(f"{viewer.tag} sees trip balances that add up to zero", net == D("0"), f"sum={net}")
+            shares[viewer.tag] = D(seen["pool"]["your_share"])
+        rep.check("the three members' own shares are all above zero", all(v > 0 for v in shares.values()), str(shares))
         # splits are visible on a bill
         bill = self.state["bills"].get("Activities")
         if bill:

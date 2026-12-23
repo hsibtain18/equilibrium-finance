@@ -40,8 +40,10 @@ export class FriendDetailComponent implements OnInit {
 
   readonly theyOwe = computed(() => Number(this.history()?.they_owe ?? 0));
   readonly iOwe = computed(() => Number(this.history()?.i_owe ?? 0));
-  readonly net = computed(() => Number(this.history()?.net ?? 0));
   readonly theyRecorded = computed(() => Number(this.history()?.they_recorded ?? 0));
+  /** What they recorded beyond your own entries, so a debt you both wrote down counts once. */
+  readonly extraOwed = computed(() => Math.max(this.theyRecorded() - this.iOwe(), 0));
+  readonly net = computed(() => Number(this.history()?.net ?? 0) - this.extraOwed());
 
   readonly events = computed(() => {
     const all = this.history()?.events ?? [];

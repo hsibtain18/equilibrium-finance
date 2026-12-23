@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { IouPublic, PersonPublic } from '../../core/api/ledger.models';
+import { FriendRecordedDebt, IouPublic, PersonPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
@@ -27,6 +27,8 @@ export class FriendsComponent implements OnInit {
 
   readonly people = signal<PersonPublic[]>([]);
   readonly ious = signal<IouPublic[]>([]);
+  readonly friendDebts = signal<FriendRecordedDebt[]>([]);
+  readonly shownFriendDebts = computed(() => (['all', 'i_owe'].includes(this.filter()) ? this.friendDebts() : []));
   readonly error = signal<string | null>(null);
   readonly message = signal<string | null>(null);
   readonly pendingRequests = signal(0);
@@ -52,10 +54,12 @@ export class FriendsComponent implements OnInit {
       .reduce((sum, i) => sum + Number(i.remaining_amount), 0),
   );
 
-  readonly youOwe = computed(() =>
-    this.ious()
-      .filter((i) => i.direction === 'i_owe' && i.status === 'open')
-      .reduce((sum, i) => sum + Number(i.remaining_amount), 0),
+  readonly youOwe = computed(
+    () =>
+      this.ious()
+        .filter((i) => i.direction === 'i_owe' && i.status === 'open')
+        .reduce((sum, i) => sum + Number(i.remaining_amount), 0) +
+      this.friendDebts().reduce((sum, d) => sum + Number(d.amount), 0),
   );
 
   readonly net = computed(() => this.owedToYou() - this.youOwe());
@@ -63,7 +67,7 @@ export class FriendsComponent implements OnInit {
     () => this.ious().filter((i) => i.direction === 'they_owe' && i.status === 'open').length,
   );
   readonly iOweCount = computed(
-    () => this.ious().filter((i) => i.direction === 'i_owe' && i.status === 'open').length,
+    () => this.ious().filter((i) => i.direction === 'i_owe' && i.status === 'open').length + this.friendDebts().length,
   );
 
   readonly personForm = this.fb.nonNullable.group({
@@ -95,6 +99,7 @@ export class FriendsComponent implements OnInit {
       }
     });
     this.ledger.listIous().subscribe((i) => this.ious.set(i));
+    this.ledger.listFriendRecordedDebts().subscribe((d) => this.friendDebts.set(d));
     this.ledger.listFriendRequests().subscribe({
       next: (r) => this.pendingRequests.set(r.incoming.length),
       error: () => this.pendingRequests.set(0),

@@ -77,6 +77,14 @@ export interface HistoryEvent {
   status: string | null;
 }
 
+/** What a friend's own ledger says you owe them, beyond what you recorded yourself. */
+export interface FriendRecordedDebt {
+  person_id: string;
+  person_name: string;
+  amount: string | number;
+  currency_code: string;
+}
+
 export interface PersonHistory {
   person: PersonPublic;
   they_owe: string | number;

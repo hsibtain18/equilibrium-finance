@@ -4,6 +4,10 @@ const config: CapacitorConfig = {
   appId: 'com.equilibrium.finance',
   appName: 'Equilibrium',
   webDir: 'dist/frontend/browser',
+  android: {
+    // Android 15 draws apps under the status and navigation bars; keep the WebView between them.
+    adjustMarginsForEdgeToEdge: 'auto',
+  },
   server: {
     // https scheme for the WebView; cleartext only for local/dev API hosts (see Android network_security_config).
     androidScheme: 'https',

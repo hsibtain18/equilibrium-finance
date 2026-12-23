@@ -20,6 +20,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { localToday } from '../../../shared/date/local-date';
 
 export interface EditableDraft {
   kind: AiDraftKind;
@@ -178,7 +179,7 @@ export class AiExpenseComponent implements OnInit {
     return {
       kind: d.kind,
       amount: Number.isFinite(amount) ? amount : 0,
-      occurred_on: d.occurred_on || new Date().toISOString().slice(0, 10),
+      occurred_on: d.occurred_on || localToday(),
       merchant: d.merchant ?? '',
       note: d.note ?? '',
       account_id: d.account_id ?? fallbackAccount,

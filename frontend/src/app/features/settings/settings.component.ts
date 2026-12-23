@@ -19,6 +19,7 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { LockService } from '../../core/lock/lock.service';
+import { localToday } from '../../shared/date/local-date';
 
 @Component({
   selector: 'app-settings',
@@ -164,7 +165,7 @@ export class SettingsComponent implements OnInit {
     const payload = {
       account_id: accounts[0].id,
       amount,
-      occurred_on: new Date().toISOString().slice(0, 10),
+      occurred_on: localToday(),
       note: 'Offline draft',
       merchant: 'Offline',
     };

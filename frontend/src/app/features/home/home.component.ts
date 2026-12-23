@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 
 import { AiAvailabilityService } from '../../core/api/ai-availability.service';
-import { BudgetPublic, HomeSummary, IouPublic, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
+import { BudgetPublic, FriendRecordedDebt, HomeSummary, IouPublic, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
@@ -80,12 +80,14 @@ export class HomeComponent implements OnInit {
   readonly budgets = signal<BudgetPublic[]>([]);
   readonly savings = signal<SavingsPublic[]>([]);
   readonly ious = signal<IouPublic[]>([]);
+  readonly friendDebts = signal<FriendRecordedDebt[]>([]);
   readonly onboarding = signal<OnboardingStatus | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly hideBalances = signal(false);
   readonly tutorialStep = signal(0);
+  private started = false;
   readonly showClearPrompt = signal(false);
 
   protected readonly cur = inject(CurrencyService);
@@ -138,10 +140,14 @@ export class HomeComponent implements OnInit {
     return { spent, limit, left, pct };
   });
 
-  /** Money friends owe you and money you owe, from open IOUs. */
+  /** Money friends owe you and money you owe, from open IOUs and what friends recorded. */
   readonly owed = computed(() => this.sumIous('they_owe'));
-  readonly owing = computed(() => this.sumIous('i_owe'));
-  readonly hasIous = computed(() => this.ious().some((i) => i.status === 'open'));
+  readonly owing = computed(
+    () => this.sumIous('i_owe') + this.friendDebts().reduce((sum, d) => sum + Number(d.amount), 0),
+  );
+  readonly hasIous = computed(
+    () => this.friendDebts().length > 0 || this.ious().some((i) => i.status === 'open'),
+  );
 
   /** Is month-to-date spending ahead of the calendar? Drives the pill on the hero card. */
   readonly pace = computed<{ label: string; tone: 'safe' | 'warn' | 'bad' } | null>(() => {
@@ -196,17 +202,7 @@ export class HomeComponent implements OnInit {
 
     // Every call below is independent; firing them together means Home waits for the
     // slowest one instead of the sum (each is a full round trip to the database).
-    this.auth.loadMe().subscribe({
-      next: (user) => {
-        this.user.set(user);
-        this.saveCache();
-      },
-      error: () => {
-        this.error.set('Session expired. Please sign in again.');
-        this.loading.set(false);
-        this.auth.logout();
-      },
-    });
+    this.loadUser();
     this.ledger.getSettings().subscribe({
       next: (s) => {
         this.hideBalances.set(s.hide_balances);
@@ -217,7 +213,21 @@ export class HomeComponent implements OnInit {
     this.reload();
   }
 
+  /** A rejected session is signed out by the auth interceptor; any other failure keeps the user signed in. */
+  private loadUser(): void {
+    this.auth.loadMe().subscribe({
+      next: (user) => {
+        this.user.set(user);
+        this.saveCache();
+      },
+      error: () => undefined,
+    });
+  }
+
   reload(): void {
+    this.error.set(null);
+    if (this.started && !this.auth.currentUser()) this.loadUser();
+    this.started = true;
     if (!this.onboarding() || !this.summary()) this.loading.set(true);
     let ob: OnboardingStatus | null = null;
     let summary: HomeSummary | null | undefined;
@@ -251,17 +261,20 @@ export class HomeComponent implements OnInit {
         this.budgets.set(b);
         this.saveCache();
       },
+      error: () => undefined,
     });
     this.ledger.listSavings().subscribe({
       next: (s) => {
         this.savings.set(s);
         this.saveCache();
       },
+      error: () => undefined,
     });
     this.ledger
       .listIous()
       .pipe(catchError(() => of([] as IouPublic[])))
       .subscribe((i) => this.ious.set(i));
+    this.ledger.listFriendRecordedDebts().subscribe((d) => this.friendDebts.set(d));
     this.ledger
       .getAiNudges()
       .pipe(catchError(() => of([] as NudgePublic[])))
@@ -288,8 +301,8 @@ export class HomeComponent implements OnInit {
           });
         }
       },
-      error: () => {
-        this.error.set('Could not load onboarding status.');
+      error: (err) => {
+        this.error.set(apiErrorMessage(err, 'Could not load your ledger.'));
         this.loading.set(false);
       },
     });

@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, RouterOutlet } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
+import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
@@ -17,6 +18,7 @@ import { forkJoin } from 'rxjs';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { saveTextFile } from '../../../shared/files/save-file';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
@@ -332,13 +334,9 @@ export class TransactionsListComponent implements OnInit {
   exportCsv(): void {
     this.ledger.exportCsv().subscribe({
       next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'transactions.csv';
-        a.click();
-        URL.revokeObjectURL(url);
+        saveTextFile(blob, 'transactions.csv').catch(() => this.error.set('Could not export your transactions.'));
       },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not export your transactions.')),
     });
   }
 
@@ -370,6 +368,7 @@ export class TransactionsListComponent implements OnInit {
     if (next === null) return;
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
       next: () => this.search(),
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not save the tags.')),
     });
   }
 
