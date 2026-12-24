@@ -101,7 +101,11 @@ export class AiExpenseComponent implements OnInit {
         this.preview.set(ob.sample_data_active);
         this.loadFormData();
       },
-      error: () => {
+      error: (err) => {
+        if (err?.status === 0) {
+          this.error.set('AI entry needs a connection. Use Log expense to save it on this phone.');
+          return;
+        }
         this.error.set('Could not verify ledger status.');
         void this.router.navigateByUrl('/home');
       },

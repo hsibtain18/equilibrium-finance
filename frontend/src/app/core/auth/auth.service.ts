@@ -15,6 +15,7 @@ import {
 
 import { API_BASE_URL } from '../api/api-config';
 import { clearAllLocalDrafts, clearLocalDraftsForUser } from '../offline/offline-db';
+import { clearSaved } from '../offline/saved-copy';
 import { CurrencyService } from '../currency/currency.service';
 import {
   CountryOption,
@@ -141,16 +142,23 @@ export class AuthService {
       );
   }
 
-  logout(): void {
+  /**
+   * Unsent entries stay on the phone (they are per user) unless `discardUnsent` is set, so an
+   * expired session cannot lose them.
+   */
+  logout({ discardUnsent = false } = {}): void {
     const refresh = localStorage.getItem(REFRESH_KEY);
     const access = this.accessToken();
     const userId = this.getUserId();
 
     const clearLocal = () => {
       // A blocked IndexedDB open must never keep the user signed in.
-      const wipe$ = (
-        userId ? from(clearLocalDraftsForUser(userId)) : from(clearAllLocalDrafts())
-      ).pipe(
+      const drafts: Promise<unknown> = !discardUnsent
+        ? Promise.resolve()
+        : userId
+          ? clearLocalDraftsForUser(userId)
+          : clearAllLocalDrafts();
+      const wipe$ = from(drafts).pipe(
         timeout(3000),
         catchError(() => of(null)),
       );
@@ -159,6 +167,7 @@ export class AuthService {
           localStorage.removeItem(ACCESS_KEY);
           localStorage.removeItem(REFRESH_KEY);
           localStorage.removeItem(USER_ID_KEY);
+          clearSaved();
           Object.keys(sessionStorage)
             .filter((k) => k.startsWith('eq.home.'))
             .forEach((k) => sessionStorage.removeItem(k));
@@ -197,7 +206,11 @@ export class AuthService {
   }
 
   getUserId(): string | null {
-    return this.userSignal()?.id ?? localStorage.getItem(USER_ID_KEY);
+    const known = this.userSignal()?.id ?? localStorage.getItem(USER_ID_KEY);
+    if (known) return known;
+    // The profile may not have loaded yet, but the session already says who this is.
+    const access = this.accessToken();
+    return access ? this.readJwtSub(access) : null;
   }
 
   private applyUser(user: UserPublic): void {

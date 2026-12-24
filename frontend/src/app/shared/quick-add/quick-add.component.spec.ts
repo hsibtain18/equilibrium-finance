@@ -1,14 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { OnboardingStatus, TransactionPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { LocalOfflineDraft } from '../../core/offline/offline-db';
+import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from './quick-add.component';
 
 describe('QuickAddComponent', () => {
   let fixture: ComponentFixture<QuickAddComponent>;
   let ledger: jasmine.SpyObj<LedgerService> & { changed: Subject<void> };
+
+  let offline: jasmine.SpyObj<OfflineSyncService>;
 
   function setup(sampleActive = false): void {
     ledger = Object.assign(
@@ -42,9 +46,16 @@ describe('QuickAddComponent', () => {
     );
     ledger.createExpense.and.returnValue(of({ id: 't1', amount: '450', merchant: null } as TransactionPublic));
 
+    offline = jasmine.createSpyObj<OfflineSyncService>('OfflineSyncService', ['enqueueExpenseDraft']);
+    offline.enqueueExpenseDraft.and.returnValue(of({} as LocalOfflineDraft));
+
     TestBed.configureTestingModule({
       imports: [QuickAddComponent],
-      providers: [provideRouter([]), { provide: LedgerService, useValue: ledger }],
+      providers: [
+        provideRouter([]),
+        { provide: LedgerService, useValue: ledger },
+        { provide: OfflineSyncService, useValue: offline },
+      ],
     });
     fixture = TestBed.createComponent(QuickAddComponent);
     fixture.detectChanges();
@@ -74,6 +85,20 @@ describe('QuickAddComponent', () => {
     );
     expect(saved).toHaveBeenCalled();
     expect(changed).toHaveBeenCalled();
+  });
+
+  it('keeps the expense on the phone when the server cannot be reached', () => {
+    setup();
+    ledger.createExpense.and.returnValue(throwError(() => ({ status: 0 })));
+    const c = fixture.componentInstance;
+    const closed = jasmine.createSpy('closed');
+    c.closed.subscribe(closed);
+
+    c.form.patchValue({ amount: 450 });
+    c.submit();
+
+    expect(offline.enqueueExpenseDraft).toHaveBeenCalledWith(jasmine.objectContaining({ amount: 450 }));
+    expect(closed).toHaveBeenCalled();
   });
 
   it('does not save while sample data is active', () => {

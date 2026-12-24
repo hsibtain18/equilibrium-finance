@@ -61,6 +61,9 @@
               }
             </span>
             <span class="amt">{{ w.amount | money }}</span>
+            <button type="button" class="icon-btn" aria-label="Delete unsent entry" (click)="removeWaiting(w.id)">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
           </li>
         }
       </ul>
@@ -155,6 +158,10 @@
     </div>
   </article>
 
+  @if (savedAt(); as at) {
+    <p class="hint" role="status">This month, as saved on this phone {{ at | date: 'd MMM, h:mm a' }}.</p>
+  }
+
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
@@ -178,7 +185,7 @@
                   <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
                 </label>
               }
-              <a class="row" [routerLink]="selecting() ? null : ['/transactions', row.id]" (click)="onRowClick($event, row.id)">
+              <a class="row" [routerLink]="selecting() || savedAt() ? null : ['/transactions', row.id]" (click)="onRowClick($event, row.id)">
                 <span class="ico" [class.in]="row.txn_type === 'income'">
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
@@ -196,14 +203,16 @@
                   {{ signed(row) > 0 ? '+' : '' }}{{ signed(row) | money: row.currency_code }}
                 </span>
               </a>
-              <div class="row-actions">
-                <button type="button" (click)="quickTag(row.id, row.tags)" aria-label="Edit tags">
-                  <span class="material-symbols-outlined">sell</span>
-                </button>
-                <button type="button" (click)="showEdits(row.id)" aria-label="Edit history">
-                  <span class="material-symbols-outlined">history</span>
-                </button>
-              </div>
+              @if (!savedAt()) {
+                <div class="row-actions">
+                  <button type="button" (click)="quickTag(row.id, row.tags)" aria-label="Edit tags">
+                    <span class="material-symbols-outlined">sell</span>
+                  </button>
+                  <button type="button" (click)="showEdits(row.id)" aria-label="Edit history">
+                    <span class="material-symbols-outlined">history</span>
+                  </button>
+                </div>
+              }
             </li>
           }
         </ul>

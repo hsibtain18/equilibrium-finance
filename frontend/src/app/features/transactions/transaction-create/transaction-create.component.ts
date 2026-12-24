@@ -9,6 +9,8 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { amountWidthCh } from '../../../shared/money/money-format';
+import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
+import { ToastService } from '../../../shared/toast/toast.service';
 import { localToday } from '../../../shared/date/local-date';
 
 @Component({
@@ -24,6 +26,8 @@ export class TransactionCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly offline = inject(OfflineSyncService);
+  private readonly toast = inject(ToastService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
@@ -82,22 +86,31 @@ export class TransactionCreateComponent implements OnInit {
     this.submitting.set(true);
     this.error.set(null);
     const value = this.form.getRawValue();
+    const body = {
+      txn_type: value.txn_type,
+      account_id: value.account_id,
+      category_id: value.category_id || null,
+      amount: value.amount ?? 0,
+      occurred_on: value.occurred_on,
+      merchant: value.merchant || null,
+      note: value.note || null,
+    };
+    if (!navigator.onLine) {
+      this.saveOnDevice(body);
+      return;
+    }
     this.ledger
-      .createTransaction({
-        txn_type: value.txn_type,
-        account_id: value.account_id,
-        category_id: value.category_id || null,
-        amount: value.amount ?? 0,
-        occurred_on: value.occurred_on,
-        merchant: value.merchant || null,
-        note: value.note || null,
-      })
+      .createTransaction(body)
       .subscribe({
         next: () => {
           this.submitting.set(false);
           void this.router.navigateByUrl('/home');
         },
         error: (err) => {
+          if (err?.status === 0) {
+            this.saveOnDevice(body);
+            return;
+          }
           this.submitting.set(false);
           if (isSampleLock(err)) {
             this.preview.set(true);
@@ -106,5 +119,19 @@ export class TransactionCreateComponent implements OnInit {
           this.error.set(apiErrorMessage(err, 'Could not save transaction.'));
         },
       });
+  }
+
+  private saveOnDevice(body: Parameters<OfflineSyncService['enqueueTransaction']>[0]): void {
+    this.offline.enqueueTransaction(body).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.toast.show('Saved on this phone. It syncs when you are online.');
+        void this.router.navigateByUrl('/transactions');
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+      },
+    });
   }
 }

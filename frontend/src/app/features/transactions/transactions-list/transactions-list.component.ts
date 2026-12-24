@@ -1,4 +1,4 @@
-import { TitleCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
@@ -19,6 +19,8 @@ import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { saveTextFile } from '../../../shared/files/save-file';
+import { OfflineDataService } from '../../../core/offline/offline-data.service';
+import { filterRows } from './filter-rows';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
@@ -45,7 +47,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
+  imports: [DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -55,6 +57,7 @@ export class TransactionsListComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly offlineData = inject(OfflineDataService);
   private readonly actions = inject(TransactionActionsService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
@@ -97,6 +100,8 @@ export class TransactionsListComponent implements OnInit {
   });
 
   private searchTimer?: ReturnType<typeof setTimeout>;
+  /** Set while the rows come from the month log saved on this phone. */
+  readonly savedAt = signal<string | null>(null);
 
   /** Search as you type, once typing pauses. */
   onQueryInput(): void {
@@ -139,7 +144,10 @@ export class TransactionsListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.search());
+    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.search();
+      this.loadWaiting();
+    });
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
     this.ledger.listCategories().subscribe((c) => this.categories.set(c));
     this.search();
@@ -169,16 +177,19 @@ export class TransactionsListComponent implements OnInit {
 
   private describeDraft(d: LocalOfflineDraft): { id: string; label: string; amount: number; people: number; failed: string | null } {
     let body: Record<string, unknown> = {};
+    let kind = '';
     try {
       const data = JSON.parse(d.payload_json) as Record<string, unknown>;
-      body = (data['kind'] === 'rich_expense' ? data['payload'] : data) as Record<string, unknown>;
+      kind = String(data['kind']);
+      body = (data['payload'] ?? data) as Record<string, unknown>;
     } catch {
       /* keep the empty body: the row still shows as waiting */
     }
     const splits = (body['splits'] as unknown[] | undefined) ?? [];
+    const fallback = kind === 'transfer' ? 'Transfer' : body['txn_type'] === 'income' ? 'Income' : 'Expense';
     return {
       id: d.id,
-      label: String(body['merchant'] || body['note'] || 'Expense'),
+      label: String(body['merchant'] || body['note'] || fallback),
       amount: Number(body['amount'] ?? 0),
       people: Math.max(splits.length - 1, 0),
       failed: d.status === 'failed' ? (d.last_error ?? 'Could not sync') : null,
@@ -306,6 +317,7 @@ export class TransactionsListComponent implements OnInit {
     const value = this.filters.getRawValue();
     this.loading.set(true);
     this.error.set(null);
+    if (!navigator.onLine && this.showSaved()) return;
     this.ledger
       .listTransactions({
         q: value.q || undefined,
@@ -322,13 +334,37 @@ export class TransactionsListComponent implements OnInit {
       .subscribe({
         next: (rows) => {
           this.rows.set(rows);
+          this.savedAt.set(null);
           this.loading.set(false);
         },
-        error: () => {
+        error: (err) => {
+          if ((err?.status === 0 || err?.status >= 500) && this.showSaved()) return;
+          this.savedAt.set(null);
+          this.rows.set([]);
           this.loading.set(false);
-          this.error.set('Could not load transactions.');
+          this.error.set(apiErrorMessage(err, 'Could not load transactions.'));
         },
       });
+  }
+
+  private showSaved(): boolean {
+    const log = this.offlineData.monthLog();
+    if (!log) return false;
+    this.rows.set(filterRows(log.rows, this.filters.getRawValue()));
+    this.savedAt.set(log.savedAt);
+    this.selecting.set(false);
+    this.loading.set(false);
+    return true;
+  }
+
+  async removeWaiting(id: string): Promise<void> {
+    const ok = await this.confirm.ask({
+      header: 'Delete this unsent entry?',
+      message: 'It has not reached the server, so it cannot be recovered.',
+      confirmText: 'Delete',
+      destructive: true,
+    });
+    if (ok) this.offline.remove(id).subscribe(() => this.loadWaiting());
   }
 
   exportCsv(): void {

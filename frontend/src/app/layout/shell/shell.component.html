@@ -62,7 +62,13 @@
       <div class="net-banner" role="alert">
         <span class="material-symbols-outlined" aria-hidden="true">{{ api.offline() ? 'wifi_off' : 'cloud_off' }}</span>
         <span class="msg">
-          {{ api.offline() ? "You're offline. Changes will sync when you're back." : "Some data couldn't load." }}
+          {{
+            api.offline()
+              ? "You're offline. New entries are saved here and sent later."
+              : api.usingSaved()
+                ? "Can't reach the server. Showing what's saved on this phone."
+                : "Some data couldn't load."
+          }}
         </span>
         @if (!api.offline()) {
           <button type="button" (click)="retryPage()">Retry</button>

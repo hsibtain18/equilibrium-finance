@@ -79,6 +79,10 @@ export class CapacitorInitService {
       }
     });
 
+    App.addListener('appStateChange', ({ isActive }) => {
+      if (isActive && navigator.onLine) this.offline.syncNow().subscribe();
+    });
+
     this.offline.startAutoSync();
   }
 }

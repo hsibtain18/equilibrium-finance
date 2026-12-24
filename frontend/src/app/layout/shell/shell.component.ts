@@ -23,6 +23,7 @@ import {
 import { AiAvailabilityService } from '../../core/api/ai-availability.service';
 import { ApiStatusService } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
+import { OfflineDataService } from '../../core/offline/offline-data.service';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
 import { ToastService } from '../../shared/toast/toast.service';
@@ -66,6 +67,7 @@ interface NavItem {
 export class ShellComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly offlineData = inject(OfflineDataService);
   private readonly router = inject(Router);
   /** Create/edit screens already are the "add" flow, so the floating + would only cover their fields. */
   private readonly url = toSignal(
@@ -113,6 +115,7 @@ export class ShellComponent implements OnInit {
 
   ngOnInit(): void {
     this.offline.startAutoSync();
+    this.offlineData.start();
   }
 
   /** Re-create the current screen so every one of its loads runs again. */

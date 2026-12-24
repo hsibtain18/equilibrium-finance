@@ -12,6 +12,8 @@ import { SmartMatchComponent } from '../smart-match/smart-match.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { MoneyInputDirective } from '../money/money-input.directive';
+import { OfflineSyncService } from '../../core/offline/offline-sync.service';
+import { ToastService } from '../toast/toast.service';
 import { localToday } from '../date/local-date';
 
 @Component({
@@ -25,6 +27,8 @@ export class QuickAddComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly offline = inject(OfflineSyncService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   readonly saved = output<TransactionPublic>();
@@ -141,14 +145,19 @@ export class QuickAddComponent implements OnInit {
     const v = this.form.getRawValue();
     this.submitting.set(true);
     this.error.set(null);
+    const body = {
+      account_id: v.account_id,
+      category_id: v.category_id || null,
+      amount: Number(v.amount),
+      occurred_on: localToday(),
+      merchant: v.merchant.trim() || null,
+    };
+    if (!navigator.onLine) {
+      this.saveOnDevice(body);
+      return;
+    }
     this.ledger
-      .createExpense({
-        account_id: v.account_id,
-        category_id: v.category_id || null,
-        amount: Number(v.amount),
-        occurred_on: localToday(),
-        merchant: v.merchant.trim() || null,
-      })
+      .createExpense(body)
       .subscribe({
         next: (txn) => {
           this.submitting.set(false);
@@ -156,6 +165,10 @@ export class QuickAddComponent implements OnInit {
           this.saved.emit(txn);
         },
         error: (err) => {
+          if (err?.status === 0) {
+            this.saveOnDevice(body);
+            return;
+          }
           this.submitting.set(false);
           if (isSampleLock(err)) {
             this.preview.set(true);
@@ -164,5 +177,20 @@ export class QuickAddComponent implements OnInit {
           this.error.set(apiErrorMessage(err, 'Could not save expense.'));
         },
       });
+  }
+
+  private saveOnDevice(body: Record<string, unknown>): void {
+    this.offline.enqueueExpenseDraft(body).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.toast.show('Saved on this phone. It syncs when you are online.');
+        this.ledger.changed.next();
+        this.closed.emit();
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+      },
+    });
   }
 }

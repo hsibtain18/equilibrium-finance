@@ -23,6 +23,7 @@ import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { formatAmount, formatForInput, formatTyping, parseMoney } from '../../../shared/money/money-format';
+import { ToastService } from '../../../shared/toast/toast.service';
 import { localToday } from '../../../shared/date/local-date';
 
 type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
@@ -69,6 +70,7 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   readonly ai = inject(AiAvailabilityService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly toast = inject(ToastService);
 
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
@@ -219,7 +221,10 @@ export class ExpenseCreateComponent implements OnInit {
     this.loadFormData();
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => this.preview.set(ob.sample_data_active),
-      error: () => {
+      error: (err) => {
+        // No connection is not a reason to leave: the entry can be saved on the phone, and the
+        // server still refuses writes to sample data when it is sent.
+        if (err?.status === 0 || err?.status >= 500) return;
         // Fail closed: unknown sample-lock status → send home instead of inviting writes.
         this.error.set('Could not verify ledger status. Try again from Home.');
         void this.router.navigateByUrl('/home');
@@ -243,6 +248,7 @@ export class ExpenseCreateComponent implements OnInit {
           this.form.controls.account_id.setValue(accounts[0].id);
         }
       },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load your accounts.')),
     });
     this.ledger.listCategories('expense').subscribe({
       next: (categories) => {
@@ -571,6 +577,11 @@ export class ExpenseCreateComponent implements OnInit {
     this.offline.enqueueRichExpense(body).subscribe({
       next: () => {
         this.submitting.set(false);
+        this.toast.show(
+          this.receiptFile()
+            ? 'Saved on this phone without the receipt. Add the photo after it syncs.'
+            : 'Saved on this phone. It syncs when you are online.',
+        );
         void this.router.navigateByUrl('/transactions');
       },
       error: () => {

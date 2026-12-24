@@ -144,6 +144,16 @@
       </section>
     }
 
+    @if (offline.localPending(); as waiting) {
+      <a routerLink="/transactions" class="eq-card owe-card">
+        <span class="owe-col">
+          <small>Saved on this phone</small>
+          <strong>{{ waiting }} {{ waiting === 1 ? 'entry' : 'entries' }} waiting to sync</strong>
+        </span>
+        <span class="material-symbols-outlined">chevron_right</span>
+      </a>
+    }
+
     @if (hasIous()) {
       <a routerLink="/friends" class="eq-card owe-card" aria-label="Friends and IOUs">
         <span class="owe-col">

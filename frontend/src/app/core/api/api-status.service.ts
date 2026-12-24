@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { Subject } from 'rxjs';
 
 /** App-wide connection health, shown by the shell as a banner with a Retry button. */
 @Injectable({ providedIn: 'root' })
@@ -7,6 +8,10 @@ export class ApiStatusService {
   readonly offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
   /** A data load failed even after retrying (server down, timeout, 5xx). */
   readonly loadFailed = signal(false);
+  /** What is on screen came from the copy saved on this phone. */
+  readonly usingSaved = signal(false);
+  /** A write reached the server, so saved transaction data is out of date. */
+  readonly ledgerWritten = new Subject<void>();
 
   constructor() {
     if (typeof window === 'undefined') return;

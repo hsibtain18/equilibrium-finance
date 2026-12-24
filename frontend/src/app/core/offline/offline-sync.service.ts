@@ -1,8 +1,8 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, from, of, throwError } from 'rxjs';
-import { catchError, map, switchMap, tap } from 'rxjs/operators';
+import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 
-import { LedgerService, RichExpensePayload } from '../api/ledger.service';
+import { LedgerService, RichExpensePayload, TransactionCreatePayload, TransferPayload } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
 import {
   LocalOfflineDraft,
@@ -14,24 +14,56 @@ import {
   markLocalDraftFailed,
 } from './offline-db';
 
+const RETRY_EVERY_MS = 30_000;
+
+type SyncResult = { pushed: number; total: number; local_pushed: number };
+
+/** No connection, a busy or waking server, or a sign-in that needs renewing: try again later. */
+function tryLater(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  return status !== undefined && (status === 0 || status === 401 || status === 408 || status === 429 || status >= 500);
+}
+
 @Injectable({ providedIn: 'root' })
 export class OfflineSyncService {
   private readonly ledger = inject(LedgerService);
   private readonly auth = inject(AuthService);
   private started = false;
+  private running: Observable<SyncResult> | null = null;
+  private queued = 0;
 
   readonly localPending = signal(0);
 
   startAutoSync(): void {
-    if (this.started || typeof window === 'undefined') return;
-    this.started = true;
+    if (typeof window === 'undefined') return;
     void this.refreshLocalCount();
+    if (this.started) {
+      if (navigator.onLine) this.syncNow().subscribe();
+      return;
+    }
+    this.started = true;
     window.addEventListener('online', () => {
       this.syncNow().subscribe();
     });
     if (navigator.onLine && this.auth.getAccessToken()) {
       this.syncNow().subscribe();
     }
+    // Being online does not mean the server answered, so keep trying while something waits.
+    setInterval(() => {
+      if (this.queued && navigator.onLine) this.syncNow().subscribe();
+    }, RETRY_EVERY_MS);
+  }
+
+  enqueueTransaction(payload: TransactionCreatePayload): Observable<LocalOfflineDraft> {
+    return this.enqueue('transaction', payload);
+  }
+
+  enqueueTransfer(payload: TransferPayload): Observable<LocalOfflineDraft> {
+    return this.enqueue('transfer', payload);
+  }
+
+  remove(id: string): Observable<void> {
+    return from(deleteLocalDraft(id)).pipe(tap(() => void this.refreshLocalCount()));
   }
 
   enqueueExpenseDraft(payload: Record<string, unknown>): Observable<LocalOfflineDraft> {
@@ -52,15 +84,18 @@ export class OfflineSyncService {
 
   /** Save a full expense, splits included, on this device to send when the connection is back. */
   enqueueRichExpense(payload: RichExpensePayload): Observable<LocalOfflineDraft> {
+    return this.enqueue('rich_expense', payload);
+  }
+
+  private enqueue(kind: string, payload: unknown): Observable<LocalOfflineDraft> {
     const userId = this.auth.getUserId();
     if (!userId) {
       return throwError(() => new Error('Sign in before saving offline'));
     }
-    const payload_json = JSON.stringify({ kind: 'rich_expense', payload });
-    return from(enqueueLocalDraft(userId, payload_json)).pipe(
+    return from(enqueueLocalDraft(userId, JSON.stringify({ kind, payload }))).pipe(
       tap(() => {
         void this.refreshLocalCount();
-        if (typeof navigator !== 'undefined' && navigator.onLine && this.auth.getAccessToken()) {
+        if (navigator.onLine && this.auth.getAccessToken()) {
           this.syncNow().subscribe();
         }
       }),
@@ -87,11 +122,12 @@ export class OfflineSyncService {
     );
   }
 
-  syncNow(): Observable<{ pushed: number; total: number; local_pushed: number }> {
+  /** One sync at a time: "back online" fires from several places, and each draft must be sent once. */
+  syncNow(): Observable<SyncResult> {
     if (!this.auth.getAccessToken() || !this.auth.getUserId()) {
       return of({ pushed: 0, total: 0, local_pushed: 0 });
     }
-    return from(this.flushLocalDrafts()).pipe(
+    this.running ??= from(this.flushLocalDrafts()).pipe(
       switchMap((local_pushed) =>
         this.ledger.pushOfflineDrafts().pipe(
           map((res) => ({
@@ -104,12 +140,13 @@ export class OfflineSyncService {
       ),
       tap((res) => {
         void this.refreshLocalCount();
-        if (res.pushed > 0) {
-          console.info(`[offline-sync] pushed ${res.pushed}/${res.total} drafts`);
-        }
+        if (res.pushed > 0) this.ledger.changed?.next();
       }),
       catchError(() => of({ pushed: 0, total: 0, local_pushed: 0 })),
+      finalize(() => (this.running = null)),
+      shareReplay({ bufferSize: 1, refCount: false }),
     );
+    return this.running;
   }
 
   private async refreshLocalCount(): Promise<void> {
@@ -120,6 +157,7 @@ export class OfflineSyncService {
         return;
       }
       const rows = await listLocalDrafts(userId);
+      this.queued = rows.filter((r) => r.status === 'queued').length;
       this.localPending.set(rows.length);
     } catch {
       this.localPending.set(0);
@@ -145,9 +183,7 @@ export class OfflineSyncService {
         await deleteLocalDraft(draft.id);
         pushed += 1;
       } catch (err) {
-        const status = (err as { status?: number })?.status;
-        // No connection or a server hiccup: leave it queued and try again on the next sync.
-        if (status === 0 || (typeof status === 'number' && status >= 500)) break;
+        if (tryLater(err)) break;
         const message =
           (err as { error?: { detail?: string } })?.error?.detail ||
           (err as Error)?.message ||
@@ -163,6 +199,10 @@ export class OfflineSyncService {
       const done = { next: () => resolve(), error: (err: unknown) => reject(err) };
       if (data['kind'] === 'rich_expense') {
         this.ledger.createRichExpense(data['payload'] as RichExpensePayload).subscribe(done);
+      } else if (data['kind'] === 'transaction') {
+        this.ledger.createTransaction(data['payload'] as TransactionCreatePayload).subscribe(done);
+      } else if (data['kind'] === 'transfer') {
+        this.ledger.createTransfer(data['payload'] as TransferPayload).subscribe(done);
       } else if (data['kind'] === 'expense') {
         this.ledger
           .createExpense({
@@ -175,7 +215,7 @@ export class OfflineSyncService {
           })
           .subscribe(done);
       } else {
-        reject(new Error('Unsupported draft kind'));
+        reject({ status: 400, error: { detail: 'This entry cannot be sent by this version of the app.' } });
       }
     });
   }

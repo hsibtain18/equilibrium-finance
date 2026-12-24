@@ -16,6 +16,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { formatMoney } from '../../shared/money/money-format';
+import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
@@ -68,6 +69,7 @@ function tutorialStepsFor(country: string, currency: string) {
 export class HomeComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly ledger = inject(LedgerService);
+  readonly offline = inject(OfflineSyncService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

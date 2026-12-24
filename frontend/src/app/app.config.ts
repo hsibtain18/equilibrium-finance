@@ -6,6 +6,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 import { cacheInterceptor } from './core/api/cache.interceptor';
 import { retryInterceptor } from './core/api/retry.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { offlineReadInterceptor } from './core/offline/offline-read.interceptor';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -17,6 +18,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([cacheInterceptor, authInterceptor, retryInterceptor])),
+    provideHttpClient(withInterceptors([offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor])),
   ],
 };
