@@ -15,6 +15,7 @@ from app.models.friend import FriendRequest
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou
 from app.models.merchant_memory import MerchantMemory
+from app.models.password_reset import PasswordResetCode
 from app.models.person import Person
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
@@ -115,6 +116,7 @@ def _wipe(db: Session, user: User, *, keep_ai_usage: bool = False) -> dict[str, 
 
 
 def _delete_login(db: Session, user: User) -> None:
+    db.execute(delete(PasswordResetCode).where(PasswordResetCode.user_id == user.id))
     uid = user.id
     db.execute(update(TransactionSplit).where(TransactionSplit.user_id == uid).values(user_id=None))
     db.execute(delete(RefreshToken).where(RefreshToken.user_id == uid))

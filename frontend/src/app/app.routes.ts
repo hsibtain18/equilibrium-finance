@@ -18,6 +18,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'auth/forgot',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/forgot/forgot.component').then((m) => m.ForgotComponent),
+  },
+  {
     path: 'auth/register',
     canActivate: [guestGuard],
     loadComponent: () =>

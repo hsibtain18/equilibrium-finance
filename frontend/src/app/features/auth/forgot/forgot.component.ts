@@ -1,0 +1,160 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ToastService } from '../../../shared/toast/toast.service';
+
+/** Forgot password: ask for a code by email, then type it with a new password. */
+@Component({
+  selector: 'app-forgot',
+  standalone: true,
+  imports: [ReactiveFormsModule, RouterLink],
+  template: `
+    <section class="page">
+      <h1>Reset password</h1>
+      @if (step() === 'email') {
+        <p>Enter your email and we'll send you a 6-digit code.</p>
+        <form class="eq-card" [formGroup]="emailForm" (ngSubmit)="sendCode()">
+          <label>
+            <span>Email address</span>
+            <input formControlName="email" type="email" autocomplete="email" placeholder="name@example.com" />
+          </label>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button class="eq-cta-primary" type="submit" [disabled]="busy() || emailForm.invalid">
+            {{ busy() ? 'Sending…' : 'Send code' }}
+          </button>
+        </form>
+      } @else {
+        <p>If {{ emailForm.controls.email.value }} has an account, a code is on its way. It works for 15 minutes.</p>
+        <form class="eq-card" [formGroup]="resetForm" (ngSubmit)="reset()">
+          <label>
+            <span>Code</span>
+            <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+          </label>
+          <label>
+            <span>New password (at least 10 characters)</span>
+            <input formControlName="password" type="password" autocomplete="new-password" />
+          </label>
+          @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+          }
+          <button class="eq-cta-primary" type="submit" [disabled]="busy() || resetForm.invalid">
+            {{ busy() ? 'Saving…' : 'Set new password' }}
+          </button>
+          <button type="button" class="link" (click)="step.set('email')">Send another code</button>
+        </form>
+      }
+      <a routerLink="/auth/login">Back to sign in</a>
+    </section>
+  `,
+  styles: `
+    .page {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: calc(2rem + env(safe-area-inset-top)) var(--eq-margin, 16px);
+      display: grid;
+      gap: 1rem;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+    p {
+      margin: 0;
+      color: var(--eq-on-surface-variant);
+    }
+    form {
+      display: grid;
+      gap: 0.85rem;
+      text-align: left;
+    }
+    label {
+      display: grid;
+      gap: 0.35rem;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    input {
+      min-height: 46px;
+      padding: 0 0.85rem;
+      border-radius: 12px;
+      border: var(--eq-border);
+      background: var(--eq-surface-container-high);
+      color: var(--eq-on-surface);
+      font: inherit;
+      font-size: 16px;
+    }
+    .error {
+      color: var(--eq-error);
+    }
+    .link {
+      border: 0;
+      background: transparent;
+      color: var(--eq-primary);
+      font: inherit;
+      min-height: 40px;
+    }
+    a {
+      color: var(--eq-primary);
+    }
+  `,
+})
+export class ForgotComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  readonly step = signal<'email' | 'code'>('email');
+  readonly busy = signal(false);
+  readonly error = signal<string | null>(null);
+
+  readonly emailForm = this.fb.nonNullable.group({
+    email: [inject(ActivatedRoute).snapshot.queryParamMap.get('email') ?? '', [Validators.required, Validators.email]],
+  });
+  readonly resetForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\s*\d{6}\s*$/)]],
+    password: ['', [Validators.required, Validators.minLength(10)]],
+  });
+
+  sendCode(): void {
+    if (this.emailForm.invalid || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    this.auth.forgotPassword(this.emailForm.controls.email.value).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.resetForm.reset();
+        this.step.set('code');
+      },
+      error: (err) => this.fail(err, 'Could not send the code.'),
+    });
+  }
+
+  reset(): void {
+    if (this.resetForm.invalid || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const { code, password } = this.resetForm.getRawValue();
+    this.auth.resetPassword(this.emailForm.controls.email.value, code.trim(), password).subscribe({
+      next: () => {
+        this.toast.show('Password changed. Sign in with the new one.');
+        void this.router.navigateByUrl('/auth/login');
+      },
+      error: (err) => this.fail(err, 'Could not change the password.'),
+    });
+  }
+
+  private fail(err: unknown, fallback: string): void {
+    this.busy.set(false);
+    const status = (err as { status?: number })?.status;
+    if (status === 0) this.error.set('This needs an internet connection.');
+    else if (status === 404) this.error.set('The server needs to be updated before this works.');
+    else this.error.set(apiErrorMessage(err, fallback));
+  }
+}

@@ -46,6 +46,14 @@ export class AuthService {
     return this.http.get<SocialProviderPublic[]>(`${API_BASE_URL}/auth/social-providers`);
   }
 
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/password/forgot`, { email });
+  }
+
+  resetPassword(email: string, code: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/password/reset`, { email, code, new_password: newPassword });
+  }
+
   listCountries(): Observable<CountryOption[]> {
     return this.http.get<CountryOption[]>(`${API_BASE_URL}/auth/countries`);
   }

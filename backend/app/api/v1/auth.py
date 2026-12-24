@@ -8,6 +8,8 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
     CountryOption,
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
     SetCountryRequest,
     LoginRequest,
     LogoutRequest,
@@ -24,6 +26,7 @@ from app.services.auth import (
     register_user,
     rotate_refresh_token,
 )
+from app.services.password_reset import request_code, reset_password
 from app.services.profile import change_country, country_options
 from app.services.rate_limit import (
     assert_login_allowed,
@@ -134,3 +137,21 @@ def set_country(
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     forget_cached_user(user.id)
     return UserPublic.model_validate(user)
+
+
+@router.post("/password/forgot", status_code=204)
+def post_forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)) -> None:
+    """Emails a code if the address has an account. Answers the same either way."""
+    try:
+        request_code(db, str(payload.email), _client_ip(request))
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.post("/password/reset", status_code=204)
+def post_reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)) -> None:
+    try:
+        user = reset_password(db, str(payload.email), payload.code, payload.new_password)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    forget_cached_user(user.id)

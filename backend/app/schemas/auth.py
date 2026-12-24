@@ -72,3 +72,13 @@ class CountryOption(BaseModel):
     currency: str
     symbol: str
     flag: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=12)
+    new_password: str = Field(min_length=10, max_length=128)

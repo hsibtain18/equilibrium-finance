@@ -38,7 +38,7 @@
     <label class="field">
       <span class="row">
         Password
-        <button type="button" class="linkish" disabled>Forgot password?</button>
+        <a class="linkish" routerLink="/auth/forgot" [queryParams]="{ email: form.controls.email.value || null }">Forgot password?</a>
       </span>
       <div class="input-shell">
         <span class="material-symbols-outlined">lock</span>
