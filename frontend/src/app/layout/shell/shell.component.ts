@@ -29,6 +29,7 @@ import { QuickAddComponent } from '../../shared/quick-add/quick-add.component';
 import { ToastService } from '../../shared/toast/toast.service';
 import { clearApiCache } from '../../core/api/cache.interceptor';
 import { CurrencyService } from '../../core/currency/currency.service';
+import { DeviceAlertsService } from '../../core/notifications/device-alerts.service';
 
 addIcons({
   gridOutline,
@@ -69,6 +70,7 @@ export class ShellComponent implements OnInit {
   private readonly offline = inject(OfflineSyncService);
   private readonly offlineData = inject(OfflineDataService);
   private readonly router = inject(Router);
+  private readonly alerts = inject(DeviceAlertsService);
   /** Create/edit screens already are the "add" flow, so the floating + would only cover their fields. */
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -116,6 +118,7 @@ export class ShellComponent implements OnInit {
   ngOnInit(): void {
     this.offline.startAutoSync();
     this.offlineData.start();
+    this.alerts.start();
   }
 
   /** Re-create the current screen so every one of its loads runs again. */

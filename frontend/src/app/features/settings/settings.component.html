@@ -66,14 +66,18 @@
           (change)="theme.toggle()"
         />
       </div>
+      @if (alerts.supported) {
       <div class="item">
         <span class="ico"><span class="material-symbols-outlined">notifications_active</span></span>
         <span class="item-text">
-          Push notifications
-          <small>Get alerts for requests and shared expenses</small>
+          Phone alerts
+          <small>Bills due tomorrow and budget warnings</small>
         </span>
-        <button type="button" class="chip-btn" (click)="enablePush()">Enable</button>
+        <button type="button" class="chip-btn" (click)="toggleAlerts()">
+          {{ alerts.enabled() ? 'Turn off' : 'Turn on' }}
+        </button>
       </div>
+      }
       <div class="item">
         <span class="ico"><span class="material-symbols-outlined">payments</span></span>
         <span class="item-text">Country & currency <small>One currency per profile</small></span>

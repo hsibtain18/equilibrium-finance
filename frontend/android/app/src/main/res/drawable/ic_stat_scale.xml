@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Balance scale, white on transparent: Android tints status bar icons itself. -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M11,4h2v1.3l6,0.0v1.7h-6V19h4v2H7v-2h4V7H5V5.3h6z M5,7.5l3.2,6.5H1.8z M1.8,14.5h6.4a3.2,2.2 0,0 1,-6.4 0z M19,7.5l3.2,6.5h-6.4z M15.8,14.5h6.4a3.2,2.2 0,0 1,-6.4 0z" />
+</vector>

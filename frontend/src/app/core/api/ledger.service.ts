@@ -588,21 +588,6 @@ export class LedgerService {
     );
   }
 
-  registerPush(
-    endpoint: string,
-    opts: { keys_json?: string | null; enabled?: boolean } = {},
-  ): Observable<NotificationPublic> {
-    return this.http.post<NotificationPublic>(
-      `${API_BASE_URL}/push/register`,
-      {
-        endpoint,
-        enabled: opts.enabled ?? true,
-        keys_json: opts.keys_json ?? null,
-      },
-      { headers: this.authHeaders() },
-    );
-  }
-
   getAiStatus(): Observable<AiStatus> {
     return this.http.get<AiStatus>(`${API_BASE_URL}/ai/status`, {
       headers: this.authHeaders(),

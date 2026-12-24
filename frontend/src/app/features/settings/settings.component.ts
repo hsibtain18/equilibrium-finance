@@ -25,6 +25,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { LockService } from '../../core/lock/lock.service';
 import { localToday } from '../../shared/date/local-date';
+import { DeviceAlertsService } from '../../core/notifications/device-alerts.service';
 
 @Component({
   selector: 'app-settings',
@@ -37,6 +38,7 @@ export class SettingsComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  protected readonly alerts = inject(DeviceAlertsService);
   protected readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
   private readonly offlineData = inject(OfflineDataService);
@@ -142,19 +144,15 @@ export class SettingsComponent implements OnInit {
     });
   }
 
-  enablePush(): void {
-    this.ledger
-      .registerPush(`web-${crypto.randomUUID()}`, {
-        keys_json: JSON.stringify({ demo: true }),
-        enabled: true,
-      })
-      .subscribe({
-        next: () => {
-          this.message.set('Push subscription saved');
-          this.reload();
-        },
-        error: () => this.error.set('Push register failed'),
-      });
+  async toggleAlerts(): Promise<void> {
+    if (this.alerts.enabled()) {
+      await this.alerts.disable();
+      this.message.set('Alerts turned off');
+    } else if (await this.alerts.enable()) {
+      this.message.set('Alerts turned on');
+    } else {
+      this.error.set('Allow notifications for Equilibrium in your phone settings');
+    }
   }
 
   async queueDraft(): Promise<void> {
