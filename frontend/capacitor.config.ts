@@ -9,9 +9,8 @@ const config: CapacitorConfig = {
     adjustMarginsForEdgeToEdge: 'auto',
   },
   server: {
-    // https scheme for the WebView; cleartext only for local/dev API hosts (see Android network_security_config).
+    // https scheme for the WebView. Plain HTTP is allowed in Android debug builds only (see app/src/debug).
     androidScheme: 'https',
-    cleartext: true, // required for emulator → host loopback; production API must be HTTPS
   },
   plugins: {
     SplashScreen: {

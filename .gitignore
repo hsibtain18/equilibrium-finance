@@ -34,6 +34,9 @@ frontend/android/.gradle/
 frontend/android/app/build/
 frontend/android/build/
 frontend/android/local.properties
+frontend/android/keystore.properties
+*.jks
+*.keystore
 frontend/android/captures/
 frontend/ios/App/Pods/
 frontend/ios/App/build/
