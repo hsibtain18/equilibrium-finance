@@ -33,6 +33,10 @@ services:
         sync: false
       - key: API_PUBLIC_URL # this API's public origin, no path, e.g. https://equilibrium-finance-tu29.onrender.com
         sync: false
+      - key: BREVO_API_KEY # email over HTTPS; the free plan blocks SMTP
+        sync: false
+      - key: SMTP_FROM # e.g. Equilibrium Finance <you@example.com>, a sender verified in Brevo
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET

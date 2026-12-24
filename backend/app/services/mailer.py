@@ -1,5 +1,7 @@
 """Outgoing email. Never raises: callers get a status string instead.
 
+Sent through Brevo's HTTPS API when BREVO_API_KEY is set (Render's free plan blocks SMTP), otherwise through SMTP.
+
 Statuses: ``sent`` (SMTP accepted it), ``failed`` (SMTP error), ``not_configured`` (SMTP_HOST empty).
 Every message is also appended to an in-memory ``OUTBOX`` so dev/tests can inspect what would be sent.
 """
@@ -15,6 +17,9 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import parseaddr
+
+import httpx
 
 from app.core.config import settings
 
@@ -46,9 +51,39 @@ def smtp_configured() -> bool:
     return bool(settings.smtp_host.strip())
 
 
+def mail_configured() -> bool:
+    return bool(settings.brevo_api_key.strip()) or smtp_configured()
+
+
+def _deliver_brevo(msg: Outgoing) -> str:
+    name, address = parseaddr(_clean_header(settings.smtp_from))
+    body = {
+        "sender": {"email": address, "name": name or "Equilibrium Finance"},
+        "to": [{"email": _clean_header(msg.to)}],
+        "subject": _clean_header(msg.subject),
+        "textContent": msg.text,
+    }
+    if msg.html:
+        body["htmlContent"] = msg.html
+    try:
+        res = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            json=body,
+            headers={"api-key": settings.brevo_api_key.strip()},
+            timeout=settings.smtp_timeout_seconds,
+        )
+        res.raise_for_status()
+        return SENT
+    except Exception:  # noqa: BLE001 - mail must never break the request
+        logger.exception("Email delivery failed: to=%s subject=%s", msg.to, msg.subject)
+        return FAILED
+
+
 def _deliver(msg: Outgoing) -> str:
+    if settings.brevo_api_key.strip():
+        return _deliver_brevo(msg)
     if not smtp_configured():
-        logger.info("Email not sent (SMTP not configured): to=%s subject=%s", msg.to, msg.subject)
+        logger.info("Email not sent (email not configured): to=%s subject=%s", msg.to, msg.subject)
         return NOT_CONFIGURED
     email = EmailMessage()
     email["From"] = _clean_header(settings.smtp_from)
@@ -90,10 +125,10 @@ def send_email_background(msg: Outgoing) -> None:
     """Fire-and-forget for notification emails where the caller does not need the status."""
     with _OUTBOX_LOCK:
         OUTBOX.append(msg)
-    if smtp_configured():
+    if mail_configured():
         _POOL.submit(_deliver, msg)
     else:
-        logger.info("Email not sent (SMTP not configured): to=%s subject=%s", msg.to, msg.subject)
+        logger.info("Email not sent (email not configured): to=%s subject=%s", msg.to, msg.subject)
 
 
 def clear_outbox_for_tests() -> None:

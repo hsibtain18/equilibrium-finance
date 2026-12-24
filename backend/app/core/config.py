@@ -49,6 +49,8 @@ class Settings(BaseSettings):
 
     # Outgoing email (invites, friend requests, shared-expense alerts). Leave SMTP_HOST empty to
     # disable delivery: messages are logged + kept in an in-memory outbox and marked not_configured.
+    # Sends over HTTPS instead of SMTP. SMTP_FROM must be a sender you verified with Brevo.
+    brevo_api_key: str = Field(default="", alias="BREVO_API_KEY")
     smtp_host: str = Field(default="", alias="SMTP_HOST")
     smtp_port: int = Field(default=587, alias="SMTP_PORT")
     smtp_user: str = Field(default="", alias="SMTP_USER")
