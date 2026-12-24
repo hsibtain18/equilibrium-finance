@@ -146,6 +146,7 @@ export class QuickAddComponent implements OnInit {
     this.submitting.set(true);
     this.error.set(null);
     const body = {
+      client_key: crypto.randomUUID(),
       account_id: v.account_id,
       category_id: v.category_id || null,
       amount: Number(v.amount),

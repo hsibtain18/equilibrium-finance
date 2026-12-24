@@ -206,6 +206,7 @@ export class OfflineSyncService {
       } else if (data['kind'] === 'expense') {
         this.ledger
           .createExpense({
+            client_key: data['client_key'] as string | undefined,
             account_id: String(data['account_id']),
             category_id: (data['category_id'] as string | null | undefined) ?? null,
             amount: data['amount'] as string | number,

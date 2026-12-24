@@ -515,6 +515,7 @@ export class ExpenseCreateComponent implements OnInit {
     }
 
     const body: RichExpensePayload = {
+      client_key: crypto.randomUUID(),
       account_id: value.account_id,
       category_id: value.category_id || null,
       group_id: value.group_id || null,

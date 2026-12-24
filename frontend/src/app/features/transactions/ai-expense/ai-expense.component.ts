@@ -23,6 +23,8 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 import { localToday } from '../../../shared/date/local-date';
 
 export interface EditableDraft {
+  /** Set on first save; see `client_key` on the create payloads. */
+  client_key?: string;
   kind: AiDraftKind;
   amount: number;
   occurred_on: string;
@@ -282,10 +284,13 @@ export class AiExpenseComponent implements OnInit {
   private async saveDraft(d: EditableDraft, people: Map<string, string>): Promise<void> {
     const merchant = d.merchant.trim() || null;
     const note = d.note.trim() || null;
+    // Kept on the draft, so pressing save again after a lost reply does not add it twice.
+    d.client_key ??= crypto.randomUUID();
 
     if (d.kind === 'transfer') {
       await firstValueFrom(
         this.ledger.createTransfer({
+          client_key: d.client_key,
           from_account_id: d.account_id,
           to_account_id: d.to_account_id,
           amount: d.amount,
@@ -314,6 +319,7 @@ export class AiExpenseComponent implements OnInit {
       }
       await firstValueFrom(
         this.ledger.createRichExpense({
+          client_key: d.client_key,
           account_id: d.account_id,
           category_id: d.category_id || null,
           amount: d.amount,
@@ -328,6 +334,7 @@ export class AiExpenseComponent implements OnInit {
     } else {
       await firstValueFrom(
         this.ledger.createTransaction({
+          client_key: d.client_key,
           txn_type: d.kind === 'income' ? 'income' : 'expense',
           account_id: d.account_id,
           category_id: d.category_id || null,

@@ -79,6 +79,7 @@ export class TransferCreateComponent implements OnInit {
     this.error.set(null);
     const value = this.form.getRawValue();
     const body = {
+      client_key: crypto.randomUUID(),
       from_account_id: value.from_account_id,
       to_account_id: value.to_account_id,
       amount: value.amount ?? 0,

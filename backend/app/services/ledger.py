@@ -53,12 +53,22 @@ def create_account(db: Session, user_id: UUID, payload: AccountCreate) -> Accoun
     return account
 
 
+def already_saved(db: Session, user_id: UUID, client_key: str | None) -> Transaction | None:
+    """The entry an earlier send of this same request created, if it got through."""
+    if not client_key:
+        return None
+    return db.scalar(
+        select(Transaction).where(Transaction.user_id == user_id, Transaction.client_key == client_key)
+    )
+
+
 def create_expense(db: Session, user_id: UUID, payload: ExpenseCreate) -> Transaction:
     return create_transaction(
         db,
         user_id,
         TransactionCreate(
             txn_type="expense",
+            client_key=payload.client_key,
             account_id=payload.account_id,
             category_id=payload.category_id,
             amount=payload.amount,
@@ -70,6 +80,8 @@ def create_expense(db: Session, user_id: UUID, payload: ExpenseCreate) -> Transa
 
 
 def create_transaction(db: Session, user_id: UUID, payload: TransactionCreate) -> Transaction:
+    if saved := already_saved(db, user_id, payload.client_key):
+        return saved
     account = db.scalar(
         select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
     )
@@ -96,6 +108,7 @@ def create_transaction(db: Session, user_id: UUID, payload: TransactionCreate) -
         occurred_on=payload.occurred_on,
         note=payload.note,
         merchant=payload.merchant,
+        client_key=payload.client_key,
     )
     amount = Decimal(payload.amount)
     if payload.txn_type == "expense":

@@ -46,10 +46,13 @@ from app.schemas.v1_extra import (
     TransferCreate,
 )
 from app.services.auth import AuthError
+from app.services.ledger import already_saved
 from app.services.profile import user_currency
 
 
 def create_transfer(db: Session, user_id: UUID, payload: TransferCreate) -> Transaction:
+    if saved := already_saved(db, user_id, payload.client_key):
+        return saved
     from_acc = db.scalar(
         select(Account).where(Account.id == payload.from_account_id, Account.user_id == user_id)
     )
@@ -73,6 +76,7 @@ def create_transfer(db: Session, user_id: UUID, payload: TransferCreate) -> Tran
         currency_code=from_acc.currency_code,
         occurred_on=payload.occurred_on,
         note=payload.note or f"Transfer to {to_acc.name}",
+        client_key=payload.client_key,
     )
     db.add(txn)
     db.commit()
@@ -177,6 +181,8 @@ def _check_split_people(db: Session, user_id: UUID, lines: list[dict]) -> None:
 
 
 def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> Transaction:
+    if saved := already_saved(db, user_id, payload.client_key):
+        return saved
     account = db.scalar(
         select(Account).where(Account.id == payload.account_id, Account.user_id == user_id)
     )
@@ -208,6 +214,7 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         merchant=payload.merchant,
         tags=payload.tags,
         receipt_url=payload.receipt_url,
+        client_key=payload.client_key,
     )
     account.balance = Decimal(account.balance) - amount
     db.add(txn)

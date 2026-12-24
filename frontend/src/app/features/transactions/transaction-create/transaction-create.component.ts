@@ -87,6 +87,7 @@ export class TransactionCreateComponent implements OnInit {
     this.error.set(null);
     const value = this.form.getRawValue();
     const body = {
+      client_key: crypto.randomUUID(),
       txn_type: value.txn_type,
       account_id: value.account_id,
       category_id: value.category_id || null,

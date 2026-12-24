@@ -58,6 +58,8 @@ class CategoryPublic(BaseModel):
 
 
 class ExpenseCreate(BaseModel):
+    # Made by the app for each entry, so sending it again after a lost reply saves it once.
+    client_key: str | None = Field(default=None, max_length=64)
     account_id: UUID
     category_id: UUID | None = None
     amount: Decimal = Field(gt=0)
@@ -67,6 +69,8 @@ class ExpenseCreate(BaseModel):
 
 
 class TransactionCreate(BaseModel):
+    # Made by the app for each entry, so sending it again after a lost reply saves it once.
+    client_key: str | None = Field(default=None, max_length=64)
     txn_type: str
     account_id: UUID
     category_id: UUID | None = None

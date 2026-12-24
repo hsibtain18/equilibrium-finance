@@ -56,6 +56,8 @@ export interface AccountCreatePayload {
 }
 
 export interface ExpenseCreatePayload {
+  /** Same value on every resend of one entry, so the server saves it once. */
+  client_key?: string;
   account_id: string;
   category_id?: string | null;
   amount: number | string;
@@ -98,6 +100,8 @@ export interface IdentityProof {
 }
 
 export interface TransferPayload {
+  /** Same value on every resend of one entry, so the server saves it once. */
+  client_key?: string;
   from_account_id: string;
   to_account_id: string;
   amount: number | string;

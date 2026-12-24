@@ -10,6 +10,8 @@ from app.schemas.ledger import TransactionPublic
 
 
 class TransferCreate(BaseModel):
+    # Made by the app for each entry, so sending it again after a lost reply saves it once.
+    client_key: str | None = Field(default=None, max_length=64)
     from_account_id: UUID
     to_account_id: UUID
     amount: Decimal = Field(gt=0)
@@ -35,6 +37,8 @@ class SplitLine(BaseModel):
 
 
 class ExpenseCreateV2(BaseModel):
+    # Made by the app for each entry, so sending it again after a lost reply saves it once.
+    client_key: str | None = Field(default=None, max_length=64)
     account_id: UUID
     category_id: UUID | None = None
     amount: Decimal = Field(gt=0)
