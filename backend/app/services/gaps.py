@@ -65,6 +65,23 @@ def save_receipt(db: Session, user_id: UUID, txn_id: UUID, filename: str, data: 
     return to_transaction_public(db, txn)
 
 
+def can_view_receipt(db: Session, user_id: UUID, filename: str) -> bool:
+    """The owner of the expense, and the people it is shared with, may see its receipt."""
+    try:
+        txn_id = UUID(filename.split("_", 1)[0])  # names start with the transaction they belong to
+    except ValueError:
+        return False
+    txn = db.get(Transaction, txn_id)
+    if txn is None:
+        return False
+    if txn.user_id == user_id or (txn.group_id and _user_in_group(db, user_id, txn.group_id)):
+        return True
+    split = select(TransactionSplit.id).where(
+        TransactionSplit.transaction_id == txn_id, TransactionSplit.user_id == user_id
+    )
+    return db.scalar(split.limit(1)) is not None
+
+
 def get_or_create_settings(db: Session, user: User) -> UserSettings:
     row = db.scalar(select(UserSettings).where(UserSettings.user_id == user.id))
     if row is None:

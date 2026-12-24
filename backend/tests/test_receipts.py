@@ -50,7 +50,12 @@ def test_upload_and_fetch_receipt() -> None:
     assert updated["receipt_url"].startswith("/api/v1/receipts/")
 
     filename = updated["receipt_url"].rsplit("/", 1)[-1]
-    fetch = client.get(f"/api/v1/receipts/{filename}")
+    # Only with a sign-in, and only for someone entitled to the expense.
+    url = f"/api/v1/receipts/{filename}"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers=register_and_login()["headers"]).status_code == 404
+
+    fetch = client.get(url, headers=auth["headers"])
     assert fetch.status_code == 200
     assert fetch.content == b"\xff\xd8fakejpeg"
 

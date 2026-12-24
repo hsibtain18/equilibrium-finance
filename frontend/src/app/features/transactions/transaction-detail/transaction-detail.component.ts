@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { SplitLine, TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { saveBinaryFile } from '../../../shared/files/save-file';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
@@ -34,7 +35,10 @@ export class TransactionDetailComponent implements OnInit {
   readonly txn = signal<TransactionPublic | null>(null);
   readonly edits = signal<TransactionEditPublic[]>([]);
   readonly splits = signal<SplitLine[]>([]);
+  /** A link typed into the expense; uploaded files use the two signals below. */
   readonly receiptPreview = signal<string | null>(null);
+  readonly receiptBlob = signal<Blob | null>(null);
+  readonly receiptImage = signal<string | null>(null);
   readonly saving = signal(false);
   readonly message = signal<string | null>(null);
   readonly preview = signal(false);
@@ -49,6 +53,7 @@ export class TransactionDetailComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.forgetReceipt());
     // The panel stays mounted while the user taps another row, so follow the id.
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
@@ -72,7 +77,7 @@ export class TransactionDetailComponent implements OnInit {
     this.ledger.getTransaction(id).subscribe({
       next: (txn) => {
         this.txn.set(txn);
-        this.receiptPreview.set(this.ledger.receiptAbsoluteUrl(txn.receipt_url));
+        this.showReceipt(txn.receipt_url);
         this.form.patchValue({
           merchant: txn.merchant ?? '',
           note: txn.note ?? '',
@@ -91,6 +96,37 @@ export class TransactionDetailComponent implements OnInit {
       next: (edits) => this.edits.set(edits),
       error: () => this.edits.set([]),
     });
+  }
+
+  private showReceipt(path: string | null | undefined): void {
+    this.forgetReceipt();
+    if (!path?.startsWith('/api/v1/receipts/')) {
+      this.receiptPreview.set(this.ledger.receiptAbsoluteUrl(path));
+      return;
+    }
+    this.receiptPreview.set(null);
+    this.ledger.getReceipt(path).subscribe({
+      next: (blob) => {
+        this.receiptBlob.set(blob);
+        if (blob.type.startsWith('image/')) this.receiptImage.set(URL.createObjectURL(blob));
+      },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load the receipt')),
+    });
+  }
+
+  private forgetReceipt(): void {
+    const image = this.receiptImage();
+    if (image) URL.revokeObjectURL(image);
+    this.receiptImage.set(null);
+    this.receiptBlob.set(null);
+  }
+
+  saveReceipt(): void {
+    const blob = this.receiptBlob();
+    const path = this.txn()?.receipt_url;
+    if (!blob || !path) return;
+    const extension = path.slice(path.lastIndexOf('.'));
+    saveBinaryFile(blob, `receipt${extension}`).catch(() => this.error.set('Could not save the receipt'));
   }
 
   save(): void {
@@ -152,7 +188,6 @@ export class TransactionDetailComponent implements OnInit {
     this.ledger.uploadReceipt(current.id, file).subscribe({
       next: (txn) => {
         this.txn.set(txn);
-        this.receiptPreview.set(this.ledger.receiptAbsoluteUrl(txn.receipt_url));
         this.message.set('Receipt uploaded');
         this.load(txn.id);
       },

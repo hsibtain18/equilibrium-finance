@@ -281,6 +281,14 @@ export class LedgerService {
     });
   }
 
+  /** Uploaded receipts need the sign-in, so they are fetched rather than linked to. */
+  getReceipt(path: string): Observable<Blob> {
+    return this.http.get(this.receiptAbsoluteUrl(path)!, {
+      headers: this.authHeaders(),
+      responseType: 'blob',
+    });
+  }
+
   listEdits(id: string): Observable<TransactionEditPublic[]> {
     return this.http.get<TransactionEditPublic[]>(`${API_BASE_URL}/transactions/${id}/edits`, {
       headers: this.authHeaders(),

@@ -38,10 +38,13 @@ _SECRET = re.compile(r"password|token|secret|hash|keys", re.IGNORECASE)
 
 
 def receipt_files(db: Session, user_id: UUID) -> list[Path]:
-    urls = db.scalars(
-        select(Transaction.receipt_url).where(Transaction.user_id == user_id, Transaction.receipt_url.is_not(None))
+    rows = db.execute(
+        select(Transaction.id, Transaction.receipt_url).where(
+            Transaction.user_id == user_id, Transaction.receipt_url.is_not(None)
+        )
     ).all()
-    files = [UPLOAD_DIR / Path(url).name for url in urls]
+    # receipt_url can be typed in by the app, so only take files that were uploaded to that entry.
+    files = [UPLOAD_DIR / Path(url).name for txn_id, url in rows if Path(url).name.startswith(f"{txn_id}_")]
     return [f for f in files if f.is_file()]
 
 

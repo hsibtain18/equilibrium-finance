@@ -84,7 +84,12 @@
 
       <div class="eq-card card">
         <h2>Receipt</h2>
-        @if (receiptPreview()) {
+        @if (receiptImage()) {
+          <img class="receipt-image" [src]="receiptImage()!" alt="Receipt" />
+        }
+        @if (receiptBlob()) {
+          <button type="button" class="receipt-link" (click)="saveReceipt()">Save or share receipt</button>
+        } @else if (receiptPreview()) {
           <a class="receipt-link" [href]="receiptPreview()!" target="_blank" rel="noopener">
             View attached receipt
           </a>
