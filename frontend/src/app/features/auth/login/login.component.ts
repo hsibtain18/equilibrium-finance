@@ -16,6 +16,7 @@ const SLOW_HINT_MS = 6_000;
 
 const DEMO_EMAIL = 'demo@equilibrium.finance';
 const DEMO_PASSWORD = 'EquilibriumDemo1!';
+const PREFILL = !environment.production || environment.prefillDemoLogin;
 
 @Component({
   selector: 'app-login',
@@ -50,11 +51,11 @@ export class LoginComponent {
 
   readonly form = this.fb.nonNullable.group({
     email: [
-      environment.production ? '' : DEMO_EMAIL,
+      PREFILL ? DEMO_EMAIL : '',
       [Validators.required, Validators.email],
     ],
     password: [
-      environment.production ? '' : DEMO_PASSWORD,
+      PREFILL ? DEMO_PASSWORD : '',
       [Validators.required, Validators.minLength(10)],
     ],
     remember: [true],

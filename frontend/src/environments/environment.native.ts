@@ -41,5 +41,6 @@ function nativeApiBase(): string {
 
 export const environment = {
   production: false,
+  prefillDemoLogin: false,
   apiBaseUrl: nativeApiBase(),
 };
