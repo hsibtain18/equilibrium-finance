@@ -55,3 +55,6 @@ design/stitch/
 /Users/
 
 backend/uploads/
+
+# Local scratch
+.tmp/
