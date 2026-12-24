@@ -15,6 +15,7 @@ from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.recurring import RecurringCreate, RecurringPublic, RecurringRunResult, RecurringUpdate
 from app.services.auth import AuthError
+from app.services.budget_alerts import check_budget_alert
 from app.services.sample_data import assert_ledger_writable
 
 
@@ -162,6 +163,9 @@ def _post_occurrence(db: Session, user_id: UUID, rule: RecurringRule, occurred_o
     else:
         account.balance = Decimal(account.balance) + amount
     db.add(txn)
+    if rule.txn_type == "expense":
+        db.flush()
+        check_budget_alert(db, user_id, rule.category_id, occurred_on)
 
 
 def run_due_recurring(db: Session, user: User, *, as_of: date | None = None) -> RecurringRunResult:
@@ -176,6 +180,7 @@ def run_due_recurring(db: Session, user: User, *, as_of: date | None = None) -> 
                 RecurringRule.is_active.is_(True),
                 RecurringRule.next_run_on <= today,
             )
+            .with_for_update()
         ).all()
     )
 

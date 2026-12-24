@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # Only honor X-Forwarded-For when the API sits behind a trusted reverse proxy.
     trust_proxy_headers: bool = Field(default=False, alias="TRUST_PROXY_HEADERS")
 
+    # Hourly job that posts recurring payments.
+    scheduler_enabled: bool = Field(default=True, alias="SCHEDULER_ENABLED")
+
     # Outgoing email (invites, friend requests, shared-expense alerts). Leave SMTP_HOST empty to
     # disable delivery: messages are logged + kept in an in-memory outbox and marked not_configured.
     # Sends over HTTPS instead of SMTP. SMTP_FROM must be a sender you verified with Brevo.
