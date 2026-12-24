@@ -64,6 +64,15 @@ def google_credential_sources(db: Session) -> dict[str, str]:
     return out
 
 
+def use_saved_google_credentials(db: Session, client_id: str) -> None:
+    """A Google provider row outranks /admin/config, so keys saved there must not be shadowed by old ones."""
+    row = db.scalar(select(SocialProvider).where(SocialProvider.provider_key == "google"))
+    if row is not None:
+        row.client_id = client_id
+        row.client_secret = None  # the encrypted copy in /admin/config is the one to use
+        db.commit()
+
+
 def list_public_providers(db: Session) -> list[SocialProviderPublic]:
     rows = db.scalars(
         select(SocialProvider)

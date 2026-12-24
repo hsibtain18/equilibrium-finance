@@ -129,3 +129,24 @@ def test_google_endpoint_saves_and_reports_runtime_source(monkeypatch) -> None:
     assert "client_id=id-123.apps.googleusercontent.com" in start.headers["location"]
 
     assert client.delete("/api/v1/admin/config/google", headers=ADMIN).status_code == 204
+
+
+def test_saving_google_keys_replaces_the_ones_on_an_existing_provider(monkeypatch) -> None:
+    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-key")
+    get_settings.cache_clear()
+    old = client.post(
+        "/api/v1/auth/social-providers", headers=ADMIN,
+        json={"provider_key": "google", "display_name": "Google",
+              "client_id": "old-placeholder-id", "client_secret": "old-placeholder-secret"},
+    )
+    assert old.status_code == 201, old.text
+
+    res = client.put(
+        "/api/v1/admin/config/google", headers=ADMIN,
+        json={"client_id": "new-real-client-id", "client_secret": "new-real-secret"},
+    )
+
+    assert res.status_code == 200, res.text
+    assert res.json()["client_id"] == "new-real-client-id"
+    assert res.json()["client_secret_source"] == "config"
+    client.delete("/api/v1/admin/config/google", headers=ADMIN)

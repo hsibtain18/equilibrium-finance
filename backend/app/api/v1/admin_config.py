@@ -71,6 +71,7 @@ def save_google(payload: GoogleConfigIn, request: Request, db: Session = Depends
     config_store.upsert_config(
         db, "google.client_secret", payload.client_secret.strip(), True, "Google OAuth web client secret"
     )
+    social.use_saved_google_credentials(db, payload.client_id.strip())
     return _google_status(db, request)
 
 
