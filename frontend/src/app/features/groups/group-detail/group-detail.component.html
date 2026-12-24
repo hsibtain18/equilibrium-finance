@@ -15,6 +15,11 @@
     @if (detail(); as g) {
       <span class="status" [class.active]="g.status === 'active'"><span class="dot"></span>{{ g.status }}</span>
     }
+    @if (detail(); as g) {
+      @if (isOwner(g)) {
+        <button type="button" class="row-menu" (click)="manage(g)" [attr.aria-label]="'Edit or delete ' + g.name"><span class="material-symbols-outlined">more_vert</span></button>
+      }
+    }
   </header>
 
   @if (preview()) {

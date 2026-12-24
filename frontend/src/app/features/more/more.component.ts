@@ -95,5 +95,6 @@ export class MoreComponent {
     { path: '/groups', icon: 'luggage', title: 'Trips & groups', hint: 'Shared ledgers and settling up' },
     { path: '/recurring', icon: 'event_repeat', title: 'Recurring', hint: 'Bills and income on a schedule' },
     { path: '/settings', icon: 'settings', title: 'Settings', hint: 'Profile, country, notifications' },
+    { path: '/categories/new', icon: 'category', title: 'Categories', hint: 'Add, rename or delete' },
   ];
 }

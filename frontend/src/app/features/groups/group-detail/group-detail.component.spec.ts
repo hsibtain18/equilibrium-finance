@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 
 import { OnboardingStatus } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { GroupDetailComponent } from './group-detail.component';
 
 describe('GroupDetailComponent', () => {
@@ -41,6 +42,7 @@ describe('GroupDetailComponent', () => {
       imports: [GroupDetailComponent],
       providers: [
         { provide: LedgerService, useValue: ledger },
+        { provide: AuthService, useValue: { getUserId: () => 'u1' } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'g1' } } } },
       ],
     }).compileComponents();

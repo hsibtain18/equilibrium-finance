@@ -29,6 +29,29 @@ export class ConfirmService {
     return role === 'confirm';
   }
 
+  /** Several labelled fields at once. Resolves null on cancel. */
+  async form(header: string, fields: FormFieldSpec[], confirmText = 'Save'): Promise<Record<string, string> | null> {
+    const alert = await this.alerts.create({
+      header,
+      cssClass: 'eq-alert',
+      inputs: fields.map((f) => ({
+        name: f.name,
+        type: f.type ?? 'text',
+        value: f.value ?? '',
+        placeholder: f.label,
+        attributes: { 'aria-label': f.label, ...(f.type === 'number' ? { inputmode: 'decimal' } : {}) },
+      })),
+      buttons: [
+        { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
+        { text: confirmText, role: 'confirm', cssClass: 'eq-alert-ok' },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss<{ values: Record<string, string> }>();
+    if (role !== 'confirm') return null;
+    return Object.fromEntries(fields.map((f) => [f.name, String(data?.values?.[f.name] ?? '').trim()]));
+  }
+
   /** Styled replacement for window.prompt(). Resolves null on cancel. */
   async askText({ header, message, confirmText = 'Save', value = '', placeholder, type = 'text', attributes, destructive }: TextOptions): Promise<string | null> {
     const alert = await this.alerts.create({
@@ -57,4 +80,11 @@ export interface TextOptions {
   /** Replaces the input's default attributes. */
   attributes?: Record<string, string | number>;
   destructive?: boolean;
+}
+
+export interface FormFieldSpec {
+  name: string;
+  label: string;
+  value?: string;
+  type?: 'text' | 'number' | 'email' | 'tel';
 }

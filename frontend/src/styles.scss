@@ -517,3 +517,18 @@ html[data-theme='light'] {
 html[data-theme='dark'] {
   color-scheme: dark;
 }
+
+/* The "⋮" button that opens a row's edit and delete menu. */
+.row-menu {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--eq-on-surface-variant);
+  cursor: pointer;
+}

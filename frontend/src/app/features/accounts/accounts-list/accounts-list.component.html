@@ -76,6 +76,7 @@
               </p>
               <span class="eq-pill safe">{{ account.currency_code }}</span>
             </div>
+            <button type="button" class="row-menu" (click)="manage(account)" [attr.aria-label]="'Edit or delete ' + account.name"><span class="material-symbols-outlined">more_vert</span></button>
           </div>
         </li>
       }

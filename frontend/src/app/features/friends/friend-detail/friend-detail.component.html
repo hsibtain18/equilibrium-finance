@@ -4,6 +4,9 @@
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
     <h1>{{ history()?.person?.display_name || 'Friend' }}</h1>
+    @if (history(); as h) {
+      <button type="button" class="row-menu" (click)="manage()" [attr.aria-label]="'Edit or delete ' + h.person.display_name"><span class="material-symbols-outlined">more_vert</span></button>
+    }
   </header>
 
   @if (preview()) {
@@ -159,6 +162,9 @@
                 {{ e.kind === 'settlement' ? (sign(e) > 0 ? '+' : '-') : e.direction === 'they_owe' ? '+' : '-'
                 }}{{ num(e.amount) | money }}
               </p>
+              @if (e.kind === 'iou') {
+                <button type="button" class="row-menu" (click)="manageIou(e)" [attr.aria-label]="'Edit or delete ' + e.title"><span class="material-symbols-outlined">more_vert</span></button>
+              }
             </li>
           } @empty {
             <li class="eq-card empty"><p>Nothing here yet. Split a bill with {{ h.person.display_name }} and it shows up here.</p></li>

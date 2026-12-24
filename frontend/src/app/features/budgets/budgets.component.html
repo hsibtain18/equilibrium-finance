@@ -106,6 +106,7 @@
               <strong>{{ b.spent_amount | money }}</strong>
               <span class="muted">of {{ b.limit_amount | money }}</span>
             </div>
+            <button type="button" class="row-menu" (click)="manageBudget(b)" [attr.aria-label]="'Edit or delete ' + b.category_name"><span class="material-symbols-outlined">more_vert</span></button>
           </div>
           <div class="bar"><span [style.width.%]="Math.min(b.progress_pct, 100)"></span></div>
           <div class="vault-meta">

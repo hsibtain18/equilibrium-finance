@@ -3,7 +3,7 @@
     <a routerLink="/home" class="back" aria-label="Back">
       <span class="material-symbols-outlined">arrow_back</span>
     </a>
-    <h1>Add category</h1>
+    <h1>Categories</h1>
   </header>
 
   @if (preview()) {
@@ -66,4 +66,19 @@
       {{ submitting() ? 'Saving…' : 'Save category' }}
     </button>
   </form>
+
+  @if (categories().length) {
+    <div class="eq-card existing">
+      <h2>Your categories</h2>
+      <ul>
+        @for (c of categories(); track c.id) {
+          <li>
+            <span class="material-symbols-outlined">{{ c.icon || 'category' }}</span>
+            <span class="label">{{ c.name }} <small>{{ c.kind === 'income' ? 'Income' : 'Expense' }}</small></span>
+            <button type="button" class="row-menu" (click)="manage(c)" [attr.aria-label]="'Edit or delete ' + c.name"><span class="material-symbols-outlined">more_vert</span></button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
 </section>

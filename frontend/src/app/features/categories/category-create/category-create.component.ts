@@ -2,7 +2,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { CategoryPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { ConfirmService } from '../../../shared/confirm/confirm.service';
+import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 
@@ -17,6 +20,10 @@ export class CategoryCreateComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly actions = inject(ItemActionsService);
+  private readonly confirm = inject(ConfirmService);
+
+  readonly categories = signal<CategoryPublic[]>([]);
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
@@ -28,6 +35,7 @@ export class CategoryCreateComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.load();
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => this.preview.set(ob.sample_data_active),
     });
@@ -38,6 +46,29 @@ export class CategoryCreateComponent implements OnInit {
     kind: ['expense' as 'expense' | 'income', Validators.required],
     icon: [''],
   });
+
+  load(): void {
+    this.ledger.listCategories().subscribe({ next: (list) => this.categories.set(list) });
+  }
+
+  async manage(category: CategoryPublic): Promise<void> {
+    if (this.preview()) return;
+    const action = await this.actions.menu(category.name, [
+      { id: 'edit', text: 'Rename' },
+      { id: 'delete', text: 'Delete category', destructive: true },
+    ]);
+    if (action === 'edit') {
+      const name = await this.confirm.askText({ header: 'Rename category', value: category.name });
+      if (!name?.trim()) return;
+      if (await this.actions.run(this.ledger.updateCategory(category.id, { name: name.trim() }), 'Category saved.')) this.load();
+    } else if (action === 'delete') {
+      const sure = await this.actions.confirmDelete(
+        `Delete "${category.name}"?`,
+        'Its entries stay, without a category. Budgets for it are removed.',
+      );
+      if (sure && (await this.actions.run(this.ledger.deleteCategory(category.id), 'Category deleted.'))) this.load();
+    }
+  }
 
   submit(): void {
     if (this.preview()) return;

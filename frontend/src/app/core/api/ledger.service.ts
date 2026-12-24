@@ -743,6 +743,54 @@ export class LedgerService {
     );
   }
 
+  updateAccount(id: string, changes: Record<string, unknown>): Observable<AccountPublic> {
+    return this.http.patch<AccountPublic>(`${API_BASE_URL}/accounts/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deleteAccount(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/accounts/${id}`, { headers: this.authHeaders() });
+  }
+
+  updateCategory(id: string, changes: Record<string, unknown>): Observable<CategoryPublic> {
+    return this.http.patch<CategoryPublic>(`${API_BASE_URL}/categories/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deleteCategory(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/categories/${id}`, { headers: this.authHeaders() });
+  }
+
+  updateBudget(id: string, changes: Record<string, unknown>): Observable<BudgetPublic> {
+    return this.http.patch<BudgetPublic>(`${API_BASE_URL}/budgets/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deleteBudget(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/budgets/${id}`, { headers: this.authHeaders() });
+  }
+
+  updateGroup(id: string, changes: Record<string, unknown>): Observable<GroupDetailPublic> {
+    return this.http.patch<GroupDetailPublic>(`${API_BASE_URL}/groups/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deleteGroup(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/groups/${id}`, { headers: this.authHeaders() });
+  }
+
+  updatePerson(id: string, changes: Record<string, unknown>): Observable<PersonPublic> {
+    return this.http.patch<PersonPublic>(`${API_BASE_URL}/people/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deletePerson(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/people/${id}`, { headers: this.authHeaders() });
+  }
+
+  updateIou(id: string, changes: Record<string, unknown>): Observable<IouPublic> {
+    return this.http.patch<IouPublic>(`${API_BASE_URL}/ious/${id}`, changes, { headers: this.authHeaders() });
+  }
+
+  deleteIou(id: string): Observable<void> {
+    return this.http.delete<void>(`${API_BASE_URL}/ious/${id}`, { headers: this.authHeaders() });
+  }
+
   exportAllData(): Observable<Blob> {
     return this.http.get(`${API_BASE_URL}/me/export`, { headers: this.authHeaders(), responseType: 'blob' });
   }

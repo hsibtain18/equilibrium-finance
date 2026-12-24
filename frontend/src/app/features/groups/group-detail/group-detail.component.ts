@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { GroupDetailPublic, GroupPool } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -7,6 +7,9 @@ import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-bann
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ConfirmService } from '../../../shared/confirm/confirm.service';
+import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 
 @Component({
   selector: 'app-group-detail',
@@ -19,6 +22,10 @@ export class GroupDetailComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+  private readonly confirm = inject(ConfirmService);
+  private readonly actions = inject(ItemActionsService);
 
   readonly detail = signal<GroupDetailPublic | null>(null);
   readonly settling = signal(false);
@@ -43,6 +50,33 @@ export class GroupDetailComponent implements OnInit {
       next: (detail) => this.detail.set(detail),
       error: (err) => this.error.set(apiErrorMessage(err, 'Group not found')),
     });
+  }
+
+  /** Only the person who made the trip can change it. */
+  isOwner(group: GroupDetailPublic): boolean {
+    const me = this.auth.getUserId();
+    return group.members.some((m) => m.role === 'owner' && m.user_id === me);
+  }
+
+  async manage(group: GroupDetailPublic): Promise<void> {
+    if (this.preview()) return;
+    const action = await this.actions.menu(group.name, [
+      { id: 'edit', text: 'Rename' },
+      { id: 'delete', text: 'Delete', destructive: true },
+    ]);
+    if (action === 'edit') {
+      const name = await this.confirm.askText({ header: 'Rename', value: group.name });
+      if (!name?.trim()) return;
+      if (await this.actions.run(this.ledger.updateGroup(group.id, { name: name.trim() }), 'Saved.')) this.load(group.id);
+    } else if (action === 'delete') {
+      const sure = await this.actions.confirmDelete(
+        `Delete "${group.name}"?`,
+        'The expenses stay in your transactions, and what people owe does not change.',
+      );
+      if (sure && (await this.actions.run(this.ledger.deleteGroup(group.id), 'Deleted.'))) {
+        void this.router.navigateByUrl('/groups');
+      }
+    }
   }
 
   settle(): void {

@@ -11,6 +11,10 @@ describe('AuthService', () => {
   let http: HttpTestingController;
   let navigateByUrl: jasmine.Spy;
 
+  // The currency is remembered in localStorage; other specs expect the default.
+  afterAll(() => localStorage.removeItem('eq_currency'));
+  afterEach(() => localStorage.removeItem('eq_currency'));
+
   beforeEach(() => {
     localStorage.clear();
     navigateByUrl = jasmine.createSpy('navigateByUrl');

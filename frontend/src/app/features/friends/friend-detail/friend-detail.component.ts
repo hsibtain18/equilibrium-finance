@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { apiErrorMessage } from '../../../core/api/api-status.service';
@@ -11,6 +11,7 @@ import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-bann
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 
 type Filter = 'all' | 'bills' | 'payments';
 
@@ -26,6 +27,8 @@ export class FriendDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly router = inject(Router);
+  private readonly actions = inject(ItemActionsService);
 
   readonly history = signal<PersonHistory | null>(null);
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
@@ -82,6 +85,55 @@ export class FriendDetailComponent implements OnInit {
         this.error.set(apiErrorMessage(err, 'Could not load this friend.'));
       },
     });
+  }
+
+  async manage(): Promise<void> {
+    const person = this.history()?.person;
+    if (!person || this.preview()) return;
+    const action = await this.actions.menu(person.display_name, [
+      { id: 'edit', text: 'Edit details' },
+      { id: 'delete', text: 'Delete friend', destructive: true },
+    ]);
+    if (action === 'edit') {
+      const fields = [
+        { name: 'display_name', label: 'Name', value: person.display_name },
+        { name: 'phone', label: 'Phone', type: 'tel' as const, value: person.phone ?? '' },
+      ];
+      // Someone on the app owns their email address.
+      if (!person.linked_user_id) fields.push({ name: 'email', label: 'Email', value: person.email ?? '' });
+      const values = await this.confirm.form('Edit friend', fields);
+      if (!values?.['display_name']) return;
+      if (await this.actions.run(this.ledger.updatePerson(person.id, values), 'Saved.')) this.load();
+    } else if (action === 'delete') {
+      const sure = await this.actions.confirmDelete(
+        `Delete ${person.display_name}?`,
+        'They leave your friends list. Past expenses and trips keep their name.',
+      );
+      if (sure && (await this.actions.run(this.ledger.deletePerson(person.id), 'Friend deleted.'))) {
+        void this.router.navigateByUrl('/friends');
+      }
+    }
+  }
+
+  /** IOUs you wrote down yourself. Ones from shared expenses follow the expense. */
+  async manageIou(event: HistoryEvent): Promise<void> {
+    const id = event.iou_id;
+    if (!id || this.preview()) return;
+    const action = await this.actions.menu(event.title, [
+      { id: 'edit', text: 'Edit amount or note' },
+      { id: 'delete', text: 'Delete IOU', destructive: true },
+    ]);
+    if (action === 'edit') {
+      const values = await this.confirm.form('Edit IOU', [
+        { name: 'amount', label: 'Amount', type: 'number', value: String(Number(event.amount)) },
+        { name: 'note', label: 'Note', value: event.title === 'IOU' ? '' : event.title },
+      ]);
+      if (!values || Number(values['amount']) <= 0) return;
+      if (await this.actions.run(this.ledger.updateIou(id, values), 'IOU saved.')) this.load();
+    } else if (action === 'delete') {
+      const sure = await this.actions.confirmDelete('Delete this IOU?', 'It and its recorded payments are removed.');
+      if (sure && (await this.actions.run(this.ledger.deleteIou(id), 'IOU deleted.'))) this.load();
+    }
   }
 
   async settle(direction: 'they_owe' | 'i_owe'): Promise<void> {

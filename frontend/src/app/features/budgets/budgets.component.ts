@@ -214,6 +214,46 @@ export class BudgetsComponent implements OnInit {
     this.error.set(apiErrorMessage(err, fallback));
   }
 
+  async manageBudget(budget: BudgetPublic): Promise<void> {
+    if (this.preview()) return;
+    const name = budget.category_name ?? 'Budget';
+    const action = await this.sheets.create({
+      header: name,
+      cssClass: 'eq-sheet',
+      buttons: [
+        { text: 'Change limit', data: 'edit' },
+        { text: 'Remove budget', role: 'destructive', data: 'delete' },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await action.present();
+    const { data } = await action.onDidDismiss();
+    if (data === 'edit') {
+      const limit = await this.confirm.askText({
+        header: `${name} limit`,
+        value: String(Number(budget.limit_amount)),
+        type: 'number',
+      });
+      if (!limit || Number(limit) <= 0) return;
+      this.ledger.updateBudget(budget.id, { limit_amount: limit }).subscribe({
+        next: () => this.reload(),
+        error: (err) => this.fail(err, 'Could not change the limit'),
+      });
+    } else if (data === 'delete') {
+      const ok = await this.confirm.ask({
+        header: `Remove the ${name} budget?`,
+        message: 'Your expenses are not affected.',
+        confirmText: 'Remove',
+        destructive: true,
+      });
+      if (!ok) return;
+      this.ledger.deleteBudget(budget.id).subscribe({
+        next: () => this.reload(),
+        error: (err) => this.fail(err, 'Could not remove the budget'),
+      });
+    }
+  }
+
   status(b: BudgetPublic): 'ok' | 'near' | 'over' {
     if (b.progress_pct > 100) return 'over';
     if (b.progress_pct >= 80) return 'near';
