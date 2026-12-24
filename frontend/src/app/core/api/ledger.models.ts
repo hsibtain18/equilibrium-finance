@@ -228,6 +228,17 @@ export interface MonthlyReport {
   categories: CategorySpend[];
 }
 
+export interface RangeReport {
+  date_from: string;
+  date_to: string;
+  currency_code: string;
+  spent: number | string;
+  income: number | string;
+  net: number | string;
+  months: { month: string; spent: number | string; income: number | string }[];
+  categories: { category_id: string | null; name: string; amount: number | string; share_pct: number }[];
+}
+
 export interface BudgetPublic {
   id: string;
   category_id: string;

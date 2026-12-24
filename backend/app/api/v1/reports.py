@@ -1,13 +1,13 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.reports import MonthlyReport
-from app.services.reports import monthly_report
+from app.schemas.reports import MonthlyReport, RangeReport
+from app.services.reports import monthly_report, range_report
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
@@ -23,3 +23,17 @@ def get_monthly_report(
     return monthly_report(
         db, current_user.id, year or today.year, month or today.month, current_user.currency_code
     )
+
+
+@router.get("/range", response_model=RangeReport)
+def get_range_report(
+    date_from: date,
+    date_to: date,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> RangeReport:
+    if date_from > date_to:
+        raise HTTPException(status_code=422, detail="The start date is after the end date")
+    if date_from.year < 2000 or date_to.year > 2100 or (date_to - date_from).days > 1830:
+        raise HTTPException(status_code=422, detail="Choose a period of up to five years")
+    return range_report(db, current_user.id, date_from, date_to, current_user.currency_code)

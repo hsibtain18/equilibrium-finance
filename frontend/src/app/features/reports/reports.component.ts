@@ -1,13 +1,15 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { LedgerService } from '../../core/api/ledger.service';
-import { MonthlyReport } from '../../core/api/ledger.models';
+import { MonthlyReport, RangeReport } from '../../core/api/ledger.models';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { MoneyPipe } from '../../shared/money/money.pipe';
+import { localToday } from '../../shared/date/local-date';
 
 /** Where the month went: totals, month-over-month change and a per-category breakdown. */
 @Component({
@@ -18,6 +20,7 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
     <section class="page">
       <header class="topbar">
         <h1>Reports</h1>
+        @if (span() === 'month') {
         <div class="months">
           <button type="button" class="icon-btn" (click)="shift(-1)" aria-label="Previous month">
             <span class="material-symbols-outlined">chevron_left</span>
@@ -27,13 +30,29 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
             <span class="material-symbols-outlined">chevron_right</span>
           </button>
         </div>
+        }
       </header>
+
+      <div class="spans" role="group" aria-label="Period">
+        @for (s of spans; track s.id) {
+          <button type="button" [class.on]="span() === s.id" [attr.aria-pressed]="span() === s.id" (click)="pick(s.id)">
+            {{ s.label }}
+          </button>
+        }
+      </div>
+
+      @if (span() === 'custom') {
+        <div class="custom">
+          <label>From <input #from type="date" [value]="dateFrom()" [max]="dateTo()" (change)="setDates(from.value, dateTo())" /></label>
+          <label>To <input #to type="date" [value]="dateTo()" [min]="dateFrom()" (change)="setDates(dateFrom(), to.value)" /></label>
+        </div>
+      }
 
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
       }
 
-      @if (report(); as r) {
+      @if (span() === 'month' && report(); as r) {
         <article class="eq-card totals">
           <div>
             <p class="eq-label">Spent</p>
@@ -79,7 +98,62 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
             </ul>
           </article>
         }
-      } @else if (loading()) {
+      }
+      @if (span() !== 'month' && range(); as r) {
+        <article class="eq-card totals">
+          <div>
+            <p class="eq-label">Spent</p>
+            <p class="big">{{ r.spent | money }}</p>
+            <p class="muted">About {{ average(r) | money }} a month</p>
+          </div>
+          <div class="side">
+            <p class="eq-label">Income</p>
+            <p class="amt">{{ r.income | money }}</p>
+            <p class="eq-label">Net</p>
+            <p class="amt" [class.neg]="+r.net < 0">{{ r.net | money }}</p>
+          </div>
+        </article>
+
+        @if (r.months.length > 1) {
+          <article class="eq-card cats">
+            <h3>Spending by month</h3>
+            <ul>
+              @for (m of r.months; track m.month) {
+                <li>
+                  <div class="line">
+                    <span>{{ monthName(m.month) }}</span>
+                    <span class="val">{{ m.spent | money }}</span>
+                  </div>
+                  <div class="bar"><span [style.width.%]="height(m.spent, r)"></span></div>
+                  @if (+m.income > 0) {
+                    <small class="muted">Income {{ m.income | money }}</small>
+                  }
+                </li>
+              }
+            </ul>
+          </article>
+        }
+
+        @if (r.categories.length === 0) {
+          <app-empty-state icon="insights" title="Nothing spent in this period" body="Try a longer period." />
+        } @else {
+          <article class="eq-card cats">
+            <h3>By category</h3>
+            <ul>
+              @for (c of r.categories; track c.category_id) {
+                <li>
+                  <div class="line">
+                    <span>{{ c.name }}</span>
+                    <span class="val">{{ c.amount | money }}</span>
+                  </div>
+                  <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
+                  <small class="muted">{{ c.share_pct | number: '1.0-0' }}% of spend</small>
+                </li>
+              }
+            </ul>
+          </article>
+        }
+      } @else if (loading() && (span() !== 'month' || !report())) {
         <app-skeleton variant="card" [count]="2" />
       }
     </section>
@@ -110,6 +184,11 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
     .bar { height: 8px; border-radius: 999px; background: var(--eq-surface-container-high); margin: 0.3rem 0; overflow: hidden; }
     .bar span { display: block; height: 100%; border-radius: inherit; background: var(--eq-secondary, #0a7a4f); }
     .error { color: var(--eq-error, #ba1a1a); }
+    .spans { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .spans button { min-height: 34px; padding: 0 0.8rem; border: 1px solid var(--eq-surface-container-high); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+    .spans button.on { background: var(--eq-primary); border-color: var(--eq-primary); color: var(--eq-on-primary); }
+    .custom { display: flex; gap: 0.75rem; flex-wrap: wrap; font-size: 13px; }
+    .custom input { display: block; font: inherit; padding: 0.4rem; border: 1px solid var(--eq-surface-container-high); border-radius: 8px; background: transparent; color: inherit; }
   `,
 })
 export class ReportsComponent implements OnInit {
@@ -120,6 +199,18 @@ export class ReportsComponent implements OnInit {
   readonly year = signal(this.today.getFullYear());
   readonly month = signal(this.today.getMonth() + 1);
   readonly report = signal<MonthlyReport | null>(null);
+  readonly range = signal<RangeReport | null>(null);
+  readonly spans = [
+    { id: 'month', label: 'Month' },
+    { id: '3', label: '3 months' },
+    { id: '6', label: '6 months' },
+    { id: '12', label: '12 months' },
+    { id: 'custom', label: 'Custom' },
+  ] as const;
+  readonly span = signal<'month' | '3' | '6' | '12' | 'custom'>('month');
+  readonly dateFrom = signal(`${localToday().slice(0, 7)}-01`);
+  readonly dateTo = signal(localToday());
+  private request?: Subscription;
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
 
@@ -143,18 +234,65 @@ export class ReportsComponent implements OnInit {
     this.load();
   }
 
+  pick(span: 'month' | '3' | '6' | '12' | 'custom'): void {
+    this.span.set(span);
+    if (span !== 'month' && span !== 'custom') {
+      const start = new Date(this.today.getFullYear(), this.today.getMonth() - Number(span) + 1, 1);
+      const month = String(start.getMonth() + 1).padStart(2, '0');
+      this.dateFrom.set(`${start.getFullYear()}-${month}-01`);
+      this.dateTo.set(localToday());
+    }
+    this.load();
+  }
+
+  setDates(from: string, to: string): void {
+    if (!from || !to || from > to) return;
+    this.dateFrom.set(from);
+    this.dateTo.set(to);
+    this.load();
+  }
+
+  average(r: RangeReport): number {
+    return Math.round(Number(r.spent) / Math.max(1, r.months.length));
+  }
+
+  /** Bar length against the biggest month shown. */
+  height(spent: number | string, r: RangeReport): number {
+    const top = Math.max(...r.months.map((m) => Number(m.spent)));
+    return top > 0 ? (Number(spent) / top) * 100 : 0;
+  }
+
+  monthName(key: string): string {
+    const [year, month] = key.split('-').map(Number);
+    return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  }
+
   private load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.ledger.monthlyReport(this.year(), this.month()).subscribe({
+    this.range.set(null);
+    // A slow answer for the previous choice must not overwrite this one.
+    this.request?.unsubscribe();
+    const failed = (e: unknown): void => {
+      this.error.set(apiErrorMessage(e, 'Could not load the report'));
+      this.loading.set(false);
+    };
+    if (this.span() === 'month') {
+      this.request = this.ledger.monthlyReport(this.year(), this.month()).subscribe({
+        next: (r) => {
+          this.report.set(r);
+          this.loading.set(false);
+        },
+        error: failed,
+      });
+      return;
+    }
+    this.request = this.ledger.rangeReport(this.dateFrom(), this.dateTo()).subscribe({
       next: (r) => {
-        this.report.set(r);
+        this.range.set(r);
         this.loading.set(false);
       },
-      error: (e) => {
-        this.error.set(apiErrorMessage(e, 'Could not load the report'));
-        this.loading.set(false);
-      },
+      error: failed,
     });
   }
 }

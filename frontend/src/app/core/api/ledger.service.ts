@@ -15,6 +15,7 @@ import {
   SampleQuery,
   BudgetPublic,
   MonthlyReport,
+  RangeReport,
   CategoryMatch,
   CategoryPublic,
   FriendRecordedDebt,
@@ -232,6 +233,13 @@ export class LedgerService {
     return this.http.get<MonthlyReport>(`${API_BASE_URL}/reports/monthly`, {
       headers: this.authHeaders(),
       params: new HttpParams().set('year', year).set('month', month),
+    });
+  }
+
+  rangeReport(dateFrom: string, dateTo: string): Observable<RangeReport> {
+    return this.http.get<RangeReport>(`${API_BASE_URL}/reports/range`, {
+      headers: this.authHeaders(),
+      params: new HttpParams().set('date_from', dateFrom).set('date_to', dateTo),
     });
   }
 
