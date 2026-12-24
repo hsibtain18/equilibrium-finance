@@ -512,7 +512,9 @@ def create_person(db: Session, user_id: UUID, payload: PersonCreate) -> Person:
 
 def list_people(db: Session, user_id: UUID) -> list[PersonPublic]:
     rows = db.scalars(
-        select(Person).where(Person.owner_user_id == user_id).order_by(Person.display_name.asc())
+        select(Person)
+        .where(Person.owner_user_id == user_id, Person.is_archived.is_(False))
+        .order_by(Person.display_name.asc())
     ).all()
     return [PersonPublic.model_validate(p) for p in rows]
 

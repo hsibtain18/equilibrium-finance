@@ -73,6 +73,12 @@ def _friend_person(db: Session, owner_id: UUID, other: User) -> Person | None:
     )
 
 
+def _is_friend(db: Session, owner_id: UUID, other: User) -> bool:
+    """A friend you deleted can be added again."""
+    person = _friend_person(db, owner_id, other)
+    return person is not None and not person.is_archived
+
+
 def _pending(db: Session, requester_id: UUID, email: str) -> FriendRequest | None:
     return db.scalar(
         select(FriendRequest).where(
@@ -135,7 +141,7 @@ def search_by_email(db: Session, me: User, raw_email: str) -> FriendSearchResult
     if not _same_country(me, target):
         result.relationship = "other_country"
         return result
-    if _friend_person(db, me.id, target):
+    if _is_friend(db, me.id, target):
         result.relationship = "friend"
         return result
     outgoing = _pending(db, me.id, email)
@@ -161,6 +167,7 @@ def _person_for_email(db: Session, owner_id: UUID, email: str, name: str) -> Per
         db.flush()
     elif person.status == "name_only":
         person.status = "invited"
+    person.is_archived = False
     return person
 
 
@@ -175,7 +182,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
     target = _find_user(db, email)
     if target and not _same_country(me, target):
         raise AuthError(_cross_country_message(me, target), status_code=409)
-    if target and _friend_person(db, me.id, target):
+    if target and _is_friend(db, me.id, target):
         raise AuthError("You are already friends", status_code=409)
     if _pending(db, me.id, email):
         raise AuthError("A request to this email is already pending", status_code=409)
@@ -321,6 +328,7 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
         )
         db.add(their_person)
     their_person.linked_user_id, their_person.status = acceptor.id, "on_app"
+    their_person.is_archived = False
 
     mine = db.scalar(
         select(Person).where(
@@ -334,6 +342,7 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
         mine = Person(owner_user_id=acceptor.id, display_name=requester_name, email=requester.email)
         db.add(mine)
     mine.linked_user_id, mine.status = requester.id, "on_app"
+    mine.is_archived = False
 
     if req.invite_id:
         invite = db.get(Invite, req.invite_id)

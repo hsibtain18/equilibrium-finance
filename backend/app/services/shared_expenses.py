@@ -77,6 +77,7 @@ def notify_shared_expense(
             if uid in recipients or mine:
                 recipients[uid] = share
             if mine:
+                mine.is_archived = False
                 history_path[uid] = f"/friends/{mine.id}"
 
         recipients.pop(adder_id, None)
