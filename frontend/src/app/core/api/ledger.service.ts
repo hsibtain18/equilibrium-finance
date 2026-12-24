@@ -752,6 +752,14 @@ export class LedgerService {
     return this.http.delete<void>(`${API_BASE_URL}/budgets/${id}`, { headers: this.authHeaders() });
   }
 
+  addGroupMembers(id: string, person_ids: string[]): Observable<GroupDetailPublic> {
+    return this.http.post<GroupDetailPublic>(
+      `${API_BASE_URL}/groups/${id}/members`,
+      { person_ids },
+      { headers: this.authHeaders() },
+    );
+  }
+
   updateGroup(id: string, changes: Record<string, unknown>): Observable<GroupDetailPublic> {
     return this.http.patch<GroupDetailPublic>(`${API_BASE_URL}/groups/${id}`, changes, { headers: this.authHeaders() });
   }

@@ -131,6 +131,29 @@ def owned_group(db: Session, user_id: UUID, group_id: UUID) -> ExpenseGroup:
     return group
 
 
+def add_group_members(db: Session, user_id: UUID, group_id: UUID, person_ids: list[UUID]) -> None:
+    """Add friends to a trip that already exists. Anyone already in it is left alone."""
+    owned_group(db, user_id, group_id)
+    members = db.scalars(select(ExpenseGroupMember).where(ExpenseGroupMember.group_id == group_id)).all()
+    people = {m.person_id for m in members}
+    users = {m.user_id for m in members if m.user_id}
+    for person_id in person_ids:
+        person = db.scalar(select(Person).where(Person.id == person_id, Person.owner_user_id == user_id))
+        if person is None:
+            raise AuthError("Person not found for group member", status_code=404)
+        if person.id in people or (person.linked_user_id and person.linked_user_id in users):
+            continue
+        db.add(
+            ExpenseGroupMember(
+                group_id=group_id, person_id=person.id, user_id=person.linked_user_id, role="member"
+            )
+        )
+        people.add(person.id)
+        if person.linked_user_id:
+            users.add(person.linked_user_id)
+    db.commit()
+
+
 def update_group(db: Session, user_id: UUID, group_id: UUID, payload: GroupUpdate) -> None:
     group = owned_group(db, user_id, group_id)
     if payload.name is not None:

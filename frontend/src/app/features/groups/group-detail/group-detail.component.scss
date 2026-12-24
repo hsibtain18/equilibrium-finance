@@ -362,3 +362,16 @@
     color: var(--eq-secondary);
   }
 }
+
+.add-member {
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--eq-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--eq-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}

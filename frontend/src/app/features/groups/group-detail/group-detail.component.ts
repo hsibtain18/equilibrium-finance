@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 
 import { GroupDetailPublic, GroupPool } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
@@ -77,6 +78,23 @@ export class GroupDetailComponent implements OnInit {
         void this.router.navigateByUrl('/groups');
       }
     }
+  }
+
+  async addMember(group: GroupDetailPublic): Promise<void> {
+    if (this.preview()) return;
+    const inTrip = new Set(group.members.map((m) => m.person_id));
+    const people = await firstValueFrom(this.ledger.listPeople()).catch(() => null);
+    if (!people) {
+      this.error.set('Could not load your friends');
+      return;
+    }
+    const others = people.filter((p) => !inTrip.has(p.id));
+    if (!others.length) {
+      this.message.set('Everyone you know is already in this trip. Add a friend first.');
+      return;
+    }
+    const id = await this.actions.menu('Add to this trip', others.map((p) => ({ id: p.id, text: p.display_name })));
+    if (id && (await this.actions.run(this.ledger.addGroupMembers(group.id, [id]), 'Added.'))) this.load(group.id);
   }
 
   settle(): void {

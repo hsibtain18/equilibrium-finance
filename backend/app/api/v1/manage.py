@@ -10,7 +10,7 @@ from app.api.deps import require_ledger_writable
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.ledger import AccountPublic, CategoryPublic
-from app.schemas.manage import AccountUpdate, BudgetUpdate, CategoryUpdate, GroupUpdate, IouUpdate, PersonUpdate
+from app.schemas.manage import AccountUpdate, BudgetUpdate, CategoryUpdate, GroupMembersAdd, GroupUpdate, IouUpdate, PersonUpdate
 from app.schemas.v1_extra import BudgetPublic, GroupDetailPublic, IouPublic, PersonPublic
 from app.services import manage
 from app.services.auth import AuthError
@@ -81,6 +81,17 @@ def patch_group(
     user: User = Depends(require_ledger_writable),
 ):
     _run(lambda: manage.update_group(db, user.id, group_id, payload))
+    return group_detail(db, user.id, group_id)
+
+
+@router.post("/groups/{group_id}/members", response_model=GroupDetailPublic)
+def post_group_members(
+    group_id: UUID,
+    payload: GroupMembersAdd,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_ledger_writable),
+):
+    _run(lambda: manage.add_group_members(db, user.id, group_id, payload.person_ids))
     return group_detail(db, user.id, group_id)
 
 

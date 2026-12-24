@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from uuid import UUID
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -54,6 +56,10 @@ class GroupUpdate(BaseModel):
         if value is not None and value not in {"trip", "household", "group"}:
             raise ValueError("group_type must be trip, household, or group")
         return value
+
+
+class GroupMembersAdd(BaseModel):
+    person_ids: list[UUID] = Field(min_length=1, max_length=50)
 
 
 class PersonUpdate(BaseModel):

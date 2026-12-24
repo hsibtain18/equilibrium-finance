@@ -161,6 +161,9 @@
     <section class="eq-card members">
       <div class="card-head">
         <h2>Members</h2>
+        @if (isOwner(g) && !preview()) {
+          <button type="button" class="add-member" (click)="addMember(g)">Add member</button>
+        }
       </div>
       <div class="chips">
         @for (m of g.members; track m.id) {

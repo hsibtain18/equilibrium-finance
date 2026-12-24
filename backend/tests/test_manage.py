@@ -98,3 +98,21 @@ def test_a_person_in_a_trip_is_hidden_and_the_trip_keeps_their_name():
 
     assert client.delete(f"{API}/groups/{group['id']}", headers=h).status_code == 204
     assert _get(h, "/groups") == []
+
+
+def test_members_can_be_added_after_the_trip_is_made():
+    owner = register_and_login()["headers"]
+    sam = _person(owner, "Sam")
+    ali = _person(owner, "Ali")
+    group = client.post(
+        f"{API}/groups", headers=owner,
+        json={"name": "Hunza", "group_type": "trip", "member_person_ids": [sam["id"]]},
+    ).json()
+    url = f"{API}/groups/{group['id']}/members"
+
+    res = client.post(url, headers=owner, json={"person_ids": [sam["id"], ali["id"]]})
+
+    assert res.status_code == 200, res.text
+    assert sorted(m["display_name"] for m in res.json()["members"] if m["role"] == "member") == ["Ali", "Sam"]
+    other = register_and_login()["headers"]
+    assert client.post(url, headers=other, json={"person_ids": [ali["id"]]}).status_code == 404
