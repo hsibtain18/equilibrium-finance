@@ -14,9 +14,7 @@ import { SocialButtonsComponent } from '../social-buttons/social-buttons.compone
 const SIGN_IN_TIMEOUT_MS = 75_000;
 const SLOW_HINT_MS = 6_000;
 
-const DEMO_EMAIL = 'demo@equilibrium.finance';
-const DEMO_PASSWORD = 'EquilibriumDemo1!';
-const PREFILL = !environment.production || environment.prefillDemoLogin;
+const DEMO = environment.demoLogin;
 
 @Component({
   selector: 'app-login',
@@ -51,11 +49,11 @@ export class LoginComponent {
 
   readonly form = this.fb.nonNullable.group({
     email: [
-      PREFILL ? DEMO_EMAIL : '',
+      DEMO?.email ?? '',
       [Validators.required, Validators.email],
     ],
     password: [
-      PREFILL ? DEMO_PASSWORD : '',
+      DEMO?.password ?? '',
       [Validators.required, Validators.minLength(10)],
     ],
     remember: [true],

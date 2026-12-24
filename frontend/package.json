@@ -15,7 +15,8 @@
     "cap:android": "npm run cap:sync && ./node_modules/.bin/cap open android",
     "cap:ios": "npm run cap:sync && ./node_modules/.bin/cap open ios",
     "cap:run:android": "npm run cap:sync && ./node_modules/.bin/cap run android",
-    "cap:run:ios": "npm run cap:sync && ./node_modules/.bin/cap run ios"
+    "cap:run:ios": "npm run cap:sync && ./node_modules/.bin/cap run ios",
+    "cap:sync:android:release": "ng build --configuration android-release && cap sync android"
   },
   "private": true,
   "dependencies": {
