@@ -1,7 +1,8 @@
-"""Admin data reset: wipe one user's data, or clear out throwaway test accounts."""
+"""Wiping data: a user's own, or (for the admin) one user's or the throwaway test accounts."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -18,6 +19,7 @@ from app.models.person import Person
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
 from app.models.social import SocialAccount
+from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.admin_data import (
@@ -26,6 +28,7 @@ from app.schemas.admin_data import (
     ResetUserResult,
 )
 from app.services.auth import AuthError
+from app.services.data_export import receipt_files
 from app.services.gaps import get_or_create_settings
 from app.services.sample_data import _purge_user_ledger, populate_sample_data
 
@@ -50,7 +53,7 @@ def summary(db: Session) -> DataSummary:
     )
 
 
-def _wipe(db: Session, user: User) -> dict[str, int]:
+def _wipe(db: Session, user: User, *, keep_ai_usage: bool = False) -> dict[str, int]:
     """Remove everything the user owns or sent. Caller commits."""
     uid: UUID = user.id
     removed = {
@@ -81,6 +84,12 @@ def _wipe(db: Session, user: User) -> dict[str, int]:
     _purge_user_ledger(db, uid, sample_only=False)
 
     # Memberships in other people's groups, and other people's contacts that point at this user.
+    # A named member stays in a friend's trip (without the account), so their shares still add up.
+    db.execute(
+        update(ExpenseGroupMember)
+        .where(ExpenseGroupMember.user_id == uid, ExpenseGroupMember.person_id.is_not(None))
+        .values(user_id=None)
+    )
     db.execute(delete(ExpenseGroupMember).where(ExpenseGroupMember.user_id == uid))
     db.execute(
         update(Person)
@@ -95,7 +104,8 @@ def _wipe(db: Session, user: User) -> dict[str, int]:
     db.execute(delete(OfflineDraft).where(OfflineDraft.user_id == uid))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == uid))
     db.execute(delete(MerchantMemory).where(MerchantMemory.user_id == uid))
-    db.execute(delete(AiQueryUsage).where(AiQueryUsage.user_id == uid))
+    if not keep_ai_usage:
+        db.execute(delete(AiQueryUsage).where(AiQueryUsage.user_id == uid))
 
     settings = get_or_create_settings(db, user)
     settings.tutorial_completed = False
@@ -106,20 +116,45 @@ def _wipe(db: Session, user: User) -> dict[str, int]:
 
 def _delete_login(db: Session, user: User) -> None:
     uid = user.id
+    db.execute(update(TransactionSplit).where(TransactionSplit.user_id == uid).values(user_id=None))
     db.execute(delete(RefreshToken).where(RefreshToken.user_id == uid))
     db.execute(delete(SocialAccount).where(SocialAccount.user_id == uid))
     db.execute(delete(UserSettings).where(UserSettings.user_id == uid))
     db.execute(delete(User).where(User.id == uid))
 
 
+def _remove(files: list[Path]) -> None:
+    """Receipt images go only after the database change has been saved."""
+    for file in files:
+        file.unlink(missing_ok=True)
+
+
+def clear_own_data(db: Session, user: User) -> None:
+    receipts = receipt_files(db, user.id)
+    # AI usage is kept so clearing data cannot be used to reset the daily limit.
+    _wipe(db, user, keep_ai_usage=True)
+    db.commit()
+    _remove(receipts)
+
+
+def delete_own_account(db: Session, user: User) -> None:
+    receipts = receipt_files(db, user.id)
+    _wipe(db, user)
+    _delete_login(db, user)
+    db.commit()
+    _remove(receipts)
+
+
 def reset_user(db: Session, email: str, *, delete_account: bool, reload_sample: bool) -> ResetUserResult:
     user = db.scalar(select(User).where(func.lower(User.email) == email.strip().lower()))
     if user is None:
         raise AuthError("User not found", status_code=404)
+    receipts = receipt_files(db, user.id)
     removed = _wipe(db, user)
     if delete_account:
         _delete_login(db, user)
     db.commit()
+    _remove(receipts)
     reloaded = False
     if reload_sample and not delete_account:
         populate_sample_data(db, user, None)

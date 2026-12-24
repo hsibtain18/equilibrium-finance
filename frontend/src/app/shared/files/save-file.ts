@@ -2,17 +2,38 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
+/** Hand a text file (CSV) to the user. */
+export function saveTextFile(blob: Blob, filename: string): Promise<void> {
+  return saveFile(blob, filename, false);
+}
+
+/** Hand a binary file (such as a ZIP) to the user. */
+export function saveBinaryFile(blob: Blob, filename: string): Promise<void> {
+  return saveFile(blob, filename, true);
+}
+
+/** The file plugin takes binary data as base64 text. */
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
- * Hand a text file to the user. Browsers download it; the Android and iOS web views ignore
+ * Hand a file to the user. Browsers download it; the Android and iOS web views ignore
  * downloads, so the app opens the share sheet (save to Files or Drive, send by email...).
  */
-export async function saveTextFile(blob: Blob, filename: string): Promise<void> {
+async function saveFile(blob: Blob, filename: string, binary: boolean): Promise<void> {
   if (Capacitor.isNativePlatform()) {
     const { uri } = await Filesystem.writeFile({
       path: filename,
-      data: await blob.text(),
+      data: binary ? await toBase64(blob) : await blob.text(),
       directory: Directory.Cache,
-      encoding: Encoding.UTF8,
+      // Without an encoding the data is read as base64.
+      ...(binary ? {} : { encoding: Encoding.UTF8 }),
     });
     try {
       await Share.share({ title: filename, files: [uri] });

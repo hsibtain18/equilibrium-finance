@@ -107,9 +107,14 @@
 
     <h2 class="eq-label">Data & shortcuts</h2>
     <div class="eq-card group">
+      <button type="button" class="item lock-row" (click)="exportAll()" [disabled]="working()">
+        <span class="ico"><span class="material-symbols-outlined">folder_zip</span></span>
+        <span class="item-text">Export all data <small>Spreadsheets and a full copy, as a ZIP</small></span>
+        <span class="material-symbols-outlined chev">chevron_right</span>
+      </button>
       <a routerLink="/transactions" class="item">
         <span class="ico"><span class="material-symbols-outlined">download</span></span>
-        <span class="item-text">Export ledger <small>CSV from Transactions</small></span>
+        <span class="item-text">Export transactions <small>CSV from Transactions</small></span>
         <span class="material-symbols-outlined chev">chevron_right</span>
       </a>
       <a routerLink="/friends" class="item">
@@ -167,13 +172,16 @@
     </div>
 
     <div class="danger">
-      <button type="button" class="eq-cta-secondary" (click)="resetFirstLogin()">
-        <span class="material-symbols-outlined">restart_alt</span>
-        Reset to first login
+      <button type="button" class="eq-cta-secondary" (click)="clearAll()" [disabled]="working()">
+        <span class="material-symbols-outlined">delete_sweep</span>
+        Clear all data
       </button>
       <button type="button" class="eq-cta-secondary signout" (click)="logout()">
         <span class="material-symbols-outlined">logout</span>
         Sign out
+      </button>
+      <button type="button" class="link delete-account" (click)="deleteAccount()" [disabled]="working()">
+        Delete account
       </button>
     </div>
   </div>

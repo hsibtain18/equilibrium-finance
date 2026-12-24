@@ -91,6 +91,12 @@ export interface CategoryCreatePayload {
   icon?: string | null;
 }
 
+/** The account password, or the email for Google-only sign-in. */
+export interface IdentityProof {
+  password?: string;
+  email?: string;
+}
+
 export interface TransferPayload {
   from_account_id: string;
   to_account_id: string;
@@ -735,6 +741,18 @@ export class LedgerService {
       {},
       { headers: this.authHeaders() },
     );
+  }
+
+  exportAllData(): Observable<Blob> {
+    return this.http.get(`${API_BASE_URL}/me/export`, { headers: this.authHeaders(), responseType: 'blob' });
+  }
+
+  clearAllData(proof: IdentityProof): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/me/clear-data`, proof, { headers: this.authHeaders() });
+  }
+
+  deleteMyAccount(proof: IdentityProof): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/me/delete`, proof, { headers: this.authHeaders() });
   }
 
   resetFirstLogin(): Observable<OnboardingStatus> {

@@ -399,6 +399,14 @@ h1 {
   }
 }
 
+.danger .delete-account {
+  justify-self: center;
+  width: auto;
+  min-height: 44px;
+  padding: 0 1rem;
+  color: var(--eq-error);
+}
+
 .signout {
   background: color-mix(in srgb, var(--eq-error) 14%, var(--eq-surface-container-low));
   color: var(--eq-error);

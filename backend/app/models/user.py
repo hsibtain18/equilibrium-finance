@@ -42,6 +42,10 @@ class User(Base):
     )
 
     @property
+    def has_password(self) -> bool:
+        return self.password_hash is not None
+
+    @property
     def currency_code(self) -> str:
         return currency_for(self.country_code)
 

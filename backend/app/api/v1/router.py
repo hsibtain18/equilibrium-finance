@@ -14,6 +14,7 @@ from app.api.v1 import (
     home,
     ious,
     merchants,
+    my_data,
     onboarding,
     people,
     platform,
@@ -30,6 +31,7 @@ from app.api.v1 import (
 api_router = APIRouter()
 api_router.include_router(health.router, tags=["health"])
 api_router.include_router(auth.router)
+api_router.include_router(my_data.router)
 api_router.include_router(social.router)
 api_router.include_router(admin_config.router)
 api_router.include_router(admin_data.router)

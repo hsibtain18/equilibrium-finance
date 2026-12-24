@@ -6,6 +6,8 @@ export interface UserPublic {
   country_name: string;
   currency_code: string;
   created_at: string;
+  /** False for people who only sign in with Google. */
+  has_password?: boolean;
 }
 
 export interface CountryOption {

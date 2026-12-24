@@ -30,15 +30,15 @@ export class ConfirmService {
   }
 
   /** Styled replacement for window.prompt(). Resolves null on cancel. */
-  async askText({ header, message, confirmText = 'Save', value = '', placeholder, type = 'text' }: TextOptions): Promise<string | null> {
+  async askText({ header, message, confirmText = 'Save', value = '', placeholder, type = 'text', attributes, destructive }: TextOptions): Promise<string | null> {
     const alert = await this.alerts.create({
       header,
       message,
       cssClass: 'eq-alert',
-      inputs: [{ name: 'value', type, value, placeholder, attributes: type === 'number' ? { inputmode: 'decimal', min: 0 } : type === 'password' ? { inputmode: 'numeric', maxlength: 4 } : {} }],
+      inputs: [{ name: 'value', type, value, placeholder, attributes: attributes ?? (type === 'number' ? { inputmode: 'decimal', min: 0 } : type === 'password' ? { inputmode: 'numeric', maxlength: 4 } : {}) }],
       buttons: [
         { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
-        { text: confirmText, role: 'confirm', cssClass: 'eq-alert-ok' },
+        { text: confirmText, role: 'confirm', cssClass: destructive ? 'eq-alert-danger' : 'eq-alert-ok' },
       ],
     });
     await alert.present();
@@ -53,5 +53,8 @@ export interface TextOptions {
   confirmText?: string;
   value?: string;
   placeholder?: string;
-  type?: 'text' | 'number' | 'password';
+  type?: 'text' | 'number' | 'password' | 'email';
+  /** Replaces the input's default attributes. */
+  attributes?: Record<string, string | number>;
+  destructive?: boolean;
 }

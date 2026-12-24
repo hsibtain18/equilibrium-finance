@@ -47,6 +47,7 @@ class UserPublic(BaseModel):
     country_name: str = "Pakistan"
     currency_code: str = "PKR"
     created_at: datetime
+    has_password: bool = True
 
     model_config = {"from_attributes": True}
 

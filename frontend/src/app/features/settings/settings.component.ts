@@ -10,7 +10,12 @@ import {
   OnboardingStatus,
   SettingsPublic,
 } from '../../core/api/ledger.models';
-import { LedgerService } from '../../core/api/ledger.service';
+import { IdentityProof, LedgerService } from '../../core/api/ledger.service';
+import { clearApiCache } from '../../core/api/cache.interceptor';
+import { OfflineDataService } from '../../core/offline/offline-data.service';
+import { clearSaved } from '../../core/offline/saved-copy';
+import { saveBinaryFile } from '../../shared/files/save-file';
+import { ToastService } from '../../shared/toast/toast.service';
 import { CountryOption, FALLBACK_COUNTRIES } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -34,6 +39,8 @@ export class SettingsComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   protected readonly auth = inject(AuthService);
   private readonly offline = inject(OfflineSyncService);
+  private readonly offlineData = inject(OfflineDataService);
+  private readonly toast = inject(ToastService);
   private readonly confirm = inject(ConfirmService);
   protected readonly lock = inject(LockService);
   readonly theme = inject(ThemeService);
@@ -46,6 +53,8 @@ export class SettingsComponent implements OnInit {
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly editing = signal(false);
+  /** An export, clear or delete is running. */
+  readonly working = signal(false);
   readonly onboarding = signal<OnboardingStatus | null>(null);
   readonly countries = signal<CountryOption[]>(FALLBACK_COUNTRIES);
   readonly pickingCountry = signal(false);
@@ -194,21 +203,91 @@ export class SettingsComponent implements OnInit {
     this.ledger.markNotificationRead(id).subscribe({ next: () => this.reload() });
   }
 
-  async resetFirstLogin(): Promise<void> {
-    const ok = await this.confirm.ask({
-      header: 'Reset to first login?',
-      message: 'This clears your ledger and restarts the tutorial.',
-      confirmText: 'Reset',
+  async exportAll(): Promise<void> {
+    if (this.working()) return;
+    this.working.set(true);
+    try {
+      const zip = await firstValueFrom(this.ledger.exportAllData());
+      await saveBinaryFile(zip, `equilibrium-data-${localToday()}.zip`);
+      const unsent = this.offline.localPending();
+      if (unsent) this.toast.show(`Exported. ${unsent} unsent on this phone ${unsent === 1 ? 'is' : 'are'} not in the file.`);
+    } catch (err) {
+      this.toast.error(this.dataError(err, 'Could not export your data.'));
+    } finally {
+      this.working.set(false);
+    }
+  }
+
+  async clearAll(): Promise<void> {
+    const proof = await this.askIdentity(
+      'Clear all data?',
+      'Deletes your accounts, transactions, friends, budgets and trips, including what you added to trips shared with others. Your login stays. This cannot be undone.',
+      'Clear data',
+    );
+    if (!proof) return;
+    this.working.set(true);
+    try {
+      await firstValueFrom(this.ledger.clearAllData(proof), { defaultValue: undefined });
+      // Nothing old may stay on the phone, or be sent again later.
+      await firstValueFrom(this.offline.clearOnLogout(), { defaultValue: undefined });
+      clearSaved();
+      clearApiCache();
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith('eq.home.'))
+        .forEach((k) => sessionStorage.removeItem(k));
+      this.offlineData.refresh();
+      this.ledger.changed.next();
+      this.reload();
+      this.toast.show('All your data was cleared.');
+    } catch (err) {
+      this.toast.error(this.dataError(err, 'Could not clear your data.'));
+    } finally {
+      this.working.set(false);
+    }
+  }
+
+  async deleteAccount(): Promise<void> {
+    const proof = await this.askIdentity(
+      'Delete your account?',
+      'Deletes your login and everything in it, including what you added to trips shared with others. Export your data first if you want a copy. This cannot be undone.',
+      'Delete account',
+    );
+    if (!proof) return;
+    this.working.set(true);
+    try {
+      await firstValueFrom(this.ledger.deleteMyAccount(proof), { defaultValue: undefined });
+      this.lock.clear();
+      this.toast.show('Your account and data were deleted.');
+      this.auth.logout({ discardUnsent: true });
+    } catch (err) {
+      this.toast.error(this.dataError(err, 'Could not delete your account.'));
+    } finally {
+      this.working.set(false);
+    }
+  }
+
+  /** Password, or the email for Google-only sign-in. Null when cancelled. */
+  private async askIdentity(header: string, message: string, confirmText: string): Promise<IdentityProof | null> {
+    if (this.working()) return null;
+    const usesPassword = this.auth.currentUser()?.has_password !== false;
+    const value = await this.confirm.askText({
+      header,
+      message: `${message} Type your ${usesPassword ? 'password' : 'account email'} to confirm.`,
+      confirmText,
+      type: usesPassword ? 'password' : 'email',
+      placeholder: usesPassword ? 'Password' : 'Email',
+      attributes: { autocomplete: 'off', autocapitalize: 'off' },
       destructive: true,
     });
-    if (!ok) return;
-    this.ledger.resetFirstLogin().subscribe({
-      next: () => {
-        this.message.set('Reset to first login — open Home for the tutorial');
-        this.reload();
-      },
-      error: () => this.error.set('Could not reset first login'),
-    });
+    if (!value) return null;
+    return usesPassword ? { password: value } : { email: value.trim() };
+  }
+
+  private dataError(err: unknown, fallback: string): string {
+    const status = (err as { status?: number })?.status;
+    if (status === 0) return 'This needs an internet connection.';
+    if (status === 404) return 'The server needs to be updated before this works.';
+    return apiErrorMessage(err, fallback);
   }
 
   /** Turn the PIN lock on (asks twice) or off (asks for the current PIN). */
@@ -241,7 +320,17 @@ export class SettingsComponent implements OnInit {
     this.message.set('App lock is on. It locks after 30 seconds in the background.');
   }
 
-  logout(): void {
-    this.auth.logout();
+  async logout(): Promise<void> {
+    const unsent = this.offline.localPending();
+    if (unsent) {
+      const ok = await this.confirm.ask({
+        header: 'Sign out and lose unsent entries?',
+        message: `${unsent} saved on this phone ${unsent === 1 ? 'has' : 'have'} not been sent yet and will be deleted.`,
+        confirmText: 'Sign out',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    this.auth.logout({ discardUnsent: true });
   }
 }
