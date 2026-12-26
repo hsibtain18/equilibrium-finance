@@ -34,9 +34,9 @@ function nativeApiBase(): string {
 
   const platform = Capacitor.getPlatform();
   if (platform === 'android') {
-    return 'http://10.0.2.2:8000/api/v1';
+    return 'https://equilibrium-finance-tu29.onrender.com/api/v1';
   }
-  return 'http://127.0.0.1:8000/api/v1';
+  return 'https://equilibrium-finance-tu29.onrender.com/api/v1';
 }
 
 export const environment = {
