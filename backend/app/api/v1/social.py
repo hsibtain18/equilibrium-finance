@@ -1,4 +1,5 @@
 import hmac
+import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
@@ -39,6 +40,11 @@ from app.services.social import (
 )
 
 router = APIRouter(tags=["social"])
+log = logging.getLogger(__name__)
+
+# Logins started from the Android app come back through this URL scheme (see the manifest intent-filter).
+APP_SCHEME = "com.equilibrium.finance"
+APP_COOKIE = "eq_oauth_app"
 
 
 @router.get("/auth/social-providers", response_model=list[SocialProviderPublic])
@@ -86,9 +92,19 @@ def update_social_provider(
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
-def _login_error_redirect(code: str) -> RedirectResponse:
-    base = settings.app_base_url.rstrip("/")
-    return RedirectResponse(f"{base}/auth/login?error={code}", status_code=302)
+def _return_url(request: Request, path: str) -> str:
+    """Web logins return to APP_BASE_URL. Logins started from the Android app return through its URL scheme."""
+    path = path.lstrip("/")
+    if request.cookies.get(APP_COOKIE) == "1":
+        return f"{APP_SCHEME}://{path}"
+    return f"{settings.app_base_url.rstrip('/')}/{path}"
+
+
+def _redirect(request: Request, path: str) -> RedirectResponse:
+    response = RedirectResponse(_return_url(request, path), status_code=302)
+    response.delete_cookie(STATE_COOKIE, path="/")
+    response.delete_cookie(APP_COOKIE, path="/")
+    return response
 
 
 def _set_state_cookie(response: Response, state: str, request: Request) -> None:
@@ -108,6 +124,7 @@ def start_social_redirect(
     provider_key: str,
     request: Request,
     country_code: str = "PK",
+    client: str = "web",
     db: Session = Depends(get_db),
 ) -> RedirectResponse:
     """Send the browser to the provider. The frontend never sees the client id or secret."""
@@ -129,6 +146,18 @@ def start_social_redirect(
     )
     response = RedirectResponse(target, status_code=302)
     _set_state_cookie(response, state, request)
+    if client == "app":
+        response.set_cookie(
+            APP_COOKIE,
+            "1",
+            max_age=600,
+            httponly=True,
+            secure=settings.is_production or request.url.scheme == "https",
+            samesite="lax",
+            path="/",
+        )
+    else:
+        response.delete_cookie(APP_COOKIE, path="/")
     return response
 
 
@@ -142,14 +171,10 @@ def google_social_callback(
 ) -> RedirectResponse:
     """Google returns here. Exchange the code, then hand the browser a one-time app code."""
     if error:
-        response = _login_error_redirect("oauth_denied" if error == "access_denied" else "oauth_failed")
-        response.delete_cookie(STATE_COOKIE, path="/")
-        return response
+        return _redirect(request, "auth/login?error=" + ("oauth_denied" if error == "access_denied" else "oauth_failed"))
     cookie = request.cookies.get(STATE_COOKIE)
     if not code or not state or not cookie or not hmac_equal(cookie, state):
-        response = _login_error_redirect("oauth_state")
-        response.delete_cookie(STATE_COOKIE, path="/")
-        return response
+        return _redirect(request, "auth/login?error=oauth_state")
     try:
         payload = read_state(state)
         client_id, secret = google_oauth_credentials(db)
@@ -163,15 +188,11 @@ def google_social_callback(
             db, id_token=id_token, client_id=client_id, country_code=str(payload["c"])
         )
         handoff = issue_handoff(tokens)
-    except AuthError:
-        response = _login_error_redirect("oauth_failed")
-        response.delete_cookie(STATE_COOKIE, path="/")
-        return response
+    except AuthError as exc:
+        log.warning("google oauth failed: %s (status %s)", exc.message, exc.status_code)
+        return _redirect(request, "auth/login?error=oauth_failed")
 
-    base = settings.app_base_url.rstrip("/")
-    response = RedirectResponse(f"{base}/auth/social/callback?code={handoff}", status_code=302)
-    response.delete_cookie(STATE_COOKIE, path="/")
-    return response
+    return _redirect(request, f"auth/social/callback?code={handoff}")
 
 
 def hmac_equal(left: str, right: str) -> bool:
