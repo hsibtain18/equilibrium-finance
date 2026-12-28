@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from app.api.account_page import router as account_page_router
+from app.api.app_links import router as app_links_router
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.services import scheduler
@@ -46,6 +47,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 app.include_router(api_router, prefix=settings.api_prefix)
 app.include_router(account_page_router)
+app.include_router(app_links_router)
 
 
 @app.get("/health")

@@ -149,7 +149,7 @@ def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
     if channel == "email":
         inviter = db.get(User, user_id)
         inviter_name = display_name_for(db, inviter) if inviter else "A friend"
-        link = mailer.app_url(f"/auth/register?email={quote(target)}&invite={invite.token}")
+        link = mailer.open_in_app(f"auth/register?email={quote(target)}&invite={invite.token}")
         text, html_body = mailer.render_email(
             f"{inviter_name} invited you to USplit",
             [

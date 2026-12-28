@@ -23,7 +23,7 @@
     </article>
   }
 
-  <form class="eq-card search" (ngSubmit)="search()">
+  <form class="eq-card search" (ngSubmit)="sendEmail()">
     <label class="eq-label" for="friend-email">Find by email</label>
     <div class="search-row">
       <input
@@ -36,8 +36,8 @@
         [ngModel]="email"
         (ngModelChange)="setEmail($event)"
       />
-      <button type="submit" class="eq-cta-primary" [disabled]="!emailValid() || searching()">
-        {{ searching() ? 'Searching…' : 'Search' }}
+      <button type="submit" class="eq-cta-primary" [disabled]="!emailValid() || searching() || sending()">
+        {{ searching() || sending() ? 'Sending…' : 'Send' }}
       </button>
     </div>
     <p class="hint">Enter the full email address. We only match exact emails, so nobody can browse other users.</p>

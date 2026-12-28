@@ -255,7 +255,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
                 "Accept it to split expenses, share trips and keep IOUs in sync.",
             ],
             cta_label="Review request",
-            cta_url=mailer.app_url("/friends/add?tab=requests"),
+            cta_url=mailer.open_in_app("friends/add?tab=requests"),
         )
         status = mailer.send_email(
             mailer.Outgoing(email, f"{my_name} wants to connect with you on USplit", text, html_body)
@@ -268,7 +268,9 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
         }[status]
     else:
         assert invite is not None
-        invite_link = mailer.app_url(f"/auth/register?email={quote(email)}&invite={invite.token}&country={me.country_code}")
+        invite_link = mailer.open_in_app(
+            f"auth/register?email={quote(email)}&invite={invite.token}&country={me.country_code}"
+        )
         text, html_body = mailer.render_email(
             f"{my_name} invited you to USplit",
             [

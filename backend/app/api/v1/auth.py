@@ -65,6 +65,15 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> Registe
     return RegisterResponse(user=UserPublic.model_validate(user), tokens=tokens)
 
 
+@router.post("/welcome")
+def welcome(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> dict[str, bool]:
+    """Send the welcome email once the person has chosen a country. Safe to call again."""
+    from app.services.welcome import send_welcome
+
+    send_welcome(db, current_user)
+    return {"ok": True}
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(
     payload: LoginRequest,

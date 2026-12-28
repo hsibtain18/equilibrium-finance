@@ -101,8 +101,7 @@ def test_friend_request_accept_and_shared_expense_notifications() -> None:
     # B is told in-app and by email, with relevant text.
     note = _notes(hb, "friend_request")[0]
     assert "Alice Aa" in note["body"] and a["email"] in note["body"]
-    [mail] = _emails_to(b["email"])
-    assert "Alice Aa wants to connect" in mail.subject
+    mail = next(m for m in _emails_to(b["email"]) if "wants to connect" in m.subject)
     assert "/friends/add?tab=requests" in mail.text
 
     assert client.post("/api/v1/friends/requests", headers=ha, json={"email": b["email"]}).status_code == 409

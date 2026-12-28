@@ -2,6 +2,7 @@ export interface UserPublic {
   id: string;
   email: string;
   full_name: string | null;
+  avatar_url?: string | null;
   country_code: string;
   country_name: string;
   currency_code: string;

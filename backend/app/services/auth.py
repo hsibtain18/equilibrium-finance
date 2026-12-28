@@ -132,6 +132,9 @@ def register_user(
     )
     db.add(user)
     db.flush()
+    from app.services.welcome import send_welcome
+
+    send_welcome(db, user)
     tokens = issue_tokens(db, user)
     db.refresh(user)
     from app.services.friends import claim_requests_for_new_user  # local import: avoids a cycle

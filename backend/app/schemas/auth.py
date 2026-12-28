@@ -43,6 +43,7 @@ class UserPublic(BaseModel):
     id: UUID
     email: EmailStr
     full_name: str | None
+    avatar_url: str | None = None
     country_code: str = "PK"
     country_name: str = "Pakistan"
     currency_code: str = "PKR"

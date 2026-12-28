@@ -24,12 +24,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Google sign-in returns from the browser through com.equilibrium.finance://auth/... -->
+            <!-- Google sign-in and email links return through com.equilibrium.finance://... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.equilibrium.finance" android:host="auth" />
+                <data android:scheme="com.equilibrium.finance" />
+            </intent-filter>
+
+            <!-- The same links, once usplit.app points at this app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="usplit.app" android:pathPrefix="/join" />
             </intent-filter>
 
         </activity>

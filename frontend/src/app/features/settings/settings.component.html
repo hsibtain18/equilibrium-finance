@@ -13,7 +13,11 @@
   <div class="col main-col">
     <article class="eq-card profile">
       <div class="profile-row">
-        <span class="avatar">{{ initials() }}</span>
+        @if (auth.currentUser()?.avatar_url; as photo) {
+          <img class="avatar" [src]="photo" alt="" />
+        } @else {
+          <span class="avatar">{{ initials() }}</span>
+        }
         <div class="who">
           <strong>{{ settings()?.display_name || 'Your profile' }}</strong>
           <span class="hint">{{ settings()?.email }}</span>

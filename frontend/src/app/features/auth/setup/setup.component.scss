@@ -1,0 +1,66 @@
+.setup {
+  min-height: 100dvh;
+  padding: 32px 20px 40px;
+  background: var(--eq-background, #f6f5f1);
+  color: var(--eq-on-surface, #1c1b19);
+}
+.brand {
+  margin: 0;
+  color: #1f6f5c;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+h1 {
+  margin: 8px 0 0;
+  font-size: 28px;
+}
+.lead {
+  margin: 8px 0 20px;
+  color: var(--eq-on-surface-variant, #5c6560);
+}
+h2 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+.countries,
+.themes {
+  display: grid;
+  gap: 8px;
+}
+.themes {
+  grid-template-columns: 1fr 1fr;
+}
+button {
+  text-align: left;
+  border: 1px solid var(--eq-outline, #d5d3cc);
+  background: var(--eq-surface, #fff);
+  color: inherit;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+button.on {
+  border-color: #1f6f5c;
+  background: color-mix(in srgb, #1f6f5c 12%, var(--eq-surface, #fff));
+}
+.flag {
+  margin-right: 8px;
+}
+small {
+  display: block;
+  color: var(--eq-on-surface-variant, #5c6560);
+}
+.go {
+  margin-top: 24px;
+  width: 100%;
+  text-align: center;
+  background: #1f6f5c;
+  color: #fff;
+  border: 0;
+  font-weight: 650;
+}
+.go:disabled {
+  opacity: 0.6;
+}
+.error {
+  color: #b3261e;
+}

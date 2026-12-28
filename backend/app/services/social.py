@@ -216,7 +216,7 @@ def google_oauth_credentials(db: Session) -> tuple[str, str]:
 
 def social_login(
     db: Session, *, provider: str, id_token: str, country_code: str = "PK"
-) -> tuple[User, TokenResponse]:
+) -> tuple[User, TokenResponse, bool]:
     key = provider.strip().lower()
     cfg = get_enabled_provider(db, key)
 
@@ -229,18 +229,20 @@ def social_login(
 
 def login_with_google_id_token(
     db: Session, *, id_token: str, client_id: str, country_code: str = "PK"
-) -> tuple[User, TokenResponse]:
+) -> tuple[User, TokenResponse, bool]:
     claims = _verify_google_id_token(id_token, client_id)
     return social_login_from_claims(db, provider="google", claims=claims, country_code=country_code)
 
 
 def social_login_from_claims(
     db: Session, *, provider: str, claims: dict, country_code: str = "PK"
-) -> tuple[User, TokenResponse]:
+) -> tuple[User, TokenResponse, bool]:
     key = provider.strip().lower()
     subject = str(claims["sub"])
     email = normalize_email(str(claims["email"]))
     full_name = (claims.get("name") or "").strip() or None
+    picture = claims.get("picture")
+    avatar = picture if isinstance(picture, str) and picture.startswith("https://") and len(picture) <= 2048 else None
 
     link = db.scalar(
         select(SocialAccount).where(
@@ -251,13 +253,21 @@ def social_login_from_claims(
         user = db.scalar(select(User).where(User.id == link.user_id))
         if user is None or not user.is_active:
             raise AuthError("Account is disabled", status_code=403)
-        return user, issue_tokens(db, user)
+        if avatar:
+            user.avatar_url = avatar
+        if full_name and not user.full_name:
+            user.full_name = full_name
+        return user, issue_tokens(db, user), False
 
     user = db.scalar(select(User).where(User.email == email))
     is_new_user = user is None
     if user is None:
         user = User(
-            email=email, password_hash=None, full_name=full_name, country_code=normalize_country(country_code)
+            email=email,
+            password_hash=None,
+            full_name=full_name,
+            avatar_url=avatar,
+            country_code=normalize_country(country_code),
         )
         db.add(user)
         db.flush()
@@ -283,6 +293,10 @@ def social_login_from_claims(
                 "An account with this email already exists. Sign in with email and password.",
                 status_code=409,
             )
+        if avatar:
+            user.avatar_url = avatar
+        if full_name and not user.full_name:
+            user.full_name = full_name
 
     existing_for_user = db.scalar(
         select(SocialAccount).where(
@@ -306,4 +320,4 @@ def social_login_from_claims(
         from app.services.friends import claim_requests_for_new_user
 
         claim_requests_for_new_user(db, user)
-    return user, tokens
+    return user, tokens, is_new_user

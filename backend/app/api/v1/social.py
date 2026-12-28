@@ -184,7 +184,7 @@ def google_social_callback(
             client_secret=secret,
             redirect_uri=google_redirect_uri(request),
         )
-        _user, tokens = login_with_google_id_token(
+        _user, tokens, is_new = login_with_google_id_token(
             db, id_token=id_token, client_id=client_id, country_code=str(payload["c"])
         )
         handoff = issue_handoff(tokens)
@@ -192,7 +192,8 @@ def google_social_callback(
         log.warning("google oauth failed: %s (status %s)", exc.message, exc.status_code)
         return _redirect(request, "auth/login?error=oauth_failed")
 
-    return _redirect(request, f"auth/social/callback?code={handoff}")
+    fresh = "&new=1" if is_new else ""
+    return _redirect(request, f"auth/social/callback?code={handoff}{fresh}")
 
 
 def hmac_equal(left: str, right: str) -> bool:
@@ -211,7 +212,7 @@ def post_social_exchange(payload: SocialExchangeRequest) -> TokenResponse:
 @router.post("/auth/social/login", response_model=TokenResponse)
 def post_social_login(payload: SocialLoginRequest, db: Session = Depends(get_db)) -> TokenResponse:
     try:
-        _user, tokens = social_login(
+        _user, tokens, _is_new = social_login(
             db, provider=payload.provider, id_token=payload.id_token, country_code=payload.country_code
         )
     except AuthError as exc:

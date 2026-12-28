@@ -150,6 +150,7 @@ def test_google_redirect_keeps_secret_on_server_and_exchanges_once(monkeypatch) 
         "email": email,
         "email_verified": True,
         "name": "Redirect User",
+        "picture": "https://lh3.googleusercontent.com/a/photo",
     }
     with (
         patch("app.api.v1.social.exchange_google_code", return_value="fake.jwt.token.value"),
@@ -163,12 +164,20 @@ def test_google_redirect_keeps_secret_on_server_and_exchanges_once(monkeypatch) 
     assert callback.status_code == 302, callback.text
     back = callback.headers["location"]
     assert back.startswith("http://localhost:4200/auth/social/callback?code=")
+    assert "new=1" in back
     handoff = parse_qs(urlparse(back).query)["code"][0]
     assert "super-secret-value" not in back
 
     exchanged = client.post("/api/v1/auth/social/exchange", json={"code": handoff})
     assert exchanged.status_code == 200, exchanged.text
     assert exchanged.json()["access_token"]
+    me = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {exchanged.json()['access_token']}"},
+    )
+    assert me.json()["email"] == email
+    assert me.json()["full_name"] == "Redirect User"
+    assert me.json()["avatar_url"] == "https://lh3.googleusercontent.com/a/photo"
     again = client.post("/api/v1/auth/social/exchange", json={"code": handoff})
     assert again.status_code == 401
 

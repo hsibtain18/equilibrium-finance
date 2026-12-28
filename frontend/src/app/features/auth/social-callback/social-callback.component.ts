@@ -50,7 +50,9 @@ export class SocialCallbackComponent implements OnInit {
         this.auth.loadMe().subscribe({
           next: () => {
             const next = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-            void this.router.navigateByUrl(next, { replaceUrl: true });
+            const fresh = this.route.snapshot.queryParamMap.get('new') === '1';
+            const dest = fresh ? `/auth/setup?returnUrl=${encodeURIComponent(next)}` : next;
+            void this.router.navigateByUrl(dest, { replaceUrl: true });
           },
           error: () => {
             this.auth.logout();

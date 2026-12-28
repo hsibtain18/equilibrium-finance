@@ -67,6 +67,27 @@ export class AddFriendComponent implements OnInit {
     });
   }
 
+  /** Enter an email and send. A person already on USplit gets a request; anyone else gets an invite. */
+  sendEmail(): void {
+    const email = this.email.trim();
+    if (!EMAIL_RE.test(email) || this.searching() || this.sending()) return;
+    this.searching.set(true);
+    this.error.set(null);
+    this.notice.set(null);
+    this.ledger.searchFriendByEmail(email).subscribe({
+      next: (res) => {
+        this.searching.set(false);
+        this.result.set(res);
+        if (res.relationship === 'none') this.send();
+      },
+      error: (err) => {
+        this.searching.set(false);
+        this.result.set(null);
+        this.error.set(apiErrorMessage(err, 'Could not send. Try again.'));
+      },
+    });
+  }
+
   search(): void {
     const email = this.email.trim();
     if (!EMAIL_RE.test(email) || this.searching()) return;

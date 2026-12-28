@@ -1,4 +1,4 @@
-import { markSocialStart, socialReturnRoute } from './app-link';
+import { incomingAppRoute, markSocialStart, socialReturnRoute } from './app-link';
 
 describe('socialReturnRoute', () => {
   const back = 'com.equilibrium.finance://auth/social/callback?code=abc_-123';
@@ -22,6 +22,13 @@ describe('socialReturnRoute', () => {
     expect(socialReturnRoute(back)).toBeNull();
     markSocialStart(0);
     expect(socialReturnRoute(back, 11 * 60_000)).toBeNull();
+  });
+
+  it('opens an invite on the sign-up screen without a Google sign-in in progress', () => {
+    const link =
+      'com.equilibrium.finance://auth/register?email=a%40b.com&invite=tok&country=PK';
+    expect(incomingAppRoute(link)).toBe('/auth/register?email=a%40b.com&invite=tok&country=PK');
+    expect(incomingAppRoute('https://usplit.app/join/friends/add')).toBe('/friends/add');
   });
 
   it('ignores other links', () => {

@@ -154,16 +154,23 @@ def render_email(
     if cta_label and cta_url:
         button = (
             f"<p style=\"margin:20px 0\"><a href=\"{html.escape(cta_url, quote=True)}\" "
-            "style=\"background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;"
+            "style=\"background:#1F6F5C;color:#fff;padding:10px 18px;border-radius:8px;"
             f"text-decoration:none;font-weight:600\">{html.escape(cta_label)}</a></p>"
         )
     page = (
-        "<div style=\"font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#111\">"
-        f"<h2 style=\"margin:0 0 16px\">{html.escape(heading)}</h2>{body}{button}"
-        "<p style=\"color:#666;font-size:12px\">USplit</p></div>"
+        "<div style=\"font-family:system-ui,sans-serif;max-width:520px;margin:auto;"
+        "background:#f6f5f1;color:#1c1b19;padding:24px;border-radius:16px\">"
+        f"<h2 style=\"margin:0 0 16px;color:#175244\">{html.escape(heading)}</h2>{body}{button}"
+        "<p style=\"color:#5c6560;font-size:12px\">USplit</p></div>"
     )
     return "\n".join(text_parts), page
 
 
 def app_url(path: str) -> str:
     return settings.app_base_url.rstrip("/") + "/" + path.lstrip("/")
+
+
+def open_in_app(path: str) -> str:
+    """A link the phone opens in the app. /join on the API redirects into the app."""
+    base = (settings.api_public_url or settings.app_base_url).rstrip("/")
+    return f"{base}/join/{path.lstrip('/')}"

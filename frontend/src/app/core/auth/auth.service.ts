@@ -60,6 +60,11 @@ export class AuthService {
   }
 
   /** Only allowed while the ledger is empty; afterwards the currency is fixed. */
+  /** Sent once, after sign-up, with the country and currency they chose. */
+  sendWelcome(): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/welcome`, {});
+  }
+
   setCountry(countryCode: string): Observable<UserPublic> {
     return this.http
       .put<UserPublic>(`${API_BASE_URL}/auth/me/country`, { country_code: countryCode })

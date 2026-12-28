@@ -14,7 +14,11 @@
         <span class="material-symbols-outlined">notifications</span>
       </a>
       <a routerLink="/settings" class="avatar" aria-label="Profile">
-        <span class="material-symbols-outlined">person</span>
+        @if (user()?.avatar_url; as photo) {
+          <img [src]="photo" alt="" />
+        } @else {
+          <span class="material-symbols-outlined">person</span>
+        }
       </a>
     </div>
   </header>

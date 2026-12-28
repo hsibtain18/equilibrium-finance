@@ -16,11 +16,15 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return router.createUrlTree(['/auth/login'], home ? {} : { queryParams: { returnUrl: wanted } });
 };
 
-export const guestGuard: CanActivateFn = () => {
+export const guestGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.isAuthenticated()) {
     return true;
+  }
+  // An invite link opened by someone already signed in goes to the request waiting for them.
+  if (route.queryParamMap.get('invite')) {
+    return router.createUrlTree(['/friends/add']);
   }
   return router.createUrlTree(['/home']);
 };

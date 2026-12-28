@@ -1,0 +1,40 @@
+<section class="setup">
+  <p class="brand">USplit</p>
+  <h1>Set up your account</h1>
+  <p class="lead">Your country chooses the currency. You can also pick a light or dark theme.</p>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <h2>Country</h2>
+  <div class="countries" role="radiogroup" aria-label="Country">
+    @for (c of countries(); track c.code) {
+      <button
+        type="button"
+        role="radio"
+        [class.on]="country() === c.code"
+        [attr.aria-checked]="country() === c.code"
+        (click)="pickCountry(c.code)"
+      >
+        <span class="flag">{{ c.flag }}</span>
+        <strong>{{ c.name }}</strong>
+        <small>{{ c.currency }}</small>
+      </button>
+    }
+  </div>
+
+  <h2>Theme</h2>
+  <div class="themes" role="radiogroup" aria-label="Theme">
+    <button type="button" role="radio" [class.on]="theme.mode() === 'light'" (click)="theme.setMode('light')">
+      Light
+    </button>
+    <button type="button" role="radio" [class.on]="theme.mode() === 'dark'" (click)="theme.setMode('dark')">
+      Dark
+    </button>
+  </div>
+
+  <button type="button" class="go" [disabled]="saving()" (click)="continue()">
+    {{ saving() ? 'Saving…' : 'Continue' }}
+  </button>
+</section>
