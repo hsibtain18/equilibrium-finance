@@ -205,7 +205,7 @@ SMTP_HOST=smtp.gmail.com      # empty = email disabled
 SMTP_PORT=587
 SMTP_USER=you@gmail.com
 SMTP_PASSWORD=<app password>
-SMTP_FROM="Equilibrium <you@gmail.com>"
+SMTP_FROM="USplit <you@gmail.com>"
 SMTP_STARTTLS=true            # or SMTP_USE_SSL=true on port 465
 APP_BASE_URL=http://localhost:4200   # used for links inside emails
 ```
