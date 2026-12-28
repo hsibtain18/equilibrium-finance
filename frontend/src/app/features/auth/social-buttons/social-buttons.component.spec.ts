@@ -9,7 +9,7 @@ describe('SocialButtonsComponent', () => {
   let auth: jasmine.SpyObj<AuthService>;
 
   beforeEach(async () => {
-    auth = jasmine.createSpyObj('AuthService', ['listSocialProviders', 'socialStartUrl']);
+    auth = jasmine.createSpyObj('AuthService', ['listSocialProviders', 'socialStartUrl', 'wake']);
     auth.socialStartUrl.and.returnValue('http://127.0.0.1:8000/api/v1/auth/social/google/start');
     auth.listSocialProviders.and.returnValue(
       of([
@@ -33,8 +33,10 @@ describe('SocialButtonsComponent', () => {
 
   it('renders enabled providers from the API', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent || '';
-    expect(text).toContain('Google');
+    expect(text).toContain('Continue with Google');
     expect(text).toContain('or continue with');
+    expect((fixture.nativeElement as HTMLElement).querySelector('svg.g')).not.toBeNull();
+    expect(auth.wake).toHaveBeenCalled();
   });
 
   it('sends the browser to the API start URL', () => {

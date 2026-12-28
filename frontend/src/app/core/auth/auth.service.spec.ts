@@ -168,4 +168,11 @@ describe('AuthService', () => {
       token_type: 'bearer',
     });
   });
+
+  it('pings health so a sleeping host starts before sign-in', () => {
+    service.wake();
+    const req = http.expectOne(`${API_BASE_URL.replace(/\/api\/v1\/?$/, '')}/health`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ status: 'ok' });
+  });
 });

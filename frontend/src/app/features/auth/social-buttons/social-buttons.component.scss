@@ -33,8 +33,11 @@
 }
 
 .social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   height: 44px;
-  border: 0;
   border-radius: 0.5rem;
   background: var(--eq-surface-lowest);
   color: var(--eq-on-surface);
@@ -46,6 +49,24 @@
     opacity: 0.6;
     cursor: default;
   }
+}
+
+.social.google {
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+
+  .g {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+}
+
+:host-context(html[data-theme='dark']) .social.google {
+  background: #131314;
+  color: #e3e3e3;
+  border-color: #8e918f;
 }
 
 .error {

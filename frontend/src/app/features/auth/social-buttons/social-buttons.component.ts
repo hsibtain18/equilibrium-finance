@@ -24,14 +24,23 @@ export class SocialButtonsComponent implements OnInit {
   /** Used only if this sign-in creates a brand-new profile (register screen). */
   readonly countryCode = input<string | undefined>(undefined);
 
-  readonly providers = signal<SocialProviderPublic[]>([]);
+  /** Shown at once. Waiting for the provider list hides the button while Render wakes. */
+  private static readonly google: SocialProviderPublic = {
+    provider_key: 'google',
+    display_name: 'Google',
+    icon: 'google',
+    sort_order: 0,
+  };
+
+  readonly providers = signal<SocialProviderPublic[]>([SocialButtonsComponent.google]);
   readonly loading = signal(false);
   readonly localError = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.auth.wake();
     this.auth.listSocialProviders().subscribe({
       next: (rows) => this.providers.set(rows),
-      error: () => this.providers.set([]),
+      error: () => undefined,
     });
   }
 

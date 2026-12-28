@@ -47,6 +47,12 @@ export class AuthService {
     return this.http.get<SocialProviderPublic[]>(`${API_BASE_URL}/auth/social-providers`);
   }
 
+  /** Render's free instance sleeps. A cheap health check starts it before sign-in. */
+  wake(): void {
+    const origin = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+    this.http.get(`${origin}/health`).subscribe({ error: () => undefined });
+  }
+
   forgotPassword(email: string): Observable<void> {
     return this.http.post<void>(`${API_BASE_URL}/auth/password/forgot`, { email });
   }
