@@ -12,7 +12,7 @@ _PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delete your Equilibrium account</title>
+<title>Delete your USplit account</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 26rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
   label { display: block; margin-top: 1rem; }
@@ -24,7 +24,7 @@ _PAGE = """<!doctype html>
 </head>
 <body>
 <h1>Delete your account</h1>
-<p>This permanently removes your Equilibrium account and everything in it: accounts, transactions,
+<p>This permanently removes your USplit account and everything in it: accounts, transactions,
 budgets, trips, friends, IOUs and receipts. It cannot be undone.</p>
 <p>To keep a copy first, open the app and use Settings, then Export all data.</p>
 <form id="form">

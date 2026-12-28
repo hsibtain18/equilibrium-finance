@@ -58,7 +58,7 @@ def mail_configured() -> bool:
 def _deliver_brevo(msg: Outgoing) -> str:
     name, address = parseaddr(_clean_header(settings.smtp_from))
     body = {
-        "sender": {"email": address, "name": name or "Equilibrium Finance"},
+        "sender": {"email": address, "name": name or "USplit"},
         "to": [{"email": _clean_header(msg.to)}],
         "subject": _clean_header(msg.subject),
         "textContent": msg.text,
@@ -147,7 +147,7 @@ def render_email(
     text_parts = [heading, "", *lines]
     if cta_label and cta_url:
         text_parts += ["", f"{cta_label}: {cta_url}"]
-    text_parts += ["", "- Equilibrium Finance"]
+    text_parts += ["", "- USplit"]
 
     body = "".join(f"<p style=\"margin:0 0 12px\">{html.escape(line)}</p>" for line in lines)
     button = ""
@@ -160,7 +160,7 @@ def render_email(
     page = (
         "<div style=\"font-family:system-ui,sans-serif;max-width:520px;margin:auto;color:#111\">"
         f"<h2 style=\"margin:0 0 16px\">{html.escape(heading)}</h2>{body}{button}"
-        "<p style=\"color:#666;font-size:12px\">Equilibrium Finance</p></div>"
+        "<p style=\"color:#666;font-size:12px\">USplit</p></div>"
     )
     return "\n".join(text_parts), page
 

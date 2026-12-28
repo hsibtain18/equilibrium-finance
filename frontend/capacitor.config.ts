@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.equilibrium.finance',
-  appName: 'Equilibrium',
+  appName: 'USplit',
   webDir: 'dist/frontend/browser',
   android: {
     // Android 15 draws apps under the status and navigation bars; keep the WebView between them.

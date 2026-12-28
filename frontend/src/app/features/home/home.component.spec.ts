@@ -106,7 +106,7 @@ describe('HomeComponent', () => {
 
   it('shows first-login tutorial instead of ledger data', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent || '';
-    expect(text).toContain('Welcome to Equilibrium');
+    expect(text).toContain('Welcome to USplit');
     expect(text).toContain('Tutorial');
   });
 });

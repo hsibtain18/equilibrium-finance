@@ -151,7 +151,7 @@ export class SettingsComponent implements OnInit {
     } else if (await this.alerts.enable()) {
       this.message.set('Alerts turned on');
     } else {
-      this.error.set('Allow notifications for Equilibrium in your phone settings');
+      this.error.set('Allow notifications for USplit in your phone settings');
     }
   }
 

@@ -21,16 +21,13 @@ def box(x, y, w, h):
             f'V{y + r} A{r},{r} 0 0 1 {x + r},{y} Z')
 
 
-# A balance scale on a 108 x 108 canvas, inside the 66-wide safe circle of Android adaptive icons.
+# A bill torn in two, on a 108 x 108 canvas, inside the safe circle of Android adaptive icons.
+# The gap is the split; the two halves share the app's green, white and mint.
 FILLS = [
-    (WHITE, box(51.4, 34, 5.2, 41)),                                   # post
-    (WHITE, box(32, 37, 44, 4.8)),                                     # beam
-    (WHITE, box(40, 72.4, 28, 5.6)),                                   # base
-    (WHITE, 'M54,28.6 a4.6,4.6 0 1 1 0,9.2 a4.6,4.6 0 1 1 0,-9.2 Z'),  # pivot
-    (MINT, 'M24.5,57 H44.5 A10,10 0 0 1 24.5,57 Z'),                   # left pan
-    (MINT, 'M63.5,57 H83.5 A10,10 0 0 1 63.5,57 Z'),                   # right pan
+    (WHITE, box(24, 36, 26, 36)),
+    (MINT, box(58, 36, 26, 36)),
 ]
-STRINGS = 'M26.5,57 L34.5,40 L42.5,57 M65.5,57 L73.5,40 L81.5,57'
+STRINGS = 'M54,40 V68'
 
 
 def mark():
@@ -63,7 +60,7 @@ def splash(width, height, basis):
             f'<g transform="translate({x} {y}) scale({size})">{mark()}</g>'
             f'<text x="{width / 2}" y="{height / 2 + basis * 0.21}" text-anchor="middle" fill="{WHITE}" '
             f'font-family="Helvetica Neue, Helvetica, Arial" font-weight="500" font-size="{basis * 0.09}">'
-            'Equilibrium</text></svg>')
+            'USplit</text></svg>')
 
 
 def write(path, text):

@@ -41,7 +41,7 @@ function tutorialStepsFor(country: string, currency: string) {
   const f = FLAVOUR[country] ?? FLAVOUR['PK'];
   return [
     {
-      title: 'Welcome to Equilibrium',
+      title: 'Welcome to USplit',
       body: `Track personal spending, shared trips, and IOUs in one ${currency} ledger, set up for ${f.place}.`,
     },
     {

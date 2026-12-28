@@ -99,7 +99,7 @@ describe('AddFriendComponent', () => {
     fixture.detectChanges();
 
     const card = fixture.nativeElement.querySelector('[data-testid="search-result"]') as HTMLElement;
-    expect(card.textContent).toContain('Not on Equilibrium yet');
+    expect(card.textContent).toContain('Not on USplit yet');
     expect(card.textContent).toContain('Send invite by email');
   });
 

@@ -35,7 +35,7 @@ services:
         sync: false
       - key: BREVO_API_KEY # email over HTTPS; the free plan blocks SMTP
         sync: false
-      - key: SMTP_FROM # e.g. Equilibrium Finance <you@example.com>, a sender verified in Brevo
+      - key: SMTP_FROM # e.g. USplit <no-reply@usplit.app>, a sender verified in Brevo
         sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false

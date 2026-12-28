@@ -151,16 +151,16 @@ def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
         inviter_name = display_name_for(db, inviter) if inviter else "A friend"
         link = mailer.app_url(f"/auth/register?email={quote(target)}&invite={invite.token}")
         text, html_body = mailer.render_email(
-            f"{inviter_name} invited you to Equilibrium Finance",
+            f"{inviter_name} invited you to USplit",
             [
-                f"{inviter_name} wants to split expenses and track IOUs with you on Equilibrium Finance.",
+                f"{inviter_name} wants to split expenses and track IOUs with you on USplit.",
                 "Create a free account with this email address to connect.",
             ],
-            cta_label="Join Equilibrium Finance",
+            cta_label="Join USplit",
             cta_url=link,
         )
         pending_email = mailer.Outgoing(
-            target, f"{inviter_name} invited you to Equilibrium Finance", text, html_body
+            target, f"{inviter_name} invited you to USplit", text, html_body
         )
     db.commit()
 

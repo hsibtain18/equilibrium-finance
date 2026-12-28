@@ -208,7 +208,7 @@ def test_invite_unregistered_email_then_register_and_decline() -> None:
     assert "no email set up" in data["message"] and f"/auth/register?email=" in data["invite_link"]
     assert data["request"]["other_name"] == "Newbie" and data["request"]["other_on_app"] is False
     [mail] = _emails_to(newbie)
-    assert "Alice Aa invited you to Equilibrium Finance" in mail.subject and data["invite_link"] in mail.text
+    assert "Alice Aa invited you to USplit" in mail.subject and data["invite_link"] in mail.text
     assert any(n["title"] == "Invitation not emailed" for n in _notes(ha, "invite"))
 
     # Cancel, then invite again with SMTP "working".

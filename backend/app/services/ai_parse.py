@@ -545,7 +545,7 @@ def _build_system_prompt(catalog: Catalog, today: date) -> str:
     categories = ", ".join(f"{name} ({kind})" for _, name, kind in catalog.categories) or "(none)"
     people = ", ".join(name for _, name in catalog.people) or "(none)"
     return (
-        "You are a ledger parser for Equilibrium Finance. "
+        "You are a ledger parser for USplit. "
         "Your ONLY job is to translate short user text about personal money into transaction drafts. "
         "In scope: expenses, income, transfers between the user's own accounts, IOUs (someone owes the user "
         "or the user owes someone), and splitting a bill with people. Text may be English or Roman Urdu. "

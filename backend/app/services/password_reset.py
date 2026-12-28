@@ -59,7 +59,7 @@ def request_code(db: Session, email: str, client_ip: str) -> None:
             f"Type it into the app within {CODE_MINUTES} minutes. If you didn't ask for this, ignore this email.",
         ],
     )
-    mailer.send_email_background(mailer.Outgoing(user.email, "Your Equilibrium password code", text, html_body))
+    mailer.send_email_background(mailer.Outgoing(user.email, "Your USplit password code", text, html_body))
 
 
 def reset_password(db: Session, email: str, code: str, new_password: str) -> User:

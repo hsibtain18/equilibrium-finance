@@ -235,7 +235,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
             db,
             target.id,
             "New friend request",
-            f"{my_name} ({me.email}) wants to connect with you on Equilibrium Finance. "
+            f"{my_name} ({me.email}) wants to connect with you on USplit. "
             "Accept to split expenses and track IOUs together.",
             "friend_request",
         )
@@ -251,14 +251,14 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
         text, html_body = mailer.render_email(
             f"{my_name} wants to connect with you",
             [
-                f"{my_name} ({me.email}) sent you a friend request on Equilibrium Finance.",
+                f"{my_name} ({me.email}) sent you a friend request on USplit.",
                 "Accept it to split expenses, share trips and keep IOUs in sync.",
             ],
             cta_label="Review request",
             cta_url=mailer.app_url("/friends/add?tab=requests"),
         )
         status = mailer.send_email(
-            mailer.Outgoing(email, f"{my_name} wants to connect with you on Equilibrium Finance", text, html_body)
+            mailer.Outgoing(email, f"{my_name} wants to connect with you on USplit", text, html_body)
         )
         outcome, invite_link = "request_sent", None
         message = {
@@ -270,16 +270,16 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
         assert invite is not None
         invite_link = mailer.app_url(f"/auth/register?email={quote(email)}&invite={invite.token}&country={me.country_code}")
         text, html_body = mailer.render_email(
-            f"{my_name} invited you to Equilibrium Finance",
+            f"{my_name} invited you to USplit",
             [
-                f"{my_name} ({me.email}) wants to split expenses and track IOUs with you on Equilibrium Finance.",
+                f"{my_name} ({me.email}) wants to split expenses and track IOUs with you on USplit.",
                 "Create a free account with this email address to connect.",
             ],
-            cta_label="Join Equilibrium Finance",
+            cta_label="Join USplit",
             cta_url=invite_link,
         )
         status = mailer.send_email(
-            mailer.Outgoing(email, f"{my_name} invited you to Equilibrium Finance", text, html_body)
+            mailer.Outgoing(email, f"{my_name} invited you to USplit", text, html_body)
         )
         outcome = "invite_sent"
         invite.status = status

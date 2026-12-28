@@ -1,1 +1,1 @@
-"""Equilibrium Finance API."""
+"""USplit API."""

@@ -106,7 +106,7 @@ def notify_shared_expense(
             text, html_body = mailer.render_email(
                 f"{adder_name} added a shared expense",
                 [body],
-                cta_label="Open in Equilibrium",
+                cta_label="Open in USplit",
                 cta_url=mailer.app_url(
                     history_path.get(uid) or (f"/groups/{txn.group_id}" if group else "/friends")
                 ),
