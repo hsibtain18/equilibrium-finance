@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs/operators';
@@ -37,14 +38,17 @@ export class LoginComponent {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    const code = this.route.snapshot.queryParamMap.get('error');
     const messages: Record<string, string> = {
       oauth_denied: 'Google sign-in was cancelled.',
       oauth_state: 'Google sign-in expired. Try again.',
       oauth_failed: 'Google sign-in could not be completed.',
       oauth_config: 'Google sign-in is not set up on the server.',
     };
-    if (code && messages[code]) this.error.set(messages[code]);
+    // Watched, not read once: the Android app can return here while this screen is already open.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const code = params.get('error');
+      if (code && messages[code]) this.error.set(messages[code]);
+    });
   }
 
   readonly form = this.fb.nonNullable.group({

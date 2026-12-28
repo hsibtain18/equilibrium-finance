@@ -7,6 +7,7 @@ import { Network } from '@capacitor/network';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
+import { socialReturnRoute } from '../auth/app-link';
 import { OfflineSyncService } from '../offline/offline-sync.service';
 import { ThemeMode, ThemeService } from '../theme/theme.service';
 
@@ -60,6 +61,12 @@ export class CapacitorInitService {
         // ignore
       }
     }
+
+    // Google sign-in comes back from the browser as a link; one that started the app is kept for us.
+    App.addListener('appUrlOpen', ({ url }) => {
+      const route = socialReturnRoute(url);
+      if (route) void this.router.navigateByUrl(route);
+    });
 
     App.addListener('backButton', ({ canGoBack }) => {
       if (canGoBack) {

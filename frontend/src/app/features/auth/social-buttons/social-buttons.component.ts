@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
 
+import { markSocialStart } from '../../../core/auth/app-link';
 import { SocialProviderPublic } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 
@@ -8,6 +9,10 @@ import { AuthService } from '../../../core/auth/auth.service';
   standalone: true,
   templateUrl: './social-buttons.component.html',
   styleUrl: './social-buttons.component.scss',
+  host: {
+    '(document:visibilitychange)': 'onReturn()',
+    '(window:pageshow)': 'onReturn()',
+  },
 })
 export class SocialButtonsComponent implements OnInit {
   private readonly auth = inject(AuthService);
@@ -41,7 +46,13 @@ export class SocialButtonsComponent implements OnInit {
       return;
     }
     this.loading.set(true);
+    markSocialStart();
     this.go(this.auth.socialStartUrl(provider.provider_key, this.countryCode()));
+  }
+
+  /** Back from the browser (or the Back button) without signing in: let the person try again. */
+  onReturn(): void {
+    if (document.visibilityState === 'visible') this.loading.set(false);
   }
 
   /** Full navigation so the API can redirect to Google. */

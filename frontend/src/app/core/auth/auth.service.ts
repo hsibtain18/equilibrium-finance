@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 import {
   Observable,
   catchError,
@@ -69,6 +70,8 @@ export class AuthService {
   socialStartUrl(provider: string, countryCode?: string): string {
     const url = new URL(`${API_BASE_URL}/auth/social/${provider}/start`);
     if (countryCode) url.searchParams.set('country_code', countryCode);
+    // Google opens in the phone's browser; this tells the API to send the person back to the app.
+    if (Capacitor.isNativePlatform()) url.searchParams.set('client', 'app');
     return url.toString();
   }
 

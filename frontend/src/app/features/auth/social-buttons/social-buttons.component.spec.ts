@@ -46,4 +46,17 @@ describe('SocialButtonsComponent', () => {
     expect(auth.socialStartUrl).toHaveBeenCalledWith('google', undefined);
     expect(go).toHaveBeenCalled();
   });
+
+  it('can be tapped again after returning without signing in', () => {
+    spyOn(fixture.componentInstance as unknown as { go: (url: string) => void }, 'go');
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBeTrue();
+
+    window.dispatchEvent(new Event('pageshow'));
+    fixture.detectChanges();
+    expect(button.disabled).toBeFalse();
+    localStorage.removeItem('eq_social_started');
+  });
 });

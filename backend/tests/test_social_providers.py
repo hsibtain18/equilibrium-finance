@@ -179,3 +179,28 @@ def test_google_redirect_keeps_secret_on_server_and_exchanges_once(monkeypatch) 
     )
     assert mismatch.status_code == 302
     assert mismatch.headers["location"].endswith("error=oauth_state")
+
+
+def test_sign_in_started_in_the_app_returns_to_the_app(monkeypatch) -> None:
+    _ensure_admin_key(monkeypatch)
+    client.post(
+        "/api/v1/auth/social-providers",
+        headers=ADMIN,
+        json={
+            "provider_key": "google",
+            "display_name": "Google",
+            "client_id": "gis-client-id-12345678",
+            "client_secret": "super-secret-value",
+            "icon": "google",
+            "enabled": True,
+            "sort_order": 0,
+        },
+    )
+
+    client.get("/api/v1/auth/social/google/start?client=app", follow_redirects=False)
+    back = client.get("/api/v1/auth/social/google/callback?error=access_denied", follow_redirects=False)
+    assert back.headers["location"] == "com.equilibrium.finance://auth/login?error=oauth_denied"
+
+    client.get("/api/v1/auth/social/google/start", follow_redirects=False)
+    web = client.get("/api/v1/auth/social/google/callback?error=access_denied", follow_redirects=False)
+    assert web.headers["location"] == "http://localhost:4200/auth/login?error=oauth_denied"
