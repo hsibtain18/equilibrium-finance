@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { AccountPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
@@ -18,6 +19,7 @@ import { ItemActionsService } from '../../../shared/manage/item-actions.service'
   styleUrl: './accounts-list.component.scss',
 })
 export class AccountsListComponent implements OnInit {
+  protected readonly auth = inject(AuthService);
   protected readonly cur = inject(CurrencyService);
   private readonly ledger = inject(LedgerService);
   private readonly actions = inject(ItemActionsService);

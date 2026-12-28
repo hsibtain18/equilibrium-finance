@@ -15,7 +15,7 @@
       </a>
       <a routerLink="/settings" class="avatar" aria-label="Profile">
         @if (user()?.avatar_url; as photo) {
-          <img [src]="photo" alt="" />
+          <img [src]="photo" alt="" referrerpolicy="no-referrer" />
         } @else {
           <span class="material-symbols-outlined">person</span>
         }
@@ -26,7 +26,11 @@
   <div class="greeting">
     <div class="who">
       <div class="avatar sm">
-        <span class="material-symbols-outlined">person</span>
+        @if (user()?.avatar_url; as photo) {
+          <img [src]="photo" alt="" referrerpolicy="no-referrer" />
+        } @else {
+          <span class="material-symbols-outlined">person</span>
+        }
       </div>
       <div>
         <p class="date">{{ dateLine() }} · {{ country.city }}</p>

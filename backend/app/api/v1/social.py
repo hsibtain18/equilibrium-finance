@@ -178,14 +178,18 @@ def google_social_callback(
     try:
         payload = read_state(state)
         client_id, secret = google_oauth_credentials(db)
-        id_token = exchange_google_code(
+        google = exchange_google_code(
             code=code,
             client_id=client_id,
             client_secret=secret,
             redirect_uri=google_redirect_uri(request),
         )
         _user, tokens, is_new = login_with_google_id_token(
-            db, id_token=id_token, client_id=client_id, country_code=str(payload["c"])
+            db,
+            id_token=google.id_token,
+            client_id=client_id,
+            country_code=str(payload["c"]),
+            access_token=google.access_token,
         )
         handoff = issue_handoff(tokens)
     except AuthError as exc:

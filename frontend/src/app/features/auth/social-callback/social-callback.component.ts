@@ -4,6 +4,16 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { UserPublic } from '../../../core/auth/auth.models';
+
+/** A brand-new account, even when the server does not add new=1 to the return link. */
+const FRESH_ACCOUNT_MS = 10 * 60_000;
+
+export function accountJustCreated(user: Pick<UserPublic, 'created_at'>, now = Date.now()): boolean {
+  const created = Date.parse(user.created_at);
+  // A clock a couple of minutes ahead of the phone still counts as this sign-in.
+  return Number.isFinite(created) && created - now < 2 * 60_000 && now - created < FRESH_ACCOUNT_MS;
+}
 
 @Component({
   selector: 'app-social-callback',
@@ -48,9 +58,10 @@ export class SocialCallbackComponent implements OnInit {
     this.auth.exchangeSocialCode(code).subscribe({
       next: () => {
         this.auth.loadMe().subscribe({
-          next: () => {
+          next: (user) => {
             const next = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
-            const fresh = this.route.snapshot.queryParamMap.get('new') === '1';
+            const fresh =
+              this.route.snapshot.queryParamMap.get('new') === '1' || accountJustCreated(user);
             const dest = fresh ? `/auth/setup?returnUrl=${encodeURIComponent(next)}` : next;
             void this.router.navigateByUrl(dest, { replaceUrl: true });
           },

@@ -17,6 +17,7 @@ from app.schemas.social import (
 )
 from app.services.auth import AuthError, issue_tokens, normalize_email
 from app.services.config_store import get_config_value
+from app.services.oauth_google import google_userinfo
 
 
 def _admin_view(row: SocialProvider) -> SocialProviderAdmin:
@@ -228,9 +229,22 @@ def social_login(
 
 
 def login_with_google_id_token(
-    db: Session, *, id_token: str, client_id: str, country_code: str = "PK"
+    db: Session,
+    *,
+    id_token: str,
+    client_id: str,
+    country_code: str = "PK",
+    access_token: str | None = None,
 ) -> tuple[User, TokenResponse, bool]:
     claims = _verify_google_id_token(id_token, client_id)
+    if access_token:
+        info = google_userinfo(access_token)
+        picture = info.get("picture")
+        if isinstance(picture, str) and picture.startswith("https://"):
+            claims["picture"] = picture
+        name = (info.get("name") or "").strip()
+        if name and not (claims.get("name") or "").strip():
+            claims["name"] = name
     return social_login_from_claims(db, provider="google", claims=claims, country_code=country_code)
 
 

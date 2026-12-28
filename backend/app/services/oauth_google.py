@@ -9,6 +9,7 @@ import json
 import secrets
 import threading
 import time
+from dataclasses import dataclass
 from urllib.parse import urlencode
 
 import httpx
@@ -90,7 +91,13 @@ def authorize_url(*, client_id: str, redirect_uri: str, state: str) -> str:
     return f"{_GOOGLE_AUTH}?{query}"
 
 
-def exchange_google_code(*, code: str, client_id: str, client_secret: str, redirect_uri: str) -> str:
+@dataclass(frozen=True)
+class GoogleCode:
+    id_token: str
+    access_token: str | None = None
+
+
+def exchange_google_code(*, code: str, client_id: str, client_secret: str, redirect_uri: str) -> GoogleCode:
     try:
         resp = httpx.post(
             _GOOGLE_TOKEN,
@@ -107,10 +114,31 @@ def exchange_google_code(*, code: str, client_id: str, client_secret: str, redir
         raise AuthError("Google sign-in could not be completed", status_code=502) from exc
     if resp.status_code != 200:
         raise AuthError("Google sign-in could not be completed", status_code=401)
-    id_token = resp.json().get("id_token")
+    body = resp.json()
+    id_token = body.get("id_token")
+    access_token = body.get("access_token")
     if not isinstance(id_token, str) or not id_token:
         raise AuthError("Google did not return an ID token", status_code=401)
-    return id_token
+    return GoogleCode(
+        id_token=id_token,
+        access_token=access_token if isinstance(access_token, str) and access_token else None,
+    )
+
+
+def google_userinfo(access_token: str) -> dict:
+    """Profile from Google. The ID token often leaves the photo out."""
+    try:
+        resp = httpx.get(
+            "https://openidconnect.googleapis.com/v1/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+    except httpx.HTTPError:
+        return {}
+    if resp.status_code != 200:
+        return {}
+    data = resp.json()
+    return data if isinstance(data, dict) else {}
 
 
 def issue_handoff(tokens: TokenResponse) -> str:

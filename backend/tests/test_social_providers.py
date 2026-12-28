@@ -6,6 +6,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 from uuid import uuid4
 
+from app.services.oauth_google import GoogleCode
 from tests.helpers import client
 
 
@@ -150,11 +151,17 @@ def test_google_redirect_keeps_secret_on_server_and_exchanges_once(monkeypatch) 
         "email": email,
         "email_verified": True,
         "name": "Redirect User",
-        "picture": "https://lh3.googleusercontent.com/a/photo",
     }
     with (
-        patch("app.api.v1.social.exchange_google_code", return_value="fake.jwt.token.value"),
+        patch(
+            "app.api.v1.social.exchange_google_code",
+            return_value=GoogleCode("fake.jwt.token.value", "access-token"),
+        ),
         patch("app.services.social._verify_google_id_token", return_value=fake_claims),
+        patch(
+            "app.services.social.google_userinfo",
+            return_value={"picture": "https://lh3.googleusercontent.com/a/photo", "name": "Redirect User"},
+        ),
     ):
         callback = client.get(
             "/api/v1/auth/social/google/callback",
