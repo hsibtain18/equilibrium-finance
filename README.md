@@ -216,6 +216,14 @@ APP_BASE_URL=http://localhost:4200   # used for links inside emails
 - only group members and mutually-accepted friends are notified; name-only contacts are never emailed
 - the person who added it is not notified about their own expense
 
+## Languages
+
+The app is in English, Urdu and Arabic, the last two laid out right to left. The English text is the key: wrap new text in `t('…')` or `{{ '…' | t }}` and add it to `frontend/src/app/core/i18n/ur.ts` and `ar.ts`. Sentences the server writes with names or amounts in them go in `server-text.ts`. `npm run check:i18n` fails when a translation is missing. Emails and AI replies are in English.
+
+## Checks on every push
+
+`.github/workflows/tests.yml` runs the backend tests on Postgres, and the translation check, app tests and Android web build. Python packages are pinned in `backend/requirements.txt`; the direct ones are listed in `backend/requirements.in`.
+
 ## Deployment (free tiers)
 
 Database stays on Neon. API on Render, app on Cloudflare Pages.
