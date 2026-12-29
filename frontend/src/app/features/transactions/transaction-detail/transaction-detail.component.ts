@@ -1,12 +1,13 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { SplitLine, TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
+import { AccountPublic, CategoryPublic, SplitLine, TransactionEditPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { saveBinaryFile } from '../../../shared/files/save-file';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
@@ -18,7 +19,7 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
+  imports: [AvatarComponent, MoneyInputDirective, MoneyPipe, SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -44,7 +45,33 @@ export class TransactionDetailComponent implements OnInit {
   readonly preview = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly accounts = signal<AccountPublic[]>([]);
+  readonly categories = signal<CategoryPublic[]>([]);
+  /** Income and transfers are changed right here; an expense opens the full expense form. */
+  readonly editing = signal(false);
+
+  readonly canEdit = computed(() => this.txn()?.can_edit !== false);
+  readonly title = computed(() => {
+    const t = this.txn();
+    return t?.merchant || t?.note || t?.category_name || (t?.txn_type === 'transfer' ? 'Transfer' : 'Transaction');
+  });
+  readonly tags = computed(() =>
+    (this.txn()?.tags ?? '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
+  );
+  readonly transferTo = computed(
+    () => this.accounts().find((a) => a.id === this.txn()?.transfer_account_id)?.name ?? null,
+  );
+  /** Whoever added the expense paid whatever the friends did not. */
+  readonly ownerPaid = computed(
+    () => Number(this.txn()?.amount ?? 0) - this.splits().reduce((sum, l) => sum + (l.is_owner ? 0 : Number(l.paid)), 0),
+  );
+
   readonly form = this.fb.nonNullable.group({
+    account_id: ['', Validators.required],
+    category_id: [''],
     merchant: [''],
     note: [''],
     tags: [''],
@@ -62,6 +89,9 @@ export class TransactionDetailComponent implements OnInit {
         return;
       }
       this.txn.set(null);
+      this.splits.set([]);
+      this.editing.set(false);
+      this.message.set(null);
       this.error.set(null);
       this.ledger.getOnboardingStatus().subscribe({
         next: (ob) => {
@@ -79,12 +109,16 @@ export class TransactionDetailComponent implements OnInit {
         this.txn.set(txn);
         this.showReceipt(txn.receipt_url);
         this.form.patchValue({
+          account_id: txn.account_id,
+          category_id: txn.category_id ?? '',
           merchant: txn.merchant ?? '',
           note: txn.note ?? '',
           tags: txn.tags ?? '',
           occurred_on: txn.occurred_on,
           amount: Number(txn.amount),
         });
+        if (txn.txn_type === 'transfer') this.loadAccounts();
+        if (txn.can_edit !== false) this.loadEdits(id);
       },
       error: () => this.error.set('Transaction not found'),
     });
@@ -92,10 +126,50 @@ export class TransactionDetailComponent implements OnInit {
       next: (lines) => this.splits.set(lines),
       error: () => this.splits.set([]),
     });
+  }
+
+  private loadEdits(id: string): void {
     this.ledger.listEdits(id).subscribe({
       next: (edits) => this.edits.set(edits),
       error: () => this.edits.set([]),
     });
+  }
+
+  private loadAccounts(): void {
+    if (!this.accounts().length) this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
+  }
+
+  edit(): void {
+    const txn = this.txn();
+    if (!txn || this.preview()) return;
+    if (txn.txn_type === 'expense') {
+      void this.router.navigate(['/expenses', txn.id, 'edit']);
+      return;
+    }
+    this.message.set(null);
+    this.loadAccounts();
+    if (txn.txn_type === 'income') {
+      this.ledger.listCategories('income').subscribe((c) => this.categories.set(c));
+    }
+    this.editing.set(true);
+  }
+
+  /** What is left between this person and whoever paid, in words. */
+  owing(line: SplitLine): string {
+    const open = line.iou_status === 'open';
+    if (this.canEdit()) {
+      if (line.is_you) return 'Your share';
+      if (open) return line.iou_direction === 'i_owe' ? 'You owe' : 'Owes you';
+    } else {
+      if (line.is_owner) return 'Paid the bill';
+      if (open && line.iou_direction === 'i_owe') return line.is_you ? 'You get back' : 'Gets back';
+      if (open) return line.is_you ? 'You owe' : 'Owes';
+    }
+    return line.iou_status === 'settled' ? 'Settled' : 'Paid';
+  }
+
+  paidBy(line: SplitLine): number {
+    return line.is_owner ? this.ownerPaid() : Number(line.paid);
   }
 
   private showReceipt(path: string | null | undefined): void {
@@ -146,11 +220,13 @@ export class TransactionDetailComponent implements OnInit {
         tags: v.tags || '',
         occurred_on: v.occurred_on,
         amount: v.amount ?? undefined,
+        ...(current.txn_type === 'transfer' ? {} : { account_id: v.account_id, category_id: v.category_id || null }),
       })
       .subscribe({
         next: (txn) => {
           this.txn.set(txn);
           this.saving.set(false);
+          this.editing.set(false);
           this.message.set('Saved');
           this.load(txn.id);
         },

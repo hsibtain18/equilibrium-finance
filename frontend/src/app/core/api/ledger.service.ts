@@ -259,7 +259,13 @@ export class LedgerService {
       receipt_url: string;
       amount: number | string;
       occurred_on: string;
-      category_id: string;
+      account_id: string;
+      /** null clears it. */
+      category_id: string | null;
+      group_id: string | null;
+      split_mode: string;
+      /** The whole new split; an empty list stops splitting, leaving it out keeps it. */
+      splits: RichExpensePayload['splits'];
     }>,
   ): Observable<TransactionPublic> {
     return this.http.patch<TransactionPublic>(`${API_BASE_URL}/transactions/${id}`, payload, {

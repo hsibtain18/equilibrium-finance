@@ -28,6 +28,7 @@ class FriendRequestPublic(BaseModel):
     other_name: str
     other_email: str
     other_on_app: bool
+    other_avatar_url: str | None = None
     email_status: str | None = None  # sent | failed | not_configured
     created_at: datetime
 

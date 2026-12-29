@@ -66,7 +66,7 @@
           <ul class="shares">
             @for (m of p.members; track m.display_name + (m.person_id || m.user_id || '')) {
               <li>
-                <span class="avatar sm">{{ initials(m.display_name) }}</span>
+                <span class="avatar sm"><app-avatar [name]="m.display_name" [url]="m.avatar_url" /></span>
                 <span class="share-body">
                   <span class="share-top">
                     <span class="name">{{ m.display_name }}</span>
@@ -118,7 +118,7 @@
       <ul class="rows">
         @for (b of g.balances; track b.display_name + (b.person_id || b.user_id || '')) {
           <li class="bal">
-            <span class="avatar">{{ initials(b.display_name) }}</span>
+            <span class="avatar"><app-avatar [name]="b.display_name" [url]="b.avatar_url" /></span>
             <span class="body">
               <span class="name">{{ b.display_name }}</span>
               <span class="muted">
@@ -168,7 +168,7 @@
       <div class="chips">
         @for (m of g.members; track m.id) {
           <span class="chip">
-            <span class="avatar sm">{{ initials(m.display_name || 'Member') }}</span>
+            <span class="avatar sm"><app-avatar [name]="m.display_name || 'Member'" [url]="m.avatar_url" /></span>
             {{ m.display_name || 'Member' }}
             @if (m.role !== 'member') {
               <span class="role">{{ m.role }}</span>

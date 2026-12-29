@@ -261,3 +261,19 @@ h1 {
     margin: 0;
   }
 }
+
+/* The whole row opens the transaction, not just its title. */
+.event {
+  position: relative;
+
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .row-menu {
+    position: relative;
+    z-index: 1;
+  }
+}

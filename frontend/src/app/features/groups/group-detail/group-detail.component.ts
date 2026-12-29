@@ -11,11 +11,12 @@ import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { ItemActionsService } from '../../../shared/manage/item-actions.service';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [MoneyPipe, RouterLink, SampleBannerComponent],
+  imports: [AvatarComponent, MoneyPipe, RouterLink, SampleBannerComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
@@ -156,16 +157,5 @@ export class GroupDetailComponent implements OnInit {
   sharePct(share: string | number, total: string | number): number {
     const t = this.amountNumber(total);
     return t > 0 ? Math.min(100, (this.amountNumber(share) / t) * 100) : 0;
-  }
-
-  initials(name: string): string {
-    return (
-      name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase() ?? '')
-        .join('') || '?'
-    );
   }
 }

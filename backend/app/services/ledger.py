@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.account import Account
 from app.models.category import Category
+from app.models.iou import Iou
 from app.models.transaction import Transaction
 from app.schemas.ledger import (
     AccountCreate,
@@ -142,6 +143,19 @@ def create_category(db: Session, user_id: UUID, payload: CategoryCreate) -> Cate
     return category
 
 
+def credit_settlement(db: Session, iou: Iou, amount: Decimal) -> None:
+    """Money paid back on a shared expense returns to (or leaves) the account that paid the bill."""
+    if iou.transaction_id is None:
+        return  # written down by hand: no account was ever involved
+    account = db.scalar(
+        select(Account)
+        .join(Transaction, Transaction.account_id == Account.id)
+        .where(Transaction.id == iou.transaction_id, Account.user_id == iou.owner_user_id)
+    )
+    if account is not None:
+        account.balance = Decimal(account.balance) + (amount if iou.direction == "they_owe" else -amount)
+
+
 def to_transaction_public(db: Session, txn: Transaction) -> TransactionPublic:
     account_name = db.scalar(select(Account.name).where(Account.id == txn.account_id))
     category_name = None
@@ -176,6 +190,9 @@ def list_recent_transactions(db: Session, user_id: UUID, *, limit: int = 8) -> l
         item.account_name = account_name
         item.category_name = category_name
         items.append(item)
+    from app.services.shared_view import attach_split_people  # local import: avoids a cycle
+
+    attach_split_people(db, user_id, items)
     return items
 
 

@@ -72,6 +72,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'expenses/:id/edit',
+        loadComponent: () =>
+          import('./features/transactions/expense-create/expense-create.component').then(
+            (m) => m.ExpenseCreateComponent,
+          ),
+      },
+      {
         path: 'expenses/ai',
         loadComponent: () =>
           import('./features/transactions/ai-expense/ai-expense.component').then(

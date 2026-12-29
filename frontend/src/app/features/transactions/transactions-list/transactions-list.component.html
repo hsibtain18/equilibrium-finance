@@ -192,6 +192,7 @@
                 <span class="body">
                   <span class="title">{{ row.merchant || row.note || row.category_name || (row.txn_type | titlecase) }}</span>
                   <span class="meta">
+                    <app-avatar-stack [people]="row.split_people" />
                     <span [class.in-text]="row.txn_type === 'income'">{{ row.category_name || (row.txn_type | titlecase) }}</span>
                     · {{ row.account_name }}
                     @if (row.tags) {

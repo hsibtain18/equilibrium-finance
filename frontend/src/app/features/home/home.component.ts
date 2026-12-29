@@ -7,6 +7,7 @@ import { catchError, of } from 'rxjs';
 
 import { AiAvailabilityService } from '../../core/api/ai-availability.service';
 import { BudgetPublic, FriendRecordedDebt, HomeSummary, IouPublic, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
+import { AvatarStackComponent } from '../../shared/avatar/avatar-stack.component';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
@@ -62,7 +63,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

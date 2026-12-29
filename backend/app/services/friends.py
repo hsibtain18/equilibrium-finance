@@ -99,10 +99,12 @@ def _public(db: Session, req: FriendRequest, viewer_id: UUID) -> FriendRequestPu
         name = display_name_for(db, requester) if requester else "Someone"
         other_email = requester.email if requester else ""
         direction, on_app = "incoming", True
+        photo = requester.avatar_url if requester else None
     else:
         person = db.get(Person, req.requester_person_id) if req.requester_person_id else None
         name = person.display_name if person else req.addressee_email.split("@")[0]
         other_email, direction, on_app = req.addressee_email, "outgoing", req.addressee_id is not None
+        photo = None  # they haven't accepted yet
     return FriendRequestPublic(
         id=req.id,
         direction=direction,
@@ -110,6 +112,7 @@ def _public(db: Session, req: FriendRequest, viewer_id: UUID) -> FriendRequestPu
         other_name=name,
         other_email=other_email,
         other_on_app=on_app,
+        other_avatar_url=photo,
         email_status=req.email_status,
         created_at=req.created_at,
     )

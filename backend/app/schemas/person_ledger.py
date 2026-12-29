@@ -73,6 +73,12 @@ class SplitLinePublic(BaseModel):
     person_id: UUID | None
     name: str
     is_you: bool = False
+    avatar_url: str | None = None
+    # The person who added the expense and paid the bill.
+    is_owner: bool = False
+    share_type: str = "equal"
+    shares: int = 1
+    is_payer: bool = False
     amount: Decimal
     paid: Decimal
     owes: Decimal

@@ -15,6 +15,7 @@ from app.schemas.v1_extra import BudgetPublic, GroupDetailPublic, IouPublic, Per
 from app.services import manage
 from app.services.auth import AuthError
 from app.services.gaps import group_detail
+from app.services.shared_view import friend_avatars, person_public
 from app.services.v1_features import list_budgets, list_ious
 
 router = APIRouter(tags=["manage"])
@@ -107,7 +108,8 @@ def patch_person(
     db: Session = Depends(get_db),
     user: User = Depends(require_ledger_writable),
 ):
-    return _run(lambda: PersonPublic.model_validate(manage.update_person(db, user.id, person_id, payload)))
+    person = _run(lambda: manage.update_person(db, user.id, person_id, payload))
+    return person_public(person, friend_avatars(db, user.id))
 
 
 @router.delete("/people/{person_id}", status_code=204)

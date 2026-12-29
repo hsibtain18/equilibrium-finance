@@ -4,6 +4,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { forkJoin } from 'rxjs';
+
+import { AuthService } from '../../../core/auth/auth.service';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
+import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { MerchantSuggestionsComponent } from '../../../shared/merchant-suggestions/merchant-suggestions.component';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
@@ -16,6 +21,8 @@ import {
   GroupPublic,
   MerchantSuggestion,
   PersonPublic,
+  SplitLine,
+  TransactionPublic,
 } from '../../../core/api/ledger.models';
 import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
@@ -49,6 +56,8 @@ function distribute(total: number, keys: string[]): Record<string, number> {
   selector: 'app-expense-create',
   standalone: true,
   imports: [
+    AvatarComponent,
+    SkeletonComponent,
     MoneyPipe,
     MoneyInputDirective,
     FormsModule,
@@ -68,13 +77,27 @@ export class ExpenseCreateComponent implements OnInit {
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly auth = inject(AuthService);
   readonly ai = inject(AiAvailabilityService);
   private readonly offline = inject(OfflineSyncService);
   private readonly toast = inject(ToastService);
 
+  /** Set when the form was opened to change a saved expense. */
+  readonly editId = this.route.snapshot.paramMap.get('id');
+  /** The expense being changed; the form stays hidden until it has loaded. */
+  readonly original = signal<TransactionPublic | null>(null);
+  private readonly originalSplit = signal<SplitLine[]>([]);
+  readonly hasUploadedReceipt = computed(() => !!this.original()?.receipt_url?.startsWith('/api/'));
+
   readonly accounts = signal<AccountPublic[]>([]);
   readonly categories = signal<CategoryPublic[]>([]);
   readonly people = signal<PersonPublic[]>([]);
+  /** Friends, plus anyone in the saved split who has since left the friends list. */
+  readonly everyone = computed<{ id: string; display_name: string; avatar_url?: string | null }[]>(() => {
+    const people = this.people();
+    const gone = this.originalSplit().filter((l) => l.person_id && !people.some((p) => p.id === l.person_id));
+    return [...people, ...gone.map((l) => ({ id: l.person_id!, display_name: l.name, avatar_url: l.avatar_url }))];
+  });
   readonly peopleState = signal<'loading' | 'ready' | 'error'>('loading');
   readonly groups = signal<GroupPublic[]>([]);
   readonly splitWith = signal<string[]>([]);
@@ -219,6 +242,7 @@ export class ExpenseCreateComponent implements OnInit {
     // Fetch the form data in parallel with the sample-lock check; waiting for it first
     // added a full database round trip before anything could appear.
     this.loadFormData();
+    if (this.editId) this.loadExpense(this.editId);
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => this.preview.set(ob.sample_data_active),
       error: (err) => {
@@ -229,6 +253,54 @@ export class ExpenseCreateComponent implements OnInit {
         this.error.set('Could not verify ledger status. Try again from Home.');
         void this.router.navigateByUrl('/home');
       },
+    });
+  }
+
+  private loadExpense(id: string): void {
+    forkJoin([this.ledger.getTransaction(id), this.ledger.listSplits(id)]).subscribe({
+      next: ([txn, lines]) => {
+        if (txn.txn_type !== 'expense' || txn.can_edit === false) {
+          void this.router.navigate(['/transactions', id], { replaceUrl: true });
+          return;
+        }
+        this.form.patchValue({
+          account_id: txn.account_id,
+          category_id: txn.category_id ?? '',
+          group_id: txn.group_id ?? '',
+          amount: Number(txn.amount),
+          occurred_on: txn.occurred_on,
+          merchant: txn.merchant ?? '',
+          note: txn.note ?? '',
+          tags: txn.tags ?? '',
+          receipt_url: txn.receipt_url?.startsWith('/api/') ? '' : (txn.receipt_url ?? ''),
+        });
+        this.fillSplit(lines);
+        this.original.set(txn);
+      },
+      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load this expense.')),
+    });
+  }
+
+  /** Put a saved split back into the form the way it was entered. */
+  private fillSplit(lines: SplitLine[]): void {
+    this.originalSplit.set(lines);
+    const friends = lines.filter((l) => l.person_id);
+    if (!friends.length) return;
+    this.splitWith.set(friends.map((l) => l.person_id!));
+    const payers = friends.filter((l) => l.is_payer);
+    this.coPayers.set(payers.map((l) => l.person_id!));
+    this.paidDrafts.set(Object.fromEntries(payers.map((l) => [l.person_id!, formatForInput(Number(l.paid))])));
+
+    const type = lines[0].share_type;
+    if (type === 'equal' && lines.some((l) => l.is_you)) return;
+    // Percentages are not stored, so those come back as the amounts they worked out to.
+    const mode: SplitMode = type === 'shares' ? 'shares' : 'exact';
+    this.splitMode.set(mode);
+    this.custom.set({
+      me: 0,
+      ...Object.fromEntries(
+        lines.map((l) => [l.person_id ?? 'me', mode === 'shares' ? (l.shares ?? 1) : Number(l.amount)]),
+      ),
     });
   }
 
@@ -303,7 +375,7 @@ export class ExpenseCreateComponent implements OnInit {
 
   nameOf(key: string): string {
     if (key === 'me') return 'You';
-    return this.people().find((p) => p.id === key)?.display_name ?? 'Friend';
+    return this.everyone().find((p) => p.id === key)?.display_name ?? 'Friend';
   }
 
   addItem(): void {
@@ -530,6 +602,11 @@ export class ExpenseCreateComponent implements OnInit {
       splits,
     };
 
+    if (this.editId) {
+      this.saveChanges(this.editId, body);
+      return;
+    }
+
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       this.saveOnDevice(body);
       return;
@@ -569,6 +646,56 @@ export class ExpenseCreateComponent implements OnInit {
             return;
           }
           this.error.set(detail);
+        },
+      });
+  }
+
+  private saveChanges(id: string, body: RichExpensePayload): void {
+    const splits = body.splits ?? [];
+    const done = () => {
+      this.submitting.set(false);
+      this.toast.show('Expense updated.');
+      void this.router.navigate(['/transactions', id], { replaceUrl: true });
+    };
+    this.ledger
+      .updateTransaction(id, {
+        account_id: body.account_id,
+        category_id: body.category_id ?? null,
+        group_id: body.group_id ?? null,
+        amount: body.amount,
+        occurred_on: body.occurred_on,
+        merchant: body.merchant ?? '',
+        note: body.note ?? '',
+        tags: body.tags ?? '',
+        ...(this.hasUploadedReceipt() ? {} : { receipt_url: body.receipt_url ?? '' }),
+        ...(splits.length || this.originalSplit().length ? { split_mode: body.split_mode, splits } : {}),
+      })
+      .subscribe({
+        next: () => {
+          const file = this.receiptFile();
+          if (!file) {
+            done();
+            return;
+          }
+          this.ledger.uploadReceipt(id, file).subscribe({
+            next: done,
+            error: (err) => {
+              this.submitting.set(false);
+              this.error.set(apiErrorMessage(err, 'Changes saved, but receipt upload failed.'));
+            },
+          });
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          if (isSampleLock(err)) {
+            this.preview.set(true);
+            return;
+          }
+          this.error.set(
+            err?.status === 0
+              ? "You're offline. Changes to a saved expense need a connection."
+              : apiErrorMessage(err, 'Could not save your changes.'),
+          );
         },
       });
   }

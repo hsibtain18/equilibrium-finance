@@ -8,11 +8,12 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
+  imports: [AvatarComponent, EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })
@@ -97,16 +98,5 @@ export class GroupsComponent implements OnInit {
     if (type === 'household') return 'home';
     if (type === 'group') return 'groups';
     return 'landscape';
-  }
-
-  initials(name: string): string {
-    return (
-      name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase() ?? '')
-        .join('') || '?'
-    );
   }
 }

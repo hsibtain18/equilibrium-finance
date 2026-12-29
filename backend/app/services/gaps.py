@@ -34,16 +34,37 @@ from app.services import mailer
 from app.services.auth import AuthError
 from app.services.friends import display_name_for
 from app.services.ledger import to_transaction_public
+from app.services.shared_view import attach_split_people, friend_avatars, is_split_with
 from app.services.v1_features import _user_in_group
 
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads" / "receipts"
 
 
 def get_transaction(db: Session, user_id: UUID, txn_id: UUID) -> TransactionPublic:
-    txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
-    if txn is None:
+    txn = viewable_transaction(db, user_id, txn_id)
+    item = to_transaction_public(db, txn)
+    if txn.user_id == user_id:
+        attach_split_people(db, user_id, [item])
+        return item
+    owner = db.get(User, txn.user_id)
+    item.can_edit = False
+    item.account_name = None  # which account they used is their business
+    item.added_by = display_name_for(db, owner) if owner else "A friend"
+    return item
+
+
+def viewable_transaction(db: Session, user_id: UUID, txn_id: UUID) -> Transaction:
+    """Your own transactions, plus expenses friends or trip members shared with you."""
+    txn = db.get(Transaction, txn_id)
+    if txn is None or not _can_view(db, user_id, txn):
         raise AuthError("Transaction not found", status_code=404)
-    return to_transaction_public(db, txn)
+    return txn
+
+
+def _can_view(db: Session, user_id: UUID, txn: Transaction) -> bool:
+    if txn.user_id == user_id or (txn.group_id and _user_in_group(db, user_id, txn.group_id)):
+        return True
+    return is_split_with(db, user_id, txn)
 
 
 def save_receipt(db: Session, user_id: UUID, txn_id: UUID, filename: str, data: bytes) -> TransactionPublic:
@@ -72,14 +93,7 @@ def can_view_receipt(db: Session, user_id: UUID, filename: str) -> bool:
     except ValueError:
         return False
     txn = db.get(Transaction, txn_id)
-    if txn is None:
-        return False
-    if txn.user_id == user_id or (txn.group_id and _user_in_group(db, user_id, txn.group_id)):
-        return True
-    split = select(TransactionSplit.id).where(
-        TransactionSplit.transaction_id == txn_id, TransactionSplit.user_id == user_id
-    )
-    return db.scalar(split.limit(1)) is not None
+    return txn is not None and _can_view(db, user_id, txn)
 
 
 def get_or_create_settings(db: Session, user: User) -> UserSettings:
@@ -245,6 +259,8 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
     members_rows = db.scalars(
         select(ExpenseGroupMember).where(ExpenseGroupMember.group_id == group_id)
     ).all()
+    # Photos of your friends and of whoever the trip's creator is friends with.
+    photos = friend_avatars(db, group.created_by) | friend_avatars(db, user_id)
     members: list[GroupMemberPublic] = []
     for m in members_rows:
         name = None
@@ -259,6 +275,7 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
                 user_id=m.user_id,
                 person_id=m.person_id,
                 display_name=name,
+                avatar_url=photos.get(m.user_id),
             )
         )
 
@@ -268,14 +285,21 @@ def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPubli
         .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc())
     ).all()
     expenses = [to_transaction_public(db, t) for t in txn_rows]
+    for item, txn in zip(expenses, txn_rows, strict=True):
+        if txn.user_id != user_id:
+            item.can_edit = False
+            item.account_name = None
 
     pool = _group_pool(db, user_id, members, txn_rows)
+    for pool_member in pool.members:
+        pool_member.avatar_url = photos.get(pool_member.user_id)
     # One line per real person: what they paid minus their share (positive = they are owed).
     balances = [
         GroupBalancePublic(
             person_id=m.person_id,
             user_id=m.user_id,
             display_name=m.display_name,
+            avatar_url=m.avatar_url,
             net_amount=m.paid - m.share,
         )
         for m in pool.members

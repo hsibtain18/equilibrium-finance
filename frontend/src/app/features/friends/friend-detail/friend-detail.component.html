@@ -34,7 +34,7 @@
       @if (history(); as h) {
         <article class="eq-card hero">
           <div class="who">
-            <div class="avatar">{{ initials(h.person.display_name) }}</div>
+            <div class="avatar"><app-avatar [name]="h.person.display_name" [url]="h.person.avatar_url" /></div>
             <div class="mid">
               <p class="name">
                 {{ h.person.display_name }}
@@ -146,7 +146,7 @@
                     · {{ e.detail }}
                   }
                 </p>
-                @if (e.kind === 'split' || e.kind === 'iou') {
+                @if (e.kind !== 'settlement') {
                   @if (e.status === 'open' && num(e.remaining) < num(e.amount)) {
                     <p class="muted">
                       {{ num(e.remaining) | money }} still open

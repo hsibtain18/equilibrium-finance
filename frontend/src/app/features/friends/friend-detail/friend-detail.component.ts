@@ -14,11 +14,12 @@ import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 
 type Filter = 'all' | 'bills' | 'payments';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })
@@ -230,17 +231,6 @@ export class FriendDetailComponent implements OnInit {
   sign(e: HistoryEvent): 1 | -1 {
     const theyOwe = e.direction === 'they_owe';
     return e.kind === 'settlement' ? (theyOwe ? 1 : -1) : theyOwe ? 1 : -1;
-  }
-
-  initials(name: string): string {
-    return (
-      name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase() ?? '')
-        .join('') || '?'
-    );
   }
 
   num(value: string | number | null | undefined): number {

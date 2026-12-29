@@ -62,13 +62,25 @@ class ExpenseCreateV2(BaseModel):
 
 
 class TransactionUpdate(BaseModel):
+    """A field left out stays as it is. category_id and group_id can be sent as null to clear them."""
+
+    account_id: UUID | None = None
     category_id: UUID | None = None
+    group_id: UUID | None = None
+    # The whole new split. An empty list stops splitting; leaving it out keeps the split, resized to a new amount.
+    split_mode: str = "exact"
+    splits: list[SplitLine] | None = None
     amount: Decimal | None = Field(default=None, gt=0)
     occurred_on: date | None = None
     note: str | None = Field(default=None, max_length=500)
     merchant: str | None = Field(default=None, max_length=160)
     tags: str | None = Field(default=None, max_length=400)
     receipt_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("split_mode")
+    @classmethod
+    def _mode(cls, value: str) -> str:
+        return ExpenseCreateV2._mode(value)
 
 
 class TransactionEditPublic(BaseModel):
@@ -102,6 +114,7 @@ class PersonPublic(BaseModel):
     phone: str | None
     status: str
     linked_user_id: UUID | None
+    avatar_url: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -126,6 +139,7 @@ class IouPublic(BaseModel):
     id: UUID
     person_id: UUID
     person_name: str | None = None
+    avatar_url: str | None = None
     direction: str
     amount: Decimal
     remaining_amount: Decimal
@@ -143,6 +157,7 @@ class FriendRecordedDebt(BaseModel):
 
     person_id: UUID
     person_name: str
+    avatar_url: str | None = None
     amount: Decimal
     currency_code: str
 
@@ -290,12 +305,14 @@ class GroupMemberPublic(BaseModel):
     user_id: UUID | None
     person_id: UUID | None
     display_name: str | None = None
+    avatar_url: str | None = None
 
 
 class GroupBalancePublic(BaseModel):
     person_id: UUID | None = None
     user_id: UUID | None = None
     display_name: str
+    avatar_url: str | None = None
     net_amount: Decimal
 
 
@@ -303,6 +320,7 @@ class GroupPoolMember(BaseModel):
     person_id: UUID | None = None
     user_id: UUID | None = None
     display_name: str
+    avatar_url: str | None = None
     share: Decimal
     paid: Decimal
 

@@ -6,6 +6,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { AvatarStackComponent } from '../../../shared/avatar/avatar-stack.component';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
@@ -47,7 +48,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
+  imports: [AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })

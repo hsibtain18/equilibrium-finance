@@ -11,11 +11,12 @@ import { CurrencyService } from '../../core/currency/currency.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
+import { AvatarComponent } from '../../shared/avatar/avatar.component';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [AvatarComponent, MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
@@ -198,11 +199,6 @@ export class FriendsComponent implements OnInit {
       default:
         return `Invite saved for ${name}`;
     }
-  }
-
-  initials(name: string | null): string {
-    const parts = (name || '?').trim().split(/\s+/).slice(0, 2);
-    return parts.map((p) => p[0]?.toUpperCase() || '').join('') || '?';
   }
 
   focusIou(): void {

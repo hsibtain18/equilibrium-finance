@@ -110,6 +110,11 @@ class CategoryCreate(BaseModel):
         return cleaned
 
 
+class SplitPerson(BaseModel):
+    name: str
+    avatar_url: str | None = None
+
+
 class TransactionPublic(BaseModel):
     id: UUID
     account_id: UUID
@@ -126,6 +131,11 @@ class TransactionPublic(BaseModel):
     receipt_url: str | None = None
     category_name: str | None = None
     account_name: str | None = None
+    # Friends the expense is split with.
+    split_people: list[SplitPerson] = Field(default_factory=list)
+    # False when a friend added it: you can open it, only they can change it.
+    can_edit: bool = True
+    added_by: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
-import { OnboardingStatus, TransactionPublic } from '../../../core/api/ledger.models';
+import { CategoryMatch, OnboardingStatus, SplitLine, TransactionPublic } from '../../../core/api/ledger.models';
 import { LedgerService } from '../../../core/api/ledger.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { ExpenseCreateComponent } from './expense-create.component';
@@ -26,6 +27,9 @@ describe('ExpenseCreateComponent split', () => {
       'createRichExpense',
       'searchMerchants',
       'matchCategory',
+      'getTransaction',
+      'listSplits',
+      'updateTransaction',
       'getAiStatus',
     ]);
     offline = jasmine.createSpyObj<OfflineSyncService>('OfflineSyncService', ['enqueueRichExpense']);
@@ -48,6 +52,8 @@ describe('ExpenseCreateComponent split', () => {
       of(friends.map((id) => ({ id, display_name: id.toUpperCase() }) as never)),
     );
     ledger.listGroups.and.returnValue(of([]));
+    ledger.searchMerchants.and.returnValue(of([]));
+    ledger.matchCategory.and.returnValue(of({ category_id: null } as CategoryMatch));
     ledger.createRichExpense.and.returnValue(of({ id: 't1' } as TransactionPublic));
 
     TestBed.configureTestingModule({
@@ -56,6 +62,7 @@ describe('ExpenseCreateComponent split', () => {
         provideRouter([]),
         { provide: LedgerService, useValue: ledger },
         { provide: OfflineSyncService, useValue: offline },
+        { provide: AuthService, useValue: { currentUser: () => null } },
       ],
     });
     fixture = TestBed.createComponent(ExpenseCreateComponent);
@@ -211,5 +218,85 @@ describe('ExpenseCreateComponent split', () => {
     c.submit();
     expect(offline.enqueueRichExpense).not.toHaveBeenCalled();
     expect(c.error()).toContain('Split amounts');
+  });
+
+  describe('editing a saved expense', () => {
+    const line = { owes: '0', iou_status: 'open', iou_remaining: '20', iou_direction: 'they_owe' };
+    const saved = {
+      id: 't9', account_id: 'a1', category_id: null, group_id: null, txn_type: 'expense', amount: '80.00',
+      currency_code: 'PKR', occurred_on: '2026-12-20', note: null, merchant: 'Dinner', tags: null,
+      receipt_url: '/api/v1/receipts/x.png', category_name: null, account_name: 'Cash', created_at: '', can_edit: true,
+    } as TransactionPublic;
+    const me: SplitLine = { ...line, person_id: null, name: 'You', is_you: true, is_owner: true, share_type: 'equal', shares: 1, amount: '40', paid: '0' };
+    // Not in the friends list any more.
+    const old: SplitLine = { ...line, person_id: 'gone', name: 'Old Friend', is_you: false, share_type: 'equal', shares: 1, amount: '40', paid: '20', is_payer: true };
+
+    function edit(lines: SplitLine[], txn = saved): ExpenseCreateComponent {
+      ledger.getTransaction.and.returnValue(of(txn));
+      ledger.listSplits.and.returnValue(of(lines));
+      ledger.updateTransaction.and.returnValue(of(txn));
+      const params = convertToParamMap({ id: 't9' });
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { snapshot: { paramMap: params, queryParamMap: convertToParamMap({}) } },
+      });
+      fixture = TestBed.createComponent(ExpenseCreateComponent);
+      fixture.detectChanges();
+      return fixture.componentInstance;
+    }
+
+    beforeEach(() => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [ExpenseCreateComponent],
+        providers: [
+          provideRouter([]),
+          { provide: LedgerService, useValue: ledger },
+          { provide: OfflineSyncService, useValue: offline },
+          { provide: AuthService, useValue: { currentUser: () => null } },
+          { provide: ActivatedRoute, useValue: null },
+        ],
+      });
+    });
+
+    it('fills in the split, who paid and people who left the friends list, then saves the change', () => {
+      const e = edit([me, old]);
+      const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(html).toContain('Edit expense');
+      expect(html).toContain('Old Friend');
+      expect(e.splitMode()).toBe('equal');
+      expect(e.paidText('gone')).toBe('20');
+
+      e.form.patchValue({ amount: 100 });
+      e.submit();
+      expect(ledger.createRichExpense).not.toHaveBeenCalled();
+      const [id, sent] = ledger.updateTransaction.calls.mostRecent().args;
+      expect(id).toBe('t9');
+      expect(sent.amount).toBe(100);
+      expect(sent.split_mode).toBe('equal');
+      expect(sent.splits?.find((x) => x.person_id === 'gone')?.paid_amount).toBe(20);
+      expect('receipt_url' in sent).toBeFalse(); // an uploaded receipt stays as it is
+      expect(go).toHaveBeenCalledWith(['/transactions', 't9'], { replaceUrl: true });
+    });
+
+    it('brings a custom split back as amounts and can stop splitting', () => {
+      const e = edit([{ ...me, share_type: 'exact', amount: '50' }, { ...old, share_type: 'exact', amount: '30' }]);
+      expect(e.amounts()).toEqual({ me: 50, gone: 30 });
+      expect(e.splitIncomplete()).toBeFalse();
+      e.removePerson('gone');
+      e.submit();
+      expect(ledger.updateTransaction.calls.mostRecent().args[1].splits).toEqual([]);
+    });
+
+    it('leaves the split out for an expense that never had one', () => {
+      edit([]).submit();
+      expect('splits' in ledger.updateTransaction.calls.mostRecent().args[1]).toBeFalse();
+    });
+
+    it("sends you back to the details of a friend's expense", () => {
+      const go = spyOn(Router.prototype, 'navigate').and.resolveTo(true);
+      edit([], { ...saved, can_edit: false });
+      expect(go).toHaveBeenCalledWith(['/transactions', 't9'], { replaceUrl: true });
+    });
   });
 });

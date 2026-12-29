@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.account import Account
@@ -17,7 +17,7 @@ from app.models.category import Category
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou, IouSettlement
 from app.models.person import Person
-from app.models.split import TransactionSplit
+from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.ledger import TransactionPublic
@@ -46,8 +46,9 @@ from app.schemas.v1_extra import (
     TransferCreate,
 )
 from app.services.auth import AuthError
-from app.services.ledger import already_saved
+from app.services.ledger import already_saved, credit_settlement
 from app.services.profile import user_currency
+from app.services.shared_view import attach_split_people, friend_avatars, person_public
 
 
 def create_transfer(db: Session, user_id: UUID, payload: TransferCreate) -> Transaction:
@@ -216,41 +217,27 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         receipt_url=payload.receipt_url,
         client_key=payload.client_key,
     )
-    account.balance = Decimal(account.balance) - amount
     db.add(txn)
     db.flush()
 
-    payer_ids = set(payload.payer_person_ids)
     label = txn.note or txn.merchant or "Split expense"
-    for line in resolved_splits:
-        is_self = line["is_self"]
-        split_amount = Decimal(line["amount"])
-        co_payer = not is_self and (line["person_id"] in payer_ids or bool(line.get("is_payer")))
-        # A co-payer paid their share unless they told us how much they actually handed over.
-        paid = None
-        if co_payer:
-            paid = line["paid_amount"] if line.get("paid_amount") is not None else split_amount
-        db.add(
-            TransactionSplit(
+    covered, owed = _add_split_lines(
+        db, user_id, txn, payload.split_mode, resolved_splits, set(payload.payer_person_ids)
+    )
+    # Friends who paid part of the bill themselves: only the rest left your account.
+    account.balance = Decimal(account.balance) - (amount - covered)
+    # Whatever they still owe (or are owed back) becomes an IOU with that person.
+    for person_id, balance in owed.items():
+        if balance:
+            _ensure_iou_from_split(
+                db,
+                user_id,
+                person_id,
+                abs(balance),
+                label,
+                direction="they_owe" if balance > 0 else "i_owe",
                 transaction_id=txn.id,
-                person_id=None if is_self else line["person_id"],
-                user_id=user_id if is_self else line.get("user_id"),
-                share_type=payload.split_mode,
-                shares=line["shares"],
-                amount=split_amount,
-                is_payer=co_payer,
-                paid_amount=paid,
             )
-        )
-        # Whatever they still owe (or are owed back) becomes an IOU with that person.
-        if not is_self and line["person_id"] is not None:
-            owed = split_amount - (paid or Decimal("0"))
-            if owed > 0:
-                _ensure_iou_from_split(db, user_id, line["person_id"], owed, label, transaction_id=txn.id)
-            elif owed < 0:
-                _ensure_iou_from_split(
-                    db, user_id, line["person_id"], -owed, label, direction="i_owe", transaction_id=txn.id
-                )
 
     _maybe_budget_warning(db, user_id, payload.category_id, payload.occurred_on)
     db.commit()
@@ -261,6 +248,40 @@ def create_expense_v2(db: Session, user_id: UUID, payload: ExpenseCreateV2) -> T
         notify_shared_expense(db, user_id, txn, resolved_splits)
         db.refresh(txn)
     return txn
+
+
+def _add_split_lines(
+    db: Session, user_id: UUID, txn: Transaction, mode: str, lines: list[dict], payer_ids: set[UUID]
+) -> tuple[Decimal, dict[UUID, Decimal]]:
+    """Save the lines. Returns the cash friends put in, and what each friend owes (negative: you owe them)."""
+    covered = Decimal("0")
+    owed: dict[UUID, Decimal] = {}
+    for line in lines:
+        is_self = line["is_self"]
+        share = Decimal(line["amount"])
+        co_payer = not is_self and (line["person_id"] in payer_ids or bool(line.get("is_payer")))
+        # A co-payer paid their share unless they told us how much they actually handed over.
+        paid = None
+        if co_payer:
+            paid = line["paid_amount"] if line.get("paid_amount") is not None else share
+            covered += paid
+        db.add(
+            TransactionSplit(
+                transaction_id=txn.id,
+                person_id=None if is_self else line["person_id"],
+                user_id=user_id if is_self else line.get("user_id"),
+                share_type=mode,
+                shares=line["shares"],
+                amount=share,
+                is_payer=co_payer,
+                paid_amount=paid,
+            )
+        )
+        if not is_self and line["person_id"] is not None:
+            owed[line["person_id"]] = owed.get(line["person_id"], Decimal("0")) + share - (paid or Decimal("0"))
+    if covered > Decimal(txn.amount):
+        raise AuthError("Friends can't have paid more than the whole bill.", status_code=400)
+    return covered, owed
 
 
 def _ensure_iou_from_split(
@@ -277,6 +298,7 @@ def _ensure_iou_from_split(
     )
     if person is None:
         return
+    currency = user_currency(db, owner_id)
     iou = Iou(
         owner_user_id=owner_id,
         person_id=person_id,
@@ -284,11 +306,11 @@ def _ensure_iou_from_split(
         direction=direction,
         amount=amount,
         remaining_amount=amount,
+        currency_code=currency,
         note=note or "Split expense",
         status="open",
     )
     db.add(iou)
-    currency = user_currency(db, owner_id)
     body = (
         f"{person.display_name} owes you {currency} {amount}"
         if direction == "they_owe"
@@ -367,6 +389,7 @@ def search_transactions(
         item.account_name = account_name
         item.category_name = category_name
         items.append(item)
+    attach_split_people(db, user_id, items)
     return items
 
 
@@ -395,34 +418,167 @@ def export_transactions_csv(db: Session, user_id: UUID) -> str:
     return buf.getvalue()
 
 
+def _resized_split(user_id: UUID, splits: list[TransactionSplit], total: Decimal) -> list[dict]:
+    """The same split for a new total: equal stays equal, anything else keeps its proportions."""
+    by_shares = splits[0].share_type in {"equal", "shares"}
+    weights = [Decimal(s.shares) if by_shares else Decimal(s.amount) for s in splits]
+    running = Decimal("0")
+    lines: list[dict] = []
+    for index, (split, weight) in enumerate(zip(splits, weights, strict=True)):
+        last = index == len(splits) - 1
+        amount = total - running if last else (total * weight / sum(weights)).quantize(Decimal("0.01"))
+        running += amount
+        lines.append(
+            {
+                "person_id": split.person_id,
+                "user_id": split.user_id,
+                "shares": split.shares,
+                "amount": amount,
+                "is_self": split.person_id is None and split.user_id in (None, user_id),
+                "is_payer": split.is_payer,
+                "paid_amount": covered_amount(split) if split.is_payer else None,
+            }
+        )
+    return lines
+
+
+def _sync_split_ious(db: Session, user_id: UUID, txn: Transaction, owed: dict[UUID, Decimal]) -> None:
+    """Make the IOUs of an edited expense match its new split, keeping payments already recorded."""
+    label = txn.note or txn.merchant or "Split expense"
+    existing: dict[UUID, list[Iou]] = {}
+    for iou in db.scalars(select(Iou).where(Iou.transaction_id == txn.id, Iou.owner_user_id == user_id)).all():
+        existing.setdefault(iou.person_id, []).append(iou)
+
+    for person_id in {*existing, *owed}:
+        balance = owed.get(person_id, Decimal("0"))
+        ious = existing.get(person_id, [])
+        paid = [i for i in ious if Decimal(i.amount) > Decimal(i.remaining_amount)]
+        if len(paid) > 1:
+            raise AuthError("This split has several payments recorded, so it can't be changed.", status_code=409)
+        keep = paid[0] if paid else (ious[0] if ious else None)
+        for extra in ious:
+            if extra is not keep:
+                db.delete(extra)
+        if keep is None:
+            if balance:
+                db.add(
+                    Iou(
+                        owner_user_id=user_id,
+                        person_id=person_id,
+                        transaction_id=txn.id,
+                        direction="they_owe" if balance > 0 else "i_owe",
+                        amount=abs(balance),
+                        remaining_amount=abs(balance),
+                        currency_code=txn.currency_code,
+                        note=label,
+                        status="open",
+                    )
+                )
+            continue
+        settled = Decimal(keep.amount) - Decimal(keep.remaining_amount)
+        if settled:
+            due = balance if keep.direction == "they_owe" else -balance
+            if due < settled:
+                name = db.scalar(select(Person.display_name).where(Person.id == person_id)) or "This friend"
+                raise AuthError(
+                    f"A payment of {settled:,.2f} with {name} is already recorded for this expense, "
+                    "so their part can't be lower than that.",
+                    status_code=409,
+                )
+        elif not balance:
+            db.delete(keep)
+            continue
+        else:
+            keep.direction = "they_owe" if balance > 0 else "i_owe"
+        keep.amount = abs(balance)
+        keep.remaining_amount = abs(balance) - settled
+        keep.status = "open" if keep.remaining_amount > 0 else "settled"
+        keep.note = label
+
+
+def _account_effect(txn: Transaction, covered: Decimal) -> Decimal:
+    """How the transaction moved its account: friends' own cash never touched it."""
+    amount = Decimal(txn.amount)
+    return amount if txn.txn_type == "income" else -(amount - covered)
+
+
 def update_transaction(
     db: Session, user_id: UUID, txn_id: UUID, payload: TransactionUpdate
 ) -> Transaction:
     txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user_id))
     if txn is None:
         raise AuthError("Transaction not found", status_code=404)
-    if txn.txn_type == "transfer":
-        raise AuthError("Edit transfer via dedicated flow later", status_code=400)
-
-    changes: list[str] = []
     account = db.scalar(select(Account).where(Account.id == txn.account_id))
     if account is None:
         raise AuthError("Account not found", status_code=404)
 
-    if payload.amount is not None and Decimal(payload.amount) != Decimal(txn.amount):
-        delta = Decimal(payload.amount) - Decimal(txn.amount)
-        if txn.txn_type == "expense":
-            account.balance = Decimal(account.balance) - delta
-        else:
-            account.balance = Decimal(account.balance) + delta
-        changes.append(f"amount {txn.amount}→{payload.amount}")
-        txn.amount = Decimal(payload.amount)
+    is_transfer = txn.txn_type == "transfer"
+    sent = payload.model_fields_set
+    if payload.splits and txn.txn_type != "expense":
+        raise AuthError("Only an expense can be split", status_code=400)
 
-    for field in ("note", "merchant", "tags", "receipt_url", "occurred_on", "category_id"):
+    target = account
+    if payload.account_id is not None and payload.account_id != txn.account_id:
+        if is_transfer:
+            raise AuthError("Delete this transfer and add it again to use other accounts.", status_code=400)
+        target = db.scalar(select(Account).where(Account.id == payload.account_id, Account.user_id == user_id))
+        if target is None:
+            raise AuthError("Account not found", status_code=404)
+    if payload.category_id is not None and not db.scalar(
+        select(Category.id).where(Category.id == payload.category_id, Category.user_id == user_id)
+    ):
+        raise AuthError("Category not found", status_code=404)
+    if payload.group_id is not None and payload.group_id != txn.group_id:
+        if txn.txn_type != "expense" or not _user_in_group(db, user_id, payload.group_id):
+            raise AuthError("Group not found", status_code=404)
+
+    changes: list[str] = []
+    splits = list(db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all())
+    covered = sum((covered_amount(s) for s in splits), Decimal("0"))
+    before = _account_effect(txn, covered)
+    old_amount = Decimal(txn.amount)
+
+    if payload.amount is not None and Decimal(payload.amount) != old_amount:
+        changes.append(f"amount {txn.amount}\u2192{payload.amount}")
+        txn.amount = Decimal(payload.amount)
+    if target is not account:
+        changes.append(f"account {account.name}\u2192{target.name}")
+        txn.account_id = target.id
+
+    for field in ("note", "merchant", "tags", "receipt_url", "occurred_on", "category_id", "group_id"):
         new_val = getattr(payload, field)
-        if new_val is not None and getattr(txn, field) != new_val:
-            changes.append(f"{field} updated")
+        if field not in sent or (new_val is None and field not in {"category_id", "group_id"}):
+            continue
+        if isinstance(new_val, str):
+            new_val = new_val.strip() or None
+        if (getattr(txn, field) or None) != new_val:
+            changes.append(f"{field.removesuffix('_id').replace('_', ' ')} updated")
             setattr(txn, field, new_val)
+
+    lines: list[dict] | None = None
+    mode = payload.split_mode
+    if payload.splits is not None:
+        lines = _resolve_splits(user_id, Decimal(txn.amount), mode, payload.splits)
+        _check_split_people(db, user_id, lines)
+    elif splits and Decimal(txn.amount) != old_amount:
+        mode = splits[0].share_type
+        lines = _resized_split(user_id, splits, Decimal(txn.amount))
+    if lines is not None and (lines or splits):
+        old_lines = sorted((str(s.person_id), Decimal(s.amount), covered_amount(s)) for s in splits)
+        db.execute(delete(TransactionSplit).where(TransactionSplit.transaction_id == txn.id))
+        covered, owed = _add_split_lines(db, user_id, txn, mode, lines, set())
+        db.flush()
+        _sync_split_ious(db, user_id, txn, owed)
+        saved = db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all()
+        if sorted((str(s.person_id), Decimal(s.amount), covered_amount(s)) for s in saved) != old_lines:
+            changes.append("split updated")
+
+    account.balance = Decimal(account.balance) - before
+    target.balance = Decimal(target.balance) + _account_effect(txn, covered)
+    if is_transfer and txn.transfer_account_id is not None:
+        receiver = db.scalar(select(Account).where(Account.id == txn.transfer_account_id))
+        if receiver is not None:
+            receiver.balance = Decimal(receiver.balance) + Decimal(txn.amount) - old_amount
 
     if changes:
         db.add(
@@ -523,7 +679,8 @@ def list_people(db: Session, user_id: UUID) -> list[PersonPublic]:
         .where(Person.owner_user_id == user_id, Person.is_archived.is_(False))
         .order_by(Person.display_name.asc())
     ).all()
-    return [PersonPublic.model_validate(p) for p in rows]
+    photos = friend_avatars(db, user_id)
+    return [person_public(p, photos) for p in rows]
 
 
 def create_iou(db: Session, user_id: UUID, payload: IouCreate) -> Iou:
@@ -558,15 +715,17 @@ def create_iou(db: Session, user_id: UUID, payload: IouCreate) -> Iou:
 
 def list_ious(db: Session, user_id: UUID) -> list[IouPublic]:
     rows = db.execute(
-        select(Iou, Person.display_name)
+        select(Iou, Person.display_name, Person.linked_user_id)
         .join(Person, Person.id == Iou.person_id)
         .where(Iou.owner_user_id == user_id)
         .order_by(Iou.created_at.desc())
     ).all()
+    photos = friend_avatars(db, user_id)
     items: list[IouPublic] = []
-    for iou, name in rows:
+    for iou, name, linked in rows:
         item = IouPublic.model_validate(iou)
         item.person_name = name
+        item.avatar_url = photos.get(linked)
         items.append(item)
     return items
 
@@ -583,6 +742,7 @@ def settle_iou(db: Session, user_id: UUID, iou_id: UUID, payload: SettleIou) -> 
         raise AuthError("Settle amount exceeds remaining", status_code=400)
     iou.remaining_amount = remaining - amount
     db.add(IouSettlement(iou_id=iou.id, amount=amount, note=payload.note))
+    credit_settlement(db, iou, amount)
     if iou.remaining_amount == 0:
         iou.status = "settled"
     db.add(

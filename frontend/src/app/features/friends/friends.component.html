@@ -90,7 +90,7 @@
       @for (d of shownFriendDebts(); track d.person_id) {
         <li class="eq-card">
           <div class="row">
-            <div class="avatar">{{ initials(d.person_name) }}</div>
+            <div class="avatar"><app-avatar [name]="d.person_name" [url]="d.avatar_url" /></div>
             <div class="mid">
               <p class="title">
                 <a class="who-link" [routerLink]="['/friends', d.person_id]">{{ d.person_name }}</a>
@@ -107,7 +107,7 @@
       @for (iou of filteredIous(); track iou.id) {
         <li class="eq-card" [class.settled]="iou.status !== 'open'">
           <div class="row">
-            <div class="avatar">{{ initials(iou.person_name) }}</div>
+            <div class="avatar"><app-avatar [name]="iou.person_name" [url]="iou.avatar_url" /></div>
             <div class="mid">
               <p class="title">
                 <a class="who-link" [routerLink]="['/friends', iou.person_id]">{{ iou.person_name }}</a>
@@ -119,7 +119,14 @@
                   </span>
                 }
               </p>
-              <p class="muted">{{ iou.note || 'Standalone IOU' }}</p>
+              @if (iou.transaction_id) {
+                <a class="muted txn-link" [routerLink]="['/transactions', iou.transaction_id]">
+                  {{ iou.note || 'Split expense' }}
+                  <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                </a>
+              } @else {
+                <p class="muted">{{ iou.note || 'Standalone IOU' }}</p>
+              }
             </div>
             <div class="right">
               <p class="amt" [class.pos]="iou.direction === 'they_owe'" [class.neg]="iou.direction === 'i_owe'">
@@ -227,7 +234,7 @@
       @for (p of people(); track p.id) {
         <li class="eq-card">
           <div class="row">
-            <div class="avatar">{{ initials(p.display_name) }}</div>
+            <div class="avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></div>
             <div class="mid">
               <p class="title">
                 <a class="who-link" [routerLink]="['/friends', p.id]">{{ p.display_name }}</a>

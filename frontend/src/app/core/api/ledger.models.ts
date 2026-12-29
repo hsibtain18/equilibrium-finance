@@ -14,6 +14,11 @@ export interface CategoryPublic {
   icon: string | null;
 }
 
+export interface SplitPerson {
+  name: string;
+  avatar_url?: string | null;
+}
+
 export interface TransactionPublic {
   id: string;
   account_id: string;
@@ -31,6 +36,10 @@ export interface TransactionPublic {
   category_name: string | null;
   account_name: string | null;
   created_at: string;
+  split_people?: SplitPerson[];
+  /** False when a friend added it: it opens, but only they can change it. */
+  can_edit?: boolean;
+  added_by?: string | null;
 }
 
 export interface HomeSummary {
@@ -48,6 +57,7 @@ export interface PersonPublic {
   status: string;
   linked_user_id: string | null;
   created_at: string;
+  avatar_url?: string | null;
 }
 
 export interface IouPublic {
@@ -62,6 +72,7 @@ export interface IouPublic {
   status: string;
   transaction_id?: string | null;
   created_at: string;
+  avatar_url?: string | null;
 }
 
 export interface HistoryEvent {
@@ -83,6 +94,7 @@ export interface FriendRecordedDebt {
   person_name: string;
   amount: string | number;
   currency_code: string;
+  avatar_url?: string | null;
 }
 
 export interface PersonHistory {
@@ -124,6 +136,12 @@ export interface SplitLine {
   iou_status: 'open' | 'settled' | 'none' | string;
   iou_remaining: string | number;
   iou_direction: string | null;
+  avatar_url?: string | null;
+  /** The person who added the expense and paid the bill. */
+  is_owner?: boolean;
+  share_type?: string;
+  shares?: number;
+  is_payer?: boolean;
 }
 
 export interface GroupPublic {
@@ -141,6 +159,7 @@ export interface GroupMemberPublic {
   user_id: string | null;
   person_id: string | null;
   display_name: string | null;
+  avatar_url?: string | null;
 }
 
 export interface GroupBalancePublic {
@@ -148,6 +167,7 @@ export interface GroupBalancePublic {
   user_id: string | null;
   display_name: string;
   net_amount: string | number;
+  avatar_url?: string | null;
 }
 
 export interface GroupDetailPublic {
@@ -168,6 +188,7 @@ export interface GroupPoolMember {
   display_name: string;
   share: string | number;
   paid: string | number;
+  avatar_url?: string | null;
 }
 
 export interface GroupPool {
@@ -379,6 +400,7 @@ export interface FriendRequestPublic {
   other_on_app: boolean;
   email_status: 'sent' | 'failed' | 'not_configured' | null;
   created_at: string;
+  other_avatar_url?: string | null;
 }
 
 export interface FriendRequestResult {

@@ -11,6 +11,7 @@ from app.schemas.v1_extra import PersonCreate, PersonPublic
 from app.services.auth import AuthError
 from app.services.person_ledger import person_history, settle_with_person
 from app.services.reminders import remind_person, reminder_preview
+from app.services.shared_view import friend_avatars, person_public
 from app.services.v1_features import create_person, list_people
 
 router = APIRouter(prefix="/people", tags=["people"])
@@ -34,7 +35,7 @@ def post_person(
         person = create_person(db, current_user.id, payload)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
-    return PersonPublic.model_validate(person)
+    return person_public(person, friend_avatars(db, current_user.id))
 
 
 @router.get("/{person_id}/history", response_model=PersonHistory)

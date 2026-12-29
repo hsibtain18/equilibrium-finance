@@ -57,7 +57,7 @@
                   [checked]="selected().includes(p.id)"
                   (change)="togglePerson(p.id, $any($event.target).checked)"
                 />
-                <span class="mini-avatar">{{ initials(p.display_name) }}</span>
+                <span class="mini-avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></span>
                 {{ p.display_name }}
               </label>
             }

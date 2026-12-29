@@ -7,6 +7,7 @@ import {
   FriendRequestResult,
   FriendSearchResult,
 } from '../../../core/api/ledger.models';
+import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 
@@ -15,7 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-add-friend',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [AvatarComponent, FormsModule, RouterLink],
   templateUrl: './add-friend.component.html',
   styleUrl: './add-friend.component.scss',
 })
@@ -207,16 +208,5 @@ export class AddFriendComponent implements OnInit {
       default:
         return 'In-app only';
     }
-  }
-
-  initials(name: string): string {
-    return (
-      name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((p) => p[0]?.toUpperCase() ?? '')
-        .join('') || '?'
-    );
   }
 }

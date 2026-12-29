@@ -16,10 +16,12 @@ from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.person_ledger import HistoryEvent, PersonHistory, PersonSettle, SplitLinePublic
-from app.schemas.v1_extra import FriendRecordedDebt, PersonPublic
+from app.schemas.v1_extra import FriendRecordedDebt
 from app.services import mailer
 from app.services.auth import AuthError
 from app.services.friends import _friend_person, display_name_for
+from app.services.ledger import credit_settlement
+from app.services.shared_view import friend_avatars, person_public
 
 logger = logging.getLogger("equilibrium.person_ledger")
 
@@ -101,7 +103,20 @@ def person_history(db: Session, user: User, person_id: UUID) -> PersonHistory:
                 .order_by(Transaction.created_at.desc())
                 .limit(100)
             ).all()
+            their_ious: dict[UUID, list[Iou]] = {}
+            for iou in db.scalars(
+                select(Iou).where(
+                    Iou.owner_user_id == person.linked_user_id,
+                    Iou.person_id == theirs.id,
+                    Iou.transaction_id.in_([txn.id for _, txn in rows]),
+                )
+            ).all():
+                their_ious.setdefault(iou.transaction_id, []).append(iou)
             for split, txn in rows:
+                still_open = sum(
+                    (Decimal(i.remaining_amount) for i in their_ious.get(txn.id, []) if i.direction == "they_owe"),
+                    ZERO,
+                )
                 events.append(
                     HistoryEvent(
                         kind="shared_by_them",
@@ -110,6 +125,9 @@ def person_history(db: Session, user: User, person_id: UUID) -> PersonHistory:
                         detail=f"{friend_name} added this ({_money(txn.amount, txn.currency_code)} total)",
                         amount=Decimal(split.amount),
                         direction="i_owe",
+                        transaction_id=txn.id,
+                        remaining=still_open,
+                        status="open" if still_open > 0 else "settled",
                     )
                 )
             for iou in db.scalars(
@@ -124,7 +142,7 @@ def person_history(db: Session, user: User, person_id: UUID) -> PersonHistory:
 
     events.sort(key=lambda e: e.at, reverse=True)
     return PersonHistory(
-        person=PersonPublic.model_validate(person),
+        person=person_public(person, friend_avatars(db, user.id)),
         they_owe=owed_to_me,
         i_owe=owed_by_me,
         net=owed_to_me - owed_by_me,
@@ -138,7 +156,7 @@ def friend_recorded_debts(db: Session, user: User) -> list[FriendRecordedDebt]:
     """Open debts friends on the app recorded against this user, less what the user recorded themselves."""
     mine, theirs = aliased(Person), aliased(Person)
     rows = db.execute(
-        select(mine.id, mine.display_name, func.sum(Iou.remaining_amount))
+        select(mine.id, mine.display_name, mine.linked_user_id, func.sum(Iou.remaining_amount))
         .join(theirs, (theirs.owner_user_id == mine.linked_user_id) & (theirs.linked_user_id == user.id))
         .join(Iou, (Iou.person_id == theirs.id) & (Iou.owner_user_id == theirs.owner_user_id))
         .where(
@@ -148,7 +166,7 @@ def friend_recorded_debts(db: Session, user: User) -> list[FriendRecordedDebt]:
             Iou.direction == "they_owe",
             Iou.status == "open",
         )
-        .group_by(mine.id, mine.display_name)
+        .group_by(mine.id, mine.display_name, mine.linked_user_id)
         .order_by(mine.display_name)
     ).all()
     own: dict[UUID, Decimal] = {
@@ -159,13 +177,18 @@ def friend_recorded_debts(db: Session, user: User) -> list[FriendRecordedDebt]:
             .group_by(Iou.person_id)
         ).all()
     }
+    photos = friend_avatars(db, user.id) if rows else {}
     debts = []
-    for person_id, name, total in rows:
+    for person_id, name, linked, total in rows:
         extra = Decimal(total) - own.get(person_id, ZERO)
         if extra > 0:
             debts.append(
                 FriendRecordedDebt(
-                    person_id=person_id, person_name=name, amount=extra, currency_code=user.currency_code
+                    person_id=person_id,
+                    person_name=name,
+                    avatar_url=photos.get(linked),
+                    amount=extra,
+                    currency_code=user.currency_code,
                 )
             )
     return debts
@@ -228,6 +251,7 @@ def settle_with_person(db: Session, user: User, person_id: UUID, payload: Person
         part = min(left, Decimal(iou.remaining_amount))
         iou.remaining_amount = Decimal(iou.remaining_amount) - part
         db.add(IouSettlement(iou_id=iou.id, amount=part, note=payload.note))
+        credit_settlement(db, iou, part)
         if iou.remaining_amount == 0:
             iou.status = "settled"
         left -= part
@@ -247,23 +271,48 @@ def settle_with_person(db: Session, user: User, person_id: UUID, payload: Person
 
 
 def transaction_split_lines(db: Session, user: User, txn_id: UUID) -> list[SplitLinePublic]:
-    txn = db.scalar(select(Transaction).where(Transaction.id == txn_id, Transaction.user_id == user.id))
-    if txn is None:
-        raise AuthError("Transaction not found", status_code=404)
+    """Who the expense is split with, named the way this user knows them."""
+    from app.services.gaps import viewable_transaction  # local import: avoids a cycle
+
+    txn = viewable_transaction(db, user.id, txn_id)
     splits = db.scalars(select(TransactionSplit).where(TransactionSplit.transaction_id == txn.id)).all()
     if not splits:
         return []
-    ious = db.scalars(select(Iou).where(Iou.transaction_id == txn.id)).all()
+    mine = txn.user_id == user.id
     iou_by_person: dict[UUID, list[Iou]] = {}
-    for iou in ious:
+    for iou in db.scalars(select(Iou).where(Iou.transaction_id == txn.id)).all():
         iou_by_person.setdefault(iou.person_id, []).append(iou)
-    names = {
-        p.id: p.display_name
-        for p in db.scalars(select(Person).where(Person.id.in_([s.person_id for s in splits if s.person_id]))).all()
+    contacts = {
+        p.id: p for p in db.scalars(select(Person).where(Person.id.in_([s.person_id for s in splits if s.person_id])))
     }
+    photos = friend_avatars(db, user.id)
+    owner = user if mine else db.get(User, txn.user_id)
+    my_contacts: dict[UUID, Person] = {}
+    if not mine:
+        my_contacts = {
+            p.linked_user_id: p
+            for p in db.scalars(
+                select(Person).where(Person.owner_user_id == user.id, Person.linked_user_id.is_not(None))
+            )
+        }
+
     lines: list[SplitLinePublic] = []
     for split in splits:
-        is_you = split.person_id is None
+        contact = contacts.get(split.person_id) if split.person_id else None
+        account_id = contact.linked_user_id if contact else split.user_id
+        is_owner = split.person_id is None and split.user_id in (None, txn.user_id)
+        if is_owner:
+            account_id = txn.user_id
+        is_you = account_id == user.id
+        known = my_contacts.get(account_id) if account_id else None
+        if is_you:
+            name = "You"
+        elif known is not None:
+            name = known.display_name
+        elif is_owner and owner is not None:
+            name = display_name_for(db, owner)
+        else:
+            name = contact.display_name if contact else "Friend"
         share = Decimal(split.amount)
         paid = covered_amount(split)
         remaining = ZERO
@@ -275,9 +324,14 @@ def transaction_split_lines(db: Session, user: User, txn_id: UUID) -> list[Split
             status = "open" if iou.status == "open" or status == "open" else "settled"
         lines.append(
             SplitLinePublic(
-                person_id=split.person_id,
-                name="You" if is_you else names.get(split.person_id, "Friend"),
+                person_id=split.person_id if mine else (known.id if known else None),
+                name=name,
                 is_you=is_you,
+                avatar_url=photos.get(account_id) if account_id else None,
+                is_owner=is_owner,
+                share_type=split.share_type,
+                shares=split.shares,
+                is_payer=split.is_payer,
                 amount=share,
                 paid=paid,
                 owes=max(share - paid, ZERO),
@@ -286,5 +340,5 @@ def transaction_split_lines(db: Session, user: User, txn_id: UUID) -> list[Split
                 iou_direction=direction,
             )
         )
-    lines.sort(key=lambda line: (not line.is_you, line.name.lower()))
+    lines.sort(key=lambda line: (not line.is_you, not line.is_owner, line.name.lower()))
     return lines
