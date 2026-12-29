@@ -80,7 +80,7 @@
           placeholder="Search friends"
           autocomplete="off"
           [value]="split.pickerQuery()"
-          (input)="pickerQuery.set($any($event.target).value)"
+          (input)="split.pickerQuery.set($any($event.target).value)"
         />
       </label>
       <div class="picker-list" role="group" aria-label="Friends">
