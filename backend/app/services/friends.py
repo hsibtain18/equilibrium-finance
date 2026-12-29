@@ -256,6 +256,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
             ],
             cta_label="Review request",
             cta_url=mailer.open_in_app("friends/add?tab=requests"),
+            plain=True,
         )
         status = mailer.send_email(
             mailer.Outgoing(email, f"{my_name} wants to connect with you on USplit", text, html_body)
@@ -279,6 +280,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
             ],
             cta_label="Join USplit",
             cta_url=invite_link,
+            plain=True,
         )
         status = mailer.send_email(
             mailer.Outgoing(email, f"{my_name} invited you to USplit", text, html_body)
@@ -367,6 +369,7 @@ def _accept(db: Session, req: FriendRequest, acceptor: User) -> FriendRequestRes
         [f"You and {acceptor_name} are now connected. You can split expenses and record IOUs together."],
         cta_label="See your history together",
         cta_url=mailer.app_url(f"/friends/{their_person.id}"),
+        plain=True,
     )
     mailer.send_email_background(
         mailer.Outgoing(requester.email, f"{acceptor_name} accepted your friend request", text, html_body)

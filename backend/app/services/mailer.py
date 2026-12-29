@@ -142,12 +142,24 @@ def render_email(
     *,
     cta_label: str | None = None,
     cta_url: str | None = None,
+    plain: bool = False,
 ) -> tuple[str, str]:
-    """Return (plain_text, html). All user-supplied strings are HTML-escaped."""
+    """Return (plain_text, html). All user-supplied strings are HTML-escaped.
+
+    ``plain`` drops the heading, colours and button. A message that reads like a person wrote it is
+    less likely to be filed as a promotion.
+    """
     text_parts = [heading, "", *lines]
     if cta_label and cta_url:
         text_parts += ["", f"{cta_label}: {cta_url}"]
     text_parts += ["", "- USplit"]
+
+    if plain:
+        paragraphs = "".join(f"<p>{html.escape(line)}</p>" for line in lines)
+        link = ""
+        if cta_label and cta_url:
+            link = f"<p><a href=\"{html.escape(cta_url, quote=True)}\">{html.escape(cta_label)}</a></p>"
+        return "\n".join(text_parts), f"<div>{paragraphs}{link}<p>USplit</p></div>"
 
     body = "".join(f"<p style=\"margin:0 0 12px\">{html.escape(line)}</p>" for line in lines)
     button = ""

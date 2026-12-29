@@ -58,6 +58,7 @@ def request_code(db: Session, email: str, client_ip: str) -> None:
             f"Your code is {code}",
             f"Type it into the app within {CODE_MINUTES} minutes. If you didn't ask for this, ignore this email.",
         ],
+        plain=True,
     )
     mailer.send_email_background(mailer.Outgoing(user.email, "Your USplit password code", text, html_body))
 

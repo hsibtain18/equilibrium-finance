@@ -14,6 +14,12 @@ def test_rendered_email_is_signed_usplit():
     assert "equilibrium" not in (text + page).lower()
 
 
+def test_plain_email_has_no_heading_or_button_styling():
+    _text, page = mailer.render_email("Heading", ["Line"], cta_label="Open", cta_url="https://example.com/x", plain=True)
+    assert "<h2" not in page and "style=" not in page
+    assert '<a href="https://example.com/x">Open</a>' in page
+
+
 def test_default_sender_is_usplit():
     assert Settings.model_fields["smtp_from"].default.startswith("USplit <")
 

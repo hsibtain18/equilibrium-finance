@@ -158,6 +158,7 @@ def queue_invite(db: Session, user_id: UUID, person_id: UUID) -> InvitePublic:
             ],
             cta_label="Join USplit",
             cta_url=link,
+            plain=True,
         )
         pending_email = mailer.Outgoing(
             target, f"{inviter_name} invited you to USplit", text, html_body
