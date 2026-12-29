@@ -22,6 +22,13 @@ import { TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './recurring.component.scss',
 })
 export class RecurringComponent implements OnInit {
+  /** "Every month", "Every 2 weeks". */
+  every(rule: { frequency: string; interval: number }): string {
+    const one: Record<string, string> = { daily: t('day'), weekly: t('week'), monthly: t('month'), yearly: t('year') };
+    const many: Record<string, string> = { daily: t('days'), weekly: t('weeks'), monthly: t('months'), yearly: t('years') };
+    return rule.interval > 1 ? t('Every {0} {1}', rule.interval, many[rule.frequency]) : t('Every {0}', one[rule.frequency]);
+  }
+
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);

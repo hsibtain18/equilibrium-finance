@@ -203,9 +203,9 @@ export class ReportsComponent implements OnInit {
   readonly range = signal<RangeReport | null>(null);
   readonly spans = [
     { id: 'month', label: t('Month') },
-    { id: '3', label: '3 months' },
-    { id: '6', label: '6 months' },
-    { id: '12', label: '12 months' },
+    { id: '3', label: t('{0} months', 3) },
+    { id: '6', label: t('{0} months', 6) },
+    { id: '12', label: t('{0} months', 12) },
     { id: 'custom', label: t('Custom') },
   ] as const;
   readonly span = signal<'month' | '3' | '6' | '12' | 'custom'>('month');

@@ -16,12 +16,12 @@ import { ItemActionsService } from '../../../shared/manage/item-actions.service'
 type Filter = 'all' | 'bills' | 'payments';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { t } from '../../../core/i18n/t';
-import { TPipe } from '../../../core/i18n/t.pipe';
+import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [TPipe, AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [TPipe, FromServerPipe, AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })

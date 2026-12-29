@@ -147,7 +147,7 @@
     <div>
       <p class="eq-label"><span class="dot"></span> {{ 'Filtered ledger' | t }}</p>
       <p class="count">
-        {{ loading() ? ('Loading…' | t) : count() + (count() === 1 ? ' transaction found' : ' transactions found') }}
+        {{ loading() ? ('Loading…' | t) : ((count() === 1 ? '{0} transaction found' : '{0} transactions found') | t: count()) }}
       </p>
     </div>
     <div class="net">
@@ -181,7 +181,7 @@
           @for (row of group.rows; track row.id) {
             <li>
               @if (selecting()) {
-                <label class="pick" [attr.aria-label]="'Select {0}' | t: (row.merchant || row.note || (row.category_name | t) || ('transaction' | t))">
+                <label class="pick" [attr.aria-label]="'Select {0}' | t: (row.merchant || (row.note | fromServer) || (row.category_name | t) || ('transaction' | t))">
                   <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
                 </label>
               }
@@ -190,7 +190,7 @@
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
                 <span class="body">
-                  <span class="title">{{ row.merchant || row.note || (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
+                  <span class="title">{{ row.merchant || (row.note | fromServer) || (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
                   <span class="meta">
                     <app-avatar-stack [people]="row.split_people" />
                     <span [class.in-text]="row.txn_type === 'income'">{{ (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>

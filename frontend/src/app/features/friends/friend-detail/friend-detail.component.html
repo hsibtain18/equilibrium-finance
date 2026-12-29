@@ -131,18 +131,18 @@
               <div class="mid">
                 <p class="title">
                   @if (e.transaction_id) {
-                    <a [routerLink]="['/transactions', e.transaction_id]">{{ e.title }}</a>
+                    <a [routerLink]="['/transactions', e.transaction_id]">{{ e.title | fromServer }}</a>
                   } @else {
-                    {{ e.title }}
+                    {{ e.title | fromServer }}
                   }
                   @if (e.status === 'settled') {
                     <span class="eq-pill">{{ 'Settled' | t }}</span>
                   }
                 </p>
                 <p class="muted">
-                  {{ e.at | date: 'MMM d, y' }}
+                  {{ e.at | date: 'd MMM y' }}
                   @if (e.detail) {
-                    · {{ e.detail }}
+                    · {{ e.detail | fromServer }}
                   }
                 </p>
                 @if (e.kind !== 'settlement') {

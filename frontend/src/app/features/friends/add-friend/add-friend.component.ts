@@ -12,14 +12,14 @@ import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { t } from '../../../core/i18n/t';
-import { TPipe } from '../../../core/i18n/t.pipe';
+import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-add-friend',
   standalone: true,
-  imports: [TPipe, VerifyBannerComponent, AvatarComponent, FormsModule, RouterLink],
+  imports: [TPipe, FromServerPipe, VerifyBannerComponent, AvatarComponent, FormsModule, RouterLink],
   templateUrl: './add-friend.component.html',
   styleUrl: './add-friend.component.scss',
 })

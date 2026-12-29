@@ -33,7 +33,7 @@
     <div class="person-row you">
       <span class="lead-gap" aria-hidden="true"></span>
       <span class="who"><span class="avatar"><app-avatar [name]="auth.currentUser()?.full_name || 'You'" [url]="auth.currentUser()?.avatar_url" /></span><span class="name">{{ 'You' | t }}</span><em>{{ 'Payer' | t }}</em></span>
-      <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
+      <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: ('Your share' | t) }" />
     </div>
 
     @for (p of split.everyone(); track p.id) {
@@ -43,7 +43,7 @@
             <span class="material-symbols-outlined">close</span>
           </button>
           <span class="who"><span class="avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></span><span class="name">{{ p.display_name }}</span></span>
-          <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }" />
+          <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: ('{0} share' | t: p.display_name) }" />
           <div class="payer">
             <label class="payer-toggle">
               <input

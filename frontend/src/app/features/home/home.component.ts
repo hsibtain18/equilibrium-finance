@@ -21,7 +21,7 @@ import { formatMoney } from '../../shared/money/money-format';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { dateLocale, t } from '../../core/i18n/t';
-import { TPipe } from '../../core/i18n/t.pipe';
+import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -66,7 +66,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TPipe, VerifyBannerComponent, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [TPipe, FromServerPipe, VerifyBannerComponent, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

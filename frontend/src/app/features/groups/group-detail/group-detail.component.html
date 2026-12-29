@@ -7,7 +7,7 @@
       <h1>{{ detail()?.name || ('Trip' | t) }}</h1>
       @if (detail(); as g) {
         <p class="muted">
-          <span class="cap">{{ g.group_type }}</span> · {{ g.members.length }}
+          <span class="cap">{{ g.group_type | t }}</span> · {{ g.members.length }}
           {{ g.members.length === 1 ? ('member' | t) : ('members' | t) }}
         </p>
       }
@@ -67,7 +67,7 @@
                 <span class="avatar sm"><app-avatar [name]="m.display_name" [url]="m.avatar_url" /></span>
                 <span class="share-body">
                   <span class="share-top">
-                    <span class="name">{{ m.display_name }}</span>
+                    <span class="name">{{ m.display_name | t }}</span>
                     <span class="amt">{{ amountNumber(m.share) | money }}</span>
                   </span>
                   <span class="bar" aria-hidden="true">
@@ -118,7 +118,7 @@
           <li class="bal">
             <span class="avatar"><app-avatar [name]="b.display_name" [url]="b.avatar_url" /></span>
             <span class="body">
-              <span class="name">{{ b.display_name }}</span>
+              <span class="name">{{ b.display_name | t }}</span>
               <span class="muted">
                 {{ amountNumber(b.net_amount) > 0 ? ('Is owed' | t) : amountNumber(b.net_amount) < 0 ? ('Owes' | t) : ('Settled' | t) }}
               </span>
@@ -167,9 +167,9 @@
         @for (m of g.members; track m.id) {
           <span class="chip">
             <span class="avatar sm"><app-avatar [name]="m.display_name || 'Member'" [url]="m.avatar_url" /></span>
-            {{ m.display_name || ('Member' | t) }}
+            {{ (m.display_name | t) || ('Member' | t) }}
             @if (m.role !== 'member') {
-              <span class="role">{{ m.role }}</span>
+              <span class="role">{{ m.role | t }}</span>
             }
           </span>
         }

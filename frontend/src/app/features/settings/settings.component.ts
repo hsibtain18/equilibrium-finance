@@ -28,12 +28,12 @@ import { localToday } from '../../shared/date/local-date';
 import { DeviceAlertsService } from '../../core/notifications/device-alerts.service';
 import { t } from '../../core/i18n/t';
 import { LanguagePickerComponent } from '../../shared/language-picker/language-picker.component';
-import { TPipe } from '../../core/i18n/t.pipe';
+import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [LanguagePickerComponent, TPipe, ReactiveFormsModule, RouterLink],
+  imports: [LanguagePickerComponent, TPipe, FromServerPipe, ReactiveFormsModule, RouterLink],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })

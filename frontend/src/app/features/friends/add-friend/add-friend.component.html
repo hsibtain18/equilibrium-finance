@@ -13,7 +13,7 @@
   }
   @if (notice(); as n) {
     <article class="eq-card notice" role="status">
-      <p>{{ n.message }}</p>
+      <p>{{ n.message | fromServer }}</p>
       @if (n.invite_link) {
         <div class="link-row">
           <input readonly [value]="n.invite_link" [attr.aria-label]="'Invite link' | t" />

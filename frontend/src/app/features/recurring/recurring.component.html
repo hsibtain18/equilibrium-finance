@@ -44,7 +44,7 @@
             <div class="mid">
               <strong>{{ r.merchant || r.note || (r.frequency | titlecase | t) }}</strong>
               <p class="meta">
-                {{ 'Every {0}{1}{2}' | t: (r.interval > 1 ? r.interval + ' ' : '') : r.frequency : (r.interval > 1 ? 's' : '') }}
+                {{ every(r) }}
                 @if (r.account_name) {
                   · {{ r.account_name }}
                 }

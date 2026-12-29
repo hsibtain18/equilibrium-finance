@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 
 import { formatMoney } from '../../shared/money/money-format';
 import { ar } from './ar';
+import { fromServer } from './server-text';
 import { dateLocale, isRtl, loadLanguage, t } from './t';
 import { ur } from './ur';
 
@@ -36,6 +37,17 @@ describe('translations', () => {
     await loadLanguage('ur');
     expect(t('Imtiaz Super Market')).toBe('Imtiaz Super Market');
     expect(formatMoney(-50, 'Rs')).toBe('\u2068-Rs\u00a050\u2069');
+  });
+
+  it('translates sentences the server filled in, and leaves the ones it does not know', async () => {
+    expect(fromServer('Food budget at 95%')).toBe('Food budget at 95%');
+    await loadLanguage('ur');
+    expect(plain(fromServer('Food budget at 95%'))).toBe('کھانا کا بجٹ 95% پر'.replace('کھانا', t('Food')));
+    expect(plain(fromServer('Received PKR 1,200.00 with Ali; PKR 300.00 still open.'))).toBe('Ali سے PKR 1,200.00 مل گئے؛ PKR 300.00 اب بھی باقی۔');
+    expect(plain(fromServer('Sara added “Lunch (late)” for PKR 900.00. Your share: PKR 450.00.'))).toContain('PKR 450.00');
+    expect(fromServer("You can't add yourself")).not.toBe('');
+    expect(fromServer('Something new happened')).toBe('Something new happened');
+    expect(fromServer(null)).toBe('');
   });
 
   it('has the same texts in both languages', () => {

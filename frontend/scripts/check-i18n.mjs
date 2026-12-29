@@ -19,6 +19,7 @@ for (const file of fs.readdirSync(root, { recursive: true })) {
     }
   }
 }
+for (const [text] of fs.readFileSync(path.join(root, 'core/i18n/server-text.ts'), 'utf8').matchAll(/(?<=^  ['"]).*(?=['"],$)/gm)) used.add(text);
 let bad = 0;
 const holes = (s) => new Set(s.match(/\{\d\}/g));
 for (const [lang, dictionary] of Object.entries(words)) {

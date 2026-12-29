@@ -1,0 +1,78 @@
+import { isRtl, t } from './t';
+
+/**
+ * Sentences the server writes with names and amounts in them (notifications, tips, errors), as templates.
+ * The first match wins, so the more specific one comes first. Checked by scripts/check-i18n.mjs.
+ */
+const SENTENCES = [
+  '{0} budget exceeded ({1})',
+  '{0} budget at 80% ({1})',
+  '{0} budget exceeded',
+  '{0} budget at {1}%',
+  'Spent {0} of {1} ({2} over).',
+  '{0} left for the rest of the month.',
+  '{0} due today',
+  '{0} is due tomorrow',
+  '{0} due tomorrow',
+  '{0} due in {1} days',
+  '{0} {1} scheduled for {2}.',
+  '{0} owes you {1}',
+  'You owe {0} {1} {2}',
+  'Open for {0} days. A friendly reminder might help.',
+  'Spending {0}% faster than last month',
+  '{0} so far vs {1} by day {2} last month.',
+  'Nothing logged for {0} days',
+  '{0} friend request waiting',
+  '{0} friend requests waiting',
+  'We told {0} you want to connect.',
+  '{0} accepted your request. You can now split expenses and record IOUs together.',
+  'You and {0} are now friends.',
+  '{0} invited you to connect. Accept to start splitting expenses together.',
+  'Friend request sent. We emailed {0}.',
+  'Friend request sent. The email to {0} could not be delivered.',
+  'Invitation emailed to {0}.',
+  'Invitation saved, but the email to {0} could not be delivered. Share the link manually.',
+  'Settled {0}; remaining {1}',
+  '{0}: they owe {1}',
+  '{0}: i owe {1}',
+  'Received {0} with {1}; {2} still open.',
+  'Paid {0} with {1}; {2} still open.',
+  '{0} recorded your payment',
+  '{0} paid you',
+  '{0} recorded that you paid {1}.',
+  '{0} recorded that they paid you {1}.',
+  '{0} added a shared expense',
+  '{0} added “{1}” for {2}. Your share: {3}.',
+  '{0} added “{1}” for {2}.',
+  '{0} added this ({1} total)',
+  '{0} marked settled; IOUs created from balances',
+  '{0} recurring entry recorded',
+  '{0} recurring entries recorded',
+  '{0} on {1}.',
+  'You filed {0} under {1} before',
+  'Used for this merchant {0} times',
+  '{0} is a verified {1} merchant',
+  'Transfer to {0}',
+  'Only {0} is open. Enter that or less.',
+  'A plan can have at most {0} steps.',
+  "{0} has already been paid, so the amount can't be lower.",
+];
+
+let compiled: { text: string; pattern: RegExp }[] | null = null;
+
+/** Text that came from the server, in the app's language. Unknown sentences stay in English. */
+export function fromServer(text: string | null | undefined): string {
+  if (!text) return '';
+  if (!isRtl()) return text;
+  const whole = t(text);
+  if (whole !== text) return whole;
+  compiled ??= SENTENCES.map((s) => ({
+    text: s,
+    pattern: new RegExp(`^${s.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.+?)')}$`),
+  }));
+  for (const { text: sentence, pattern } of compiled) {
+    const found = pattern.exec(text);
+    if (found) return t(sentence, ...found.slice(1).map((part) => t(part)));
+  }
+  return text;
+}

@@ -16,6 +16,7 @@ import { TransactionActionsService } from '../../../shared/transactions/transact
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { t } from '../../../core/i18n/t';
+import { fromServer } from '../../../core/i18n/server-text';
 import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
@@ -55,7 +56,7 @@ export class TransactionDetailComponent implements OnInit {
   readonly canEdit = computed(() => this.txn()?.can_edit !== false);
   readonly title = computed(() => {
     const row = this.txn();
-    return row?.merchant || row?.note || (row?.category_name && t(row.category_name)) || (row?.txn_type === 'transfer' ? t('Transfer') : t('Transaction'));
+    return row?.merchant || fromServer(row?.note) || (row?.category_name && t(row.category_name)) || (row?.txn_type === 'transfer' ? t('Transfer') : t('Transaction'));
   });
   readonly tags = computed(() =>
     (this.txn()?.tags ?? '')

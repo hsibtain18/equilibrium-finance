@@ -120,9 +120,9 @@
                 <span class="avatar"><app-avatar [name]="line.name" [url]="line.avatar_url" /></span>
                 <span class="who">
                   @if (line.person_id) {
-                    <a [routerLink]="['/friends', line.person_id]">{{ line.name }}</a>
+                    <a [routerLink]="['/friends', line.person_id]">{{ line.name | t }}</a>
                   } @else {
-                    <strong>{{ line.name }}</strong>
+                    <strong>{{ line.name | t }}</strong>
                   }
                   <small>
                     {{ 'Share {0}' | t: (line.amount | money: row.currency_code) }}
@@ -179,7 +179,7 @@
           <ul class="history">
             @for (e of edits(); track e.id) {
               <li>
-                <div class="meta">{{ e.created_at | date: 'MMM d, y · h:mm a' }}</div>
+                <div class="meta">{{ e.created_at | date: 'd MMM y, h:mm a' }}</div>
                 <div>{{ e.change_summary }}</div>
               </li>
             } @empty {

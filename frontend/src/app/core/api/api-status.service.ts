@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
+import { fromServer } from '../i18n/server-text';
 import { t } from '../i18n/t';
 
 /** App-wide connection health, shown by the shell as a banner with a Retry button. */
@@ -45,7 +46,7 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
   const e = err as { status?: number; error?: { detail?: unknown } } | null;
   if (e?.status === 0) return t("Can't reach the server. Check your connection and try again.");
   const detail = e?.error?.detail;
-  if (typeof detail === 'string' && detail.trim()) return t(detail);
+  if (typeof detail === 'string' && detail.trim()) return fromServer(detail);
   if (Array.isArray(detail) && detail.length) {
     const first = detail[0] as { msg?: string; loc?: unknown[] };
     const field = Array.isArray(first?.loc) ? String(first.loc[first.loc.length - 1] ?? '') : '';

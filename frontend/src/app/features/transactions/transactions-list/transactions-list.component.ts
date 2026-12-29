@@ -24,7 +24,7 @@ import { OfflineDataService } from '../../../core/offline/offline-data.service';
 import { filterRows } from './filter-rows';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { dateLocale, t } from '../../../core/i18n/t';
-import { TPipe } from '../../../core/i18n/t.pipe';
+import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
 
 const PAGE = 100;
 /** The most the server returns at once. */
@@ -54,7 +54,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [TPipe, AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
+  imports: [TPipe, FromServerPipe, AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })

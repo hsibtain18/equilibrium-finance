@@ -91,7 +91,7 @@
         <span class="ico"><span class="material-symbols-outlined">payments</span></span>
         <span class="item-text">{{ 'Country & currency' | t }} <small>{{ 'One currency per profile' | t }}</small></span>
         <span class="value">
-          @if (auth.currentUser()?.country_name; as country) { {{ country }} · }{{ cur.code() }}
+          @if (auth.currentUser()?.country_name; as country) { {{ country | t }} · }{{ cur.code() }}
         </span>
         @if (canChangeCountry()) {
           <button type="button" class="chip-btn" (click)="pickingCountry.set(!pickingCountry())">
@@ -225,8 +225,8 @@
         <li [class.unread]="!n.is_read">
           <span class="dot" aria-hidden="true"></span>
           <div class="feed-body">
-            <strong>{{ n.title }}</strong>
-            <p class="hint">{{ n.body }}</p>
+            <strong>{{ n.title | fromServer }}</strong>
+            <p class="hint">{{ n.body | fromServer }}</p>
           </div>
           @if (!n.is_read) {
             <button type="button" class="link" (click)="markRead(n.id)">{{ 'Mark read' | t }}</button>

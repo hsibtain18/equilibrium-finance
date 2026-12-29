@@ -3,7 +3,7 @@
     <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
     <span class="copy">
       <strong>{{ 'Smart match · {0}' | t: (m.category_name | t) }}</strong>
-      <small>{{ m.detail }}</small>
+      <small>{{ m.detail | fromServer }}</small>
     </span>
     @if (categoryId() !== m.category_id) {
       <button type="button" (click)="use()">{{ 'Use' | t }}</button>

@@ -34,7 +34,7 @@
       </div>
       <div>
         <p class="date">{{ dateLine() }} · {{ country.city }}</p>
-        <h2>{{ greeting() }}, {{ firstName() }}</h2>
+        <h2>{{ '{0}, {1}' | t: greeting() : firstName() }}</h2>
       </div>
     </div>
     <div class="quick">
@@ -136,8 +136,8 @@
           <article class="eq-card nudge" [attr.data-severity]="n.severity">
             <span class="material-symbols-outlined">{{ nudgeIcon(n.kind) }}</span>
             <div>
-              <p class="nudge-title">{{ n.title }}</p>
-              <p class="nudge-body">{{ n.body }}</p>
+              <p class="nudge-title">{{ n.title | fromServer }}</p>
+              <p class="nudge-body">{{ n.body | fromServer }}</p>
               @if (n.action_url) {
                 <a [routerLink]="n.action_url">{{ 'Open' | t }}</a>
               }
@@ -243,7 +243,7 @@
               <span class="material-symbols-outlined">{{ txnIcon(txn.txn_type, txn.category_name) }}</span>
             </div>
             <div class="txn-body">
-              <p class="title">{{ txn.merchant || txn.note || (txn.category_name | t) || ('Transaction' | t) }}</p>
+              <p class="title">{{ txn.merchant || (txn.note | fromServer) || (txn.category_name | t) || ('Transaction' | t) }}</p>
               <p class="meta">
                 <app-avatar-stack [people]="txn.split_people" />
                 {{ (txn.category_name | t) || (txn.txn_type | titlecase | t) }} · {{ txn.account_name }}
