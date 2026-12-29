@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
       showSpinner: false,
     },
     LocalNotifications: {
-      smallIcon: 'ic_stat_scale',
+      smallIcon: 'ic_stat_usplit',
       iconColor: '#1F6F5C',
     },
     StatusBar: {

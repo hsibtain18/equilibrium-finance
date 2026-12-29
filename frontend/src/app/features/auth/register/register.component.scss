@@ -90,29 +90,9 @@
   }
 }
 
-.logo-tile {
-  width: 56px;
-  height: 56px;
+.logo {
+  display: block;
   margin: 0 auto 1rem;
-  border-radius: var(--eq-radius-xl);
-  background: var(--eq-surface-lowest);
-  border: var(--eq-border);
-  display: grid;
-  place-items: center;
-}
-
-.logo-mark {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--eq-radius-lg);
-  background: var(--eq-primary);
-  color: var(--eq-on-primary);
-  display: grid;
-  place-items: center;
-
-  .material-symbols-outlined {
-    font-size: 22px;
-  }
 }
 
 .card {

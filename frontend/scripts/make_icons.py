@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Draw the app icon and splash screens for Android and iOS. Needs rsvg-convert."""
+"""Draw the app icon, splash screens, notification icon, web logo and favicon. Needs rsvg-convert."""
 import pathlib
+import struct
 import subprocess
 import tempfile
 
@@ -9,35 +10,33 @@ RES = FRONTEND / 'android/app/src/main/res'
 IOS = FRONTEND / 'ios/App/App/Assets.xcassets'
 
 GREEN = '#1F6F5C'
-GREEN_LIGHT, GREEN_DARK = '#2A8A72', '#175244'
-WHITE, MINT = '#FFFFFF', '#BDE8D8'
+GREEN_LIGHT, GREEN_MID, GREEN_DARK = '#35B48C', '#1F7F66', '#0E4B3C'
+WHITE, GOLD = '#FFFFFF', '#FFC95C'
 
 
-def box(x, y, w, h):
-    """A bar with fully rounded ends, as path data."""
-    r = h / 2 if w > h else w / 2
-    return (f'M{x + r},{y} H{x + w - r} A{r},{r} 0 0 1 {x + w},{y + r} V{y + h - r} '
-            f'A{r},{r} 0 0 1 {x + w - r},{y + h} H{x + r} A{r},{r} 0 0 1 {x},{y + h - r} '
-            f'V{y + r} A{r},{r} 0 0 1 {x + r},{y} Z')
+def circle(cx, cy, r):
+    return f'M{cx - r},{cy} a{r},{r} 0 1 0 {2 * r},0 a{r},{r} 0 1 0 {-2 * r},0 Z'
 
 
-# A bill torn in two, on a 108 x 108 canvas, inside the safe circle of Android adaptive icons.
-# The gap is the split; the two halves share the app's green, white and mint.
+# Two people whose bodies join into the U of USplit, on a 108 x 108 canvas.
 FILLS = [
-    (WHITE, box(24, 36, 26, 36)),
-    (MINT, box(58, 36, 26, 36)),
+    (WHITE, 'M31.5,51.5 A6.5,6.5 0 0 1 44.5,51.5 V57.5 A9.5,9.5 0 0 0 52.5,66.88 V79.95 A22.5,22.5 0 0 1 31.5,57.5 Z '
+            + circle(38, 33.5, 7.2)),
+    (GOLD, 'M76.5,51.5 A6.5,6.5 0 0 0 63.5,51.5 V57.5 A9.5,9.5 0 0 1 55.5,66.88 V79.95 A22.5,22.5 0 0 0 76.5,57.5 Z '
+           + circle(70, 33.5, 7.2)),
 ]
-STRINGS = 'M54,40 V68'
+# Sized and centred to stay inside the safe circle of Android adaptive icons.
+SCALE, SHIFT_X, SHIFT_Y = 0.9, 5.4, 6.12
 
 
 def mark():
-    lines = (f'<path d="{STRINGS}" fill="none" stroke="{WHITE}" stroke-width="2.2" '
-             'stroke-linecap="round" stroke-linejoin="round"/>')
-    return lines + ''.join(f'<path d="{d}" fill="{c}"/>' for c, d in FILLS)
+    art = ''.join(f'<path d="{d}" fill="{c}"/>' for c, d in FILLS)
+    return f'<g transform="translate({SHIFT_X} {SHIFT_Y}) scale({SCALE})">{art}</g>'
 
 
 GRADIENT = (f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GREEN_LIGHT}"/>'
-            f'<stop offset="1" stop-color="{GREEN_DARK}"/></linearGradient></defs>')
+            f'<stop offset=".5" stop-color="{GREEN_MID}"/><stop offset="1" stop-color="{GREEN_DARK}"/>'
+            '</linearGradient></defs>')
 
 
 def render(svg, out, width, height):
@@ -68,19 +67,28 @@ def write(path, text):
     path.write_text(text)
 
 
+def vector(size, view, scale, shift_x, shift_y, fills, note=''):
+    """The mark as an Android vector drawable."""
+    paths = '\n'.join(f'        <path android:pathData="{d}" android:fillColor="{c}" />' for c, d in fills)
+    return ('<?xml version="1.0" encoding="utf-8"?>\n'
+            '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+            f'    android:width="{size}dp" android:height="{size}dp"\n'
+            f'    android:viewportWidth="{view}" android:viewportHeight="{view}">\n{note}'
+            f'    <group android:scaleX="{scale}" android:scaleY="{scale}"\n'
+            f'        android:translateX="{shift_x}" android:translateY="{shift_y}">\n{paths}\n'
+            '    </group>\n</vector>\n')
+
+
 def android():
-    paths = [f'    <path android:pathData="{STRINGS}" android:strokeColor="{WHITE}" android:strokeWidth="2.2"\n'
-             '        android:strokeLineCap="round" android:strokeLineJoin="round" />']
-    paths += [f'    <path android:pathData="{d}" android:fillColor="{c}" />' for c, d in FILLS]
-    write(RES / 'drawable/ic_launcher_foreground.xml',
-          '<?xml version="1.0" encoding="utf-8"?>\n'
-          '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
-          '    android:width="108dp" android:height="108dp"\n'
-          '    android:viewportWidth="108" android:viewportHeight="108">\n' + '\n'.join(paths) + '\n</vector>\n')
+    write(RES / 'drawable/ic_launcher_foreground.xml', vector(108, 108, SCALE, SHIFT_X, SHIFT_Y, FILLS))
+    write(RES / 'drawable/ic_stat_usplit.xml',
+          vector(24, 24, 0.39, -9.06, -8.71, [(WHITE, d) for _, d in FILLS],
+                 '    <!-- White on transparent: Android tints status bar icons itself. -->\n'))
     write(RES / 'drawable/ic_launcher_background.xml',
           '<?xml version="1.0" encoding="utf-8"?>\n'
           '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
-          f'    <gradient android:angle="315" android:startColor="{GREEN_LIGHT}" android:endColor="{GREEN_DARK}" />\n'
+          f'    <gradient android:angle="315" android:startColor="{GREEN_LIGHT}"\n'
+          f'        android:centerColor="{GREEN_MID}" android:endColor="{GREEN_DARK}" />\n'
           '</shape>\n')
     write(RES / 'values/ic_launcher_background.xml',
           '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
@@ -127,7 +135,25 @@ def ios():
         render(splash(2732, 2732, 1100), IOS / 'Splash.imageset' / name, 2732, 2732)
 
 
+def web():
+    tile = icon('18 18 72 72', '<rect x="18" y="18" width="72" height="72" rx="17" fill="url(#g)"/>')
+    write(FRONTEND / 'public/logo.svg', tile + '\n')
+    # An .ico file is a small index followed by the images, which may be PNGs.
+    sizes, images = (16, 32, 48), []
+    with tempfile.TemporaryDirectory() as tmp:
+        for px in sizes:
+            out = pathlib.Path(tmp) / f'{px}.png'
+            render(tile, out, px, px)
+            images.append(out.read_bytes())
+    offset, index = 6 + 16 * len(sizes), b''
+    for px, data in zip(sizes, images):
+        index += struct.pack('<BBBBHHII', px, px, 0, 0, 1, 32, len(data), offset)
+        offset += len(data)
+    (FRONTEND / 'public/favicon.ico').write_bytes(struct.pack('<HHH', 0, 1, len(sizes)) + index + b''.join(images))
+
+
 if __name__ == '__main__':
     android()
     ios()
-    print('icons and splash screens written')
+    web()
+    print('icons, splash screens and web logo written')
