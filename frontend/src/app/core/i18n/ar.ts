@@ -1051,7 +1051,7 @@ export const ar: Record<string, string> = {
   "{0} due in {1} days": "{0} مستحق خلال {1} أيام",
   "{0} {1} scheduled for {2}.": "{0} {1} مجدول في {2}.",
   "{0} owes you {1}": "{0} مدين لك بمبلغ {1}",
-  "You owe {0} {1} {2}": "أنت مدين لـ {0} بمبلغ {1} {2}",
+  "You owe {0} {1} {2}": "أنت مدين لـ {0} بمبلغ \u2068{1} {2}\u2069",
   "Open for {0} days. A friendly reminder might help.": "مفتوح منذ {0} يومًا. قد يفيد تذكير ودّي.",
   "Spending {0}% faster than last month": "الإنفاق أسرع من الشهر الماضي بنسبة {0}%",
   "{0} so far vs {1} by day {2} last month.": "{0} حتى الآن مقابل {1} حتى يوم {2} من الشهر الماضي.",

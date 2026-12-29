@@ -1051,7 +1051,7 @@ export const ur: Record<string, string> = {
   "{0} due in {1} days": "{0} {1} دن میں واجب الادا ہے",
   "{0} {1} scheduled for {2}.": "{0} {1}، {2} کو مقرر۔",
   "{0} owes you {1}": "{0} نے آپ کو {1} دینے ہیں",
-  "You owe {0} {1} {2}": "آپ نے {0} کو {1} {2} دینے ہیں",
+  "You owe {0} {1} {2}": "آپ نے {0} کو \u2068{1} {2}\u2069 دینے ہیں",
   "Open for {0} days. A friendly reminder might help.": "{0} دن سے باقی ہے۔ ایک یاددہانی مدد کر سکتی ہے۔",
   "Spending {0}% faster than last month": "گزشتہ مہینے سے {0}% زیادہ تیزی سے خرچ",
   "{0} so far vs {1} by day {2} last month.": "اب تک {0}، جبکہ گزشتہ مہینے {2} تاریخ تک {1} تھا۔",

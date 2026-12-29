@@ -52,7 +52,7 @@ describe('translations', () => {
     expect(fromServer(null)).toBe('');
     expect(fromServer('Monthly', true)).toBe('Monthly'); // the user's own note
     expect(plain(fromServer('Transfer to Cash', true))).toBe('Cash میں منتقلی');
-    expect(t('{0} budget at {1}%', 'X', 95)).toContain('95%');
+    expect(t('{0} budget at {1}%', 'X', 95)).toContain('\u206895%\u2069');
   });
 
   it('has the same texts in both languages', () => {

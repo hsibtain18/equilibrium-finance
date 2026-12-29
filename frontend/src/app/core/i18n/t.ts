@@ -25,8 +25,6 @@ export function dateLocale(english?: string): string | undefined {
   return current === 'ur' ? 'ur-PK-u-nu-latn' : current === 'ar' ? 'ar-AE-u-nu-latn' : english;
 }
 
-const NUMBER = /^[\d.,]*$/;
-
 /** Keep an amount or name in one piece, whichever way the text around it runs. */
 export const isolate = (text: string): string => (isRtl() ? `\u2068${text}\u2069` : text);
 
@@ -39,10 +37,7 @@ export function t(text: string, ...args: unknown[]): string {
   const found = words[key];
   const out = found === undefined ? text : text.replace(key, () => found);
   return args.length
-    ? out.replace(/\{(\d)\}/g, (_, i) => {
-        const value = String(args[Number(i)] ?? '');
-        return NUMBER.test(value) ? value : isolate(value); // a bare number has to stay joined to its %
-      })
+    ? out.replace(/\{(\d)\}(%?)/g, (_, i, percent) => isolate(`${args[Number(i)] ?? ''}${percent}`))
     : out;
 }
 
