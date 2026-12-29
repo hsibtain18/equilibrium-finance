@@ -21,12 +21,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         task.cancel()
 
 
+# The API reference lists every endpoint, so it is only served while developing.
+_show_docs = settings.app_env != "production" and not settings.on_render
+
 app = FastAPI(
     lifespan=lifespan,
     title=settings.app_name,
-    openapi_url=f"{settings.api_prefix}/openapi.json",
-    docs_url=f"{settings.api_prefix}/docs",
-    redoc_url=f"{settings.api_prefix}/redoc",
+    openapi_url=f"{settings.api_prefix}/openapi.json" if _show_docs else None,
+    docs_url=f"{settings.api_prefix}/docs" if _show_docs else None,
+    redoc_url=f"{settings.api_prefix}/redoc" if _show_docs else None,
 )
 
 app.add_middleware(

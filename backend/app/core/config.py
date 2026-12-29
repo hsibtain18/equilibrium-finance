@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     app_name: str = Field(default="USplit", alias="APP_NAME")
     app_env: str = Field(default="development", alias="APP_ENV")
     api_prefix: str = Field(default="/api/v1", alias="API_PREFIX")
+    # Render sets RENDER=true on every service it runs.
+    on_render: bool = Field(default=False, alias="RENDER")
 
     secret_key: str = Field(default="dev-only-change-me", alias="SECRET_KEY")
     access_token_expire_minutes: int = Field(default=15, alias="ACCESS_TOKEN_EXPIRE_MINUTES")
