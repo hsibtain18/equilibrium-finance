@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,7 @@ from app.schemas.friends import (
 )
 from app.services import mailer
 from app.services.auth import AuthError, normalize_email
+from app.services.email_verification import require_verified
 from app.services.throttle import assert_allowed
 
 logger = logging.getLogger("equilibrium.friends")
@@ -60,7 +61,16 @@ def display_name_for(db: Session, user: User) -> str:
 
 
 def _find_user(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(User.email == email, User.is_active.is_(True)))
+    """An account that hasn't confirmed this address may not be its owner's, so it doesn't count."""
+    return db.scalar(
+        select(User).where(User.email == email, User.is_active.is_(True), User.email_verified.is_(True))
+    )
+
+
+def _addressed_to(user_id: UUID) -> ColumnElement[bool]:
+    """Requests for this person, including ones sent to their address, once they confirmed it."""
+    my_email = select(User.email).where(User.id == user_id, User.email_verified.is_(True)).scalar_subquery()
+    return or_(FriendRequest.addressee_id == user_id, FriendRequest.addressee_email == my_email)
 
 
 def _friend_person(db: Session, owner_id: UUID, other: User) -> Person | None:
@@ -175,6 +185,7 @@ def _person_for_email(db: Session, owner_id: UUID, email: str, name: str) -> Per
 
 
 def send_request(db: Session, me: User, raw_email: str, name: str | None) -> FriendRequestResult:
+    require_verified(me)
     assert_allowed(
         "friend-request", str(me.id), limit=15, window_seconds=3600, message="Too many requests. Try again later."
     )
@@ -390,7 +401,7 @@ def _load_for_addressee(db: Session, me: User, request_id: UUID) -> FriendReques
         select(FriendRequest).where(
             FriendRequest.id == request_id,
             FriendRequest.status == "pending",
-            (FriendRequest.addressee_id == me.id) | (FriendRequest.addressee_email == me.email),
+            _addressed_to(me.id),
         )
     )
     if req is None:
@@ -431,8 +442,7 @@ def list_requests(db: Session, me: User) -> FriendRequestsResponse:
         .where(
             FriendRequest.status == "pending",
             (FriendRequest.requester_id == me.id)
-            | (FriendRequest.addressee_id == me.id)
-            | (FriendRequest.addressee_email == me.email),
+            | _addressed_to(me.id),
         )
         .order_by(FriendRequest.created_at.desc())
     ).all()
@@ -444,14 +454,14 @@ def list_requests(db: Session, me: User) -> FriendRequestsResponse:
     )
 
 
-def pending_incoming_count(db: Session, user_id: UUID, email: str) -> int:
+def pending_incoming_count(db: Session, user_id: UUID) -> int:
     return (
         db.scalar(
             select(func.count())
             .select_from(FriendRequest)
             .where(
                 FriendRequest.status == "pending",
-                (FriendRequest.addressee_id == user_id) | (FriendRequest.addressee_email == email),
+                _addressed_to(user_id),
             )
         )
         or 0

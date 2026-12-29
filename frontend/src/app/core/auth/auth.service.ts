@@ -61,16 +61,26 @@ export class AuthService {
     return this.http.post<void>(`${API_BASE_URL}/auth/password/reset`, { email, code, new_password: newPassword });
   }
 
+  sendEmailCode(): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/email/code`, {});
+  }
+
+  verifyEmail(code: string): Observable<UserPublic> {
+    return this.http
+      .post<UserPublic>(`${API_BASE_URL}/auth/email/verify`, { code })
+      .pipe(tap((user) => this.applyUser(user)));
+  }
+
   listCountries(): Observable<CountryOption[]> {
     return this.http.get<CountryOption[]>(`${API_BASE_URL}/auth/countries`);
   }
 
-  /** Only allowed while the ledger is empty; afterwards the currency is fixed. */
   /** Sent once, after sign-up, with the country and currency they chose. */
   sendWelcome(): Observable<void> {
     return this.http.post<void>(`${API_BASE_URL}/auth/welcome`, {});
   }
 
+  /** Only allowed while the ledger is empty; afterwards the currency is fixed. */
   setCountry(countryCode: string): Observable<UserPublic> {
     return this.http
       .put<UserPublic>(`${API_BASE_URL}/auth/me/country`, { country_code: countryCode })

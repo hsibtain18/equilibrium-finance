@@ -49,6 +49,7 @@ class UserPublic(BaseModel):
     currency_code: str = "PKR"
     created_at: datetime
     has_password: bool = True
+    email_verified: bool = True
 
     model_config = {"from_attributes": True}
 
@@ -73,6 +74,10 @@ class CountryOption(BaseModel):
     currency: str
     symbol: str
     flag: str
+
+
+class VerifyEmailRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=12)
 
 
 class ForgotPasswordRequest(BaseModel):

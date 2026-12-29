@@ -156,7 +156,7 @@ def _friend_request_nudge(db: Session, user_id: UUID) -> list[NudgePublic]:
     from app.services.friends import pending_incoming_count
 
     user = db.get(User, user_id)
-    count = pending_incoming_count(db, user_id, user.email) if user else 0
+    count = pending_incoming_count(db, user_id) if user else 0
     if not count:
         return []
     return [NudgePublic(

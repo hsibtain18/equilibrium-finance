@@ -9,6 +9,8 @@ export interface UserPublic {
   created_at: string;
   /** False for people who only sign in with Google. */
   has_password?: boolean;
+  /** False until a password sign-up types its emailed code. Older servers leave it out. */
+  email_verified?: boolean;
 }
 
 export interface CountryOption {

@@ -18,6 +18,7 @@ from app.schemas.auth import (
     RegisterResponse,
     TokenResponse,
     UserPublic,
+    VerifyEmailRequest,
 )
 from app.services.auth import (
     AuthError,
@@ -26,6 +27,7 @@ from app.services.auth import (
     register_user,
     rotate_refresh_token,
 )
+from app.services.email_verification import send_code, verify
 from app.services.password_reset import request_code, reset_password
 from app.services.profile import change_country, country_options
 from app.services.rate_limit import (
@@ -142,6 +144,27 @@ def set_country(
     """Change country while the ledger is still empty. After that the currency is fixed."""
     try:
         user = change_country(db, current_user, payload.country_code)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    forget_cached_user(user.id)
+    return UserPublic.model_validate(user)
+
+
+@router.post("/email/code", status_code=204)
+def post_email_code(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> None:
+    """Emails a new code to confirm the signed-in person's address."""
+    try:
+        send_code(db, current_user)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.post("/email/verify", response_model=UserPublic)
+def post_email_verify(
+    payload: VerifyEmailRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> UserPublic:
+    try:
+        user = verify(db, current_user, payload.code)
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
     forget_cached_user(user.id)

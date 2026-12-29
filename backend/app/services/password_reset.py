@@ -5,30 +5,19 @@ Asking for a code answers the same way whether or not the email has an account.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import secrets
-from datetime import UTC, datetime, timedelta
-
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.security import hash_password
-from app.models.password_reset import PasswordResetCode
 from app.models.user import User
 from app.services import mailer
 from app.services.auth import AuthError, normalize_email, revoke_all_refresh_tokens
+from app.services.email_codes import CODE_MINUTES, new_code, use_code
+from app.services.email_verification import mark_verified
 from app.services.rate_limit import record_login_success
 from app.services.throttle import assert_allowed
 
-CODE_MINUTES = 15
-MAX_ATTEMPTS = 5
-_WRONG = "That code is not right or has expired. Ask for a new one."
-
-
-def _hash(user_id, code: str) -> str:
-    return hmac.new(settings.secret_key.encode(), f"{user_id}:{code}".encode(), hashlib.sha256).hexdigest()
+PURPOSE = "reset"
 
 
 def request_code(db: Session, email: str, client_ip: str) -> None:
@@ -42,15 +31,7 @@ def request_code(db: Session, email: str, client_ip: str) -> None:
     user = db.scalar(select(User).where(User.email == email, User.is_active.is_(True)))
     if user is None:
         return
-    code = f"{secrets.randbelow(1_000_000):06d}"
-    db.execute(delete(PasswordResetCode).where(PasswordResetCode.user_id == user.id))
-    db.add(
-        PasswordResetCode(
-            user_id=user.id,
-            code_hash=_hash(user.id, code),
-            expires_at=datetime.now(UTC) + timedelta(minutes=CODE_MINUTES),
-        )
-    )
+    code = new_code(db, user.id, PURPOSE)
     db.commit()
     text, html_body = mailer.render_email(
         "Reset your password",
@@ -67,23 +48,13 @@ def reset_password(db: Session, email: str, code: str, new_password: str) -> Use
     email = normalize_email(email)
     assert_allowed("reset-email", email, limit=10, window_seconds=900, message="Too many tries. Try again later.")
     user = db.scalar(select(User).where(User.email == email, User.is_active.is_(True)))
-    row = db.scalar(select(PasswordResetCode).where(PasswordResetCode.user_id == user.id)) if user else None
-    if row is None:
-        raise AuthError(_WRONG, status_code=400)
-    expires = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=UTC)
-    if expires <= datetime.now(UTC) or row.attempts >= MAX_ATTEMPTS:
-        db.delete(row)
-        db.commit()
-        raise AuthError(_WRONG, status_code=400)
-    if not hmac.compare_digest(row.code_hash, _hash(user.id, code.strip())):
-        row.attempts += 1
-        db.commit()
-        raise AuthError(_WRONG, status_code=400)
+    use_code(db, user.id if user else None, PURPOSE, code)
+    assert user is not None
 
     # Also how someone who signs in with Google gets a password.
     user.password_hash = hash_password(new_password)
-    db.delete(row)
     db.commit()
+    mark_verified(db, user)  # the code reached their inbox
     revoke_all_refresh_tokens(db, user.id)
     record_login_success(user.email)
     return user

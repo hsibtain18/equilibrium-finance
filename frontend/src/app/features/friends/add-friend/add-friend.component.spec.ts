@@ -1,3 +1,4 @@
+import { AuthService } from '../../../core/auth/auth.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -53,7 +54,8 @@ describe('AddFriendComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [AddFriendComponent],
-      providers: [provideRouter([]), { provide: LedgerService, useValue: ledger }],
+      providers: [
+        { provide: AuthService, useValue: { currentUser: () => null } },provideRouter([]), { provide: LedgerService, useValue: ledger }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AddFriendComponent);

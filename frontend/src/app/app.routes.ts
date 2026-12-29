@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/forgot/forgot.component').then((m) => m.ForgotComponent),
   },
   {
+    path: 'auth/verify',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/verify/verify.component').then((m) => m.VerifyComponent),
+  },
+  {
     path: 'auth/setup',
     canActivate: [authGuard],
     loadComponent: () =>

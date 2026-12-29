@@ -124,22 +124,34 @@ def register_user(
     if existing is not None:
         raise AuthError("Email already registered", status_code=409)
 
+    from app.services import mailer
+
+    # Without email set up (local development) nobody could ever confirm, so don't ask.
+    ask = mailer.mail_configured()
     user = User(
         email=normalized,
+        email_verified=not ask,
         password_hash=hash_password(password),
         full_name=full_name.strip() if full_name else None,
         country_code=normalize_country(country_code),
     )
     db.add(user)
     db.flush()
-    from app.services.welcome import send_welcome
-
-    send_welcome(db, user)
     tokens = issue_tokens(db, user)
     db.refresh(user)
-    from app.services.friends import claim_requests_for_new_user  # local import: avoids a cycle
+    if ask:
+        from app.services.email_verification import send_code  # local imports: avoid a cycle
 
-    claim_requests_for_new_user(db, user)
+        try:
+            send_code(db, user)
+        except AuthError:  # asked too often: the account still exists, and the app can ask again
+            pass
+    else:
+        from app.services.friends import claim_requests_for_new_user
+        from app.services.welcome import send_welcome
+
+        send_welcome(db, user)
+        claim_requests_for_new_user(db, user)
     return user, tokens
 
 

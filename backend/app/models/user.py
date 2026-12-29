@@ -27,6 +27,8 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     full_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    # False only for a password sign-up that hasn't typed its emailed code yet.
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     welcome_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     # Home country. It fixes the profile's one currency (see app/core/countries.py).
     country_code: Mapped[str] = mapped_column(String(2), nullable=False, server_default="PK")

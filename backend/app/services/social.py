@@ -15,8 +15,9 @@ from app.schemas.social import (
     SocialProviderPublic,
     SocialProviderUpsert,
 )
-from app.services.auth import AuthError, issue_tokens, normalize_email
+from app.services.auth import AuthError, issue_tokens, normalize_email, revoke_all_refresh_tokens
 from app.services.config_store import get_config_value
+from app.services.email_verification import mark_verified
 from app.services.oauth_google import google_userinfo
 
 
@@ -299,6 +300,11 @@ def social_login_from_claims(
                     "This email is already linked to a different social account",
                     status_code=409,
                 )
+        elif user.password_hash and not user.email_verified:
+            # Whoever set this password never proved the address is theirs; Google just did.
+            user.password_hash = None
+            revoke_all_refresh_tokens(db, user.id)
+            mark_verified(db, user)
         elif user.password_hash:
             # Never silently link Google to a password account — that lets an
             # unverified email squatter keep password access after the real owner

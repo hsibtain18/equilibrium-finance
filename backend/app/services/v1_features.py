@@ -665,7 +665,9 @@ def create_person(db: Session, user_id: UUID, payload: PersonCreate) -> Person:
     status = "name_only"
     linked: UUID | None = None
     if payload.email:
-        other = db.scalar(select(User).where(User.email == payload.email.strip().lower()))
+        other = db.scalar(
+            select(User).where(User.email == payload.email.strip().lower(), User.email_verified.is_(True))
+        )
         if other is not None:
             status = "on_app"
             linked = other.id

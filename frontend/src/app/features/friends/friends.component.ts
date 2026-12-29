@@ -1,3 +1,4 @@
+import { VerifyBannerComponent } from '../../shared/verify-banner/verify-banner.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +17,7 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [AvatarComponent, MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [VerifyBannerComponent, AvatarComponent, MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })

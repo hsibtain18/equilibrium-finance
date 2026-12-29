@@ -27,6 +27,8 @@
     "@angular/platform-browser": "^19.2.0",
     "@angular/platform-browser-dynamic": "^19.2.0",
     "@angular/router": "^19.2.0",
+    "@aparajita/capacitor-biometric-auth": "9.1.2",
+    "@aparajita/capacitor-secure-storage": "7.1.6",
     "@capacitor/android": "~7.6.11",
     "@capacitor/app": "~7.1.2",
     "@capacitor/core": "~7.6.11",

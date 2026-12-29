@@ -186,7 +186,7 @@ def update_person(db: Session, user_id: UUID, person_id: UUID, payload: PersonUp
         if email != person.email:
             if person.linked_user_id is not None:
                 raise AuthError("This friend is on the app, so their email can't be changed here.", status_code=409)
-            other = db.scalar(select(User).where(User.email == email)) if email else None
+            other = db.scalar(select(User).where(User.email == email, User.email_verified.is_(True))) if email else None
             person.email = email
             person.linked_user_id = other.id if other else None
             person.status = "on_app" if other else "name_only"

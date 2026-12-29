@@ -11,7 +11,7 @@ from app.db.base import Base
 
 
 class PasswordResetCode(Base):
-    """A short-lived code emailed to someone who forgot their password. Only its hash is kept."""
+    """A short-lived emailed code, for a new password or to confirm the address. Only its hash is kept."""
 
     __tablename__ = "password_reset_codes"
 
@@ -19,6 +19,7 @@ class PasswordResetCode(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False, default="reset", server_default="reset")
     code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

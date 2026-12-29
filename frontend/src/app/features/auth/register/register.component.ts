@@ -80,8 +80,12 @@ export class RegisterComponent implements OnInit {
     this.error.set(null);
     const { email, password, fullName } = this.form.getRawValue();
     this.auth.register(email, password, fullName || undefined, this.country()).subscribe({
-      next: () => {
+      next: ({ user }) => {
         this.submitting.set(false);
+        if (user.email_verified === false) {
+          void this.router.navigate(['/auth/verify'], { queryParams: { returnUrl: this.landing() } });
+          return;
+        }
         void this.router.navigateByUrl(this.landing());
       },
       error: (err) => {
