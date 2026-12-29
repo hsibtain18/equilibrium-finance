@@ -8,7 +8,7 @@ from app.schemas.ledger import TransactionPublic
 from app.schemas.v1_extra import TransferCreate
 from app.services.auth import AuthError
 from app.services.ledger import to_transaction_public
-from app.services.v1_features import create_transfer
+from app.services.expenses import create_transfer
 
 router = APIRouter(prefix="/transfers", tags=["transfers"])
 

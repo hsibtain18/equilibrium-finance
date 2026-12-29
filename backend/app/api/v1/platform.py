@@ -14,10 +14,9 @@ from app.schemas.v1_extra import (
 )
 from app.services.auth import AuthError
 from app.services.gaps import register_push
-from app.services.v1_features import (
-    list_notifications,
+from app.services.notifications import list_notifications, mark_notification_read
+from app.services.offline_drafts import (
     list_offline_drafts,
-    mark_notification_read,
     push_offline_drafts,
     queue_offline_draft,
 )

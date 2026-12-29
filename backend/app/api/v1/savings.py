@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import SavingsContribute, SavingsCreate, SavingsPublic, SavingsUpdate
 from app.services.auth import AuthError
-from app.services.v1_features import (
+from app.services.savings import (
     contribute_savings,
     create_savings,
     delete_savings,

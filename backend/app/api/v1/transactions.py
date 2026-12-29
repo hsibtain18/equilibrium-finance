@@ -23,14 +23,16 @@ from app.services.ledger import (
 from app.services.merchants import remember_category
 from app.services.person_ledger import transaction_split_lines
 from app.services.quick_add import quick_defaults
-from app.services.v1_features import (
+from app.services.expenses import (
     create_expense_v2,
     delete_transaction,
-    export_transactions_csv,
     list_edits,
+    update_transaction,
+)
+from app.services.transaction_search import (
+    export_transactions_csv,
     search_transactions,
     summarize_transactions,
-    update_transaction,
 )
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])

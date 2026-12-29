@@ -9,7 +9,7 @@ from app.models.user import User
 from app.schemas.v1_extra import GroupCreate, GroupDetailPublic, GroupPublic, GroupSettle
 from app.services.auth import AuthError
 from app.services.gaps import group_detail, settle_group
-from app.services.v1_features import create_group, list_groups
+from app.services.groups import create_group, list_groups
 
 router = APIRouter(prefix="/groups", tags=["groups"])
 

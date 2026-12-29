@@ -300,7 +300,7 @@ def answer_question(db: Session, user_id: UUID, question: str, today: date | Non
             answer = f"You owe {_fmt(total)}: " + ", ".join(f"{r.label} {_fmt(r.amount)}" for r in items) + "."
         return AskResponse(intent=intent, answer=answer, total=total, rows=items, source=source)
 
-    from app.services.v1_features import list_budgets
+    from app.services.budgets import list_budgets
 
     budgets = list_budgets(db, user_id, base.year, base.month)
     items = [

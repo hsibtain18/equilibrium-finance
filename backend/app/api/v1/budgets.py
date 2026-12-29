@@ -8,7 +8,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.v1_extra import BudgetCreate, BudgetPublic
 from app.services.auth import AuthError
-from app.services.v1_features import create_budget, list_budgets
+from app.services.budgets import create_budget, list_budgets
 
 router = APIRouter(prefix="/budgets", tags=["budgets"])
 

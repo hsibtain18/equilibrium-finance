@@ -16,7 +16,8 @@ from app.services import manage
 from app.services.auth import AuthError
 from app.services.gaps import group_detail
 from app.services.shared_view import friend_avatars, person_public
-from app.services.v1_features import list_budgets, list_ious
+from app.services.budgets import list_budgets
+from app.services.people import list_ious
 
 router = APIRouter(tags=["manage"])
 

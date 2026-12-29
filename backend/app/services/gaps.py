@@ -35,7 +35,7 @@ from app.services.auth import AuthError
 from app.services.friends import display_name_for
 from app.services.ledger import to_transaction_public
 from app.services.shared_view import attach_split_people, friend_avatars, is_split_with
-from app.services.v1_features import _user_in_group
+from app.services.groups import user_in_group
 
 UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads" / "receipts"
 
@@ -62,7 +62,7 @@ def viewable_transaction(db: Session, user_id: UUID, txn_id: UUID) -> Transactio
 
 
 def _can_view(db: Session, user_id: UUID, txn: Transaction) -> bool:
-    if txn.user_id == user_id or (txn.group_id and _user_in_group(db, user_id, txn.group_id)):
+    if txn.user_id == user_id or (txn.group_id and user_in_group(db, user_id, txn.group_id)):
         return True
     return is_split_with(db, user_id, txn)
 
@@ -250,7 +250,7 @@ def register_push(
 
 
 def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPublic:
-    if not _user_in_group(db, user_id, group_id):
+    if not user_in_group(db, user_id, group_id):
         raise AuthError("Group not found", status_code=404)
     group = db.scalar(select(ExpenseGroup).where(ExpenseGroup.id == group_id))
     if group is None:

@@ -32,9 +32,9 @@ def check_budget_alert(db: Session, user_id: UUID, category_id: UUID | None, occ
     if budget is None or Decimal(budget.limit_amount) <= 0:
         return
 
-    from app.services.v1_features import _category_spend  # local import: v1_features imports ledger
+    from app.services.budgets import category_spend  # local import: budgets imports this module's callers
 
-    spent = _category_spend(db, user_id, category_id, occurred_on.year, occurred_on.month)
+    spent = category_spend(db, user_id, category_id, occurred_on.year, occurred_on.month)
     limit = Decimal(budget.limit_amount)
     pct = float(spent / limit * 100)
     level = OVER_PCT if pct >= OVER_PCT else WARN_PCT if pct >= WARN_PCT else 0

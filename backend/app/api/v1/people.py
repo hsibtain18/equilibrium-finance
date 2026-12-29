@@ -12,7 +12,7 @@ from app.services.auth import AuthError
 from app.services.person_ledger import person_history, settle_with_person
 from app.services.reminders import remind_person, reminder_preview
 from app.services.shared_view import friend_avatars, person_public
-from app.services.v1_features import create_person, list_people
+from app.services.people import create_person, list_people
 
 router = APIRouter(prefix="/people", tags=["people"])
 

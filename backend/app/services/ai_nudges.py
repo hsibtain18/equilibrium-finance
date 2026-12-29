@@ -31,7 +31,7 @@ def _fmt(amount: Decimal) -> str:
 
 
 def _budget_nudges(db: Session, user_id: UUID, today: date) -> list[NudgePublic]:
-    from app.services.v1_features import list_budgets
+    from app.services.budgets import list_budgets
 
     out: list[NudgePublic] = []
     for b in list_budgets(db, user_id, today.year, today.month):

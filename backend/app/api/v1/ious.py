@@ -9,7 +9,7 @@ from app.models.user import User
 from app.schemas.v1_extra import FriendRecordedDebt, IouCreate, IouPublic, SettleIou
 from app.services.auth import AuthError
 from app.services.person_ledger import friend_recorded_debts
-from app.services.v1_features import create_iou, list_ious, settle_iou
+from app.services.people import create_iou, list_ious, settle_iou
 
 router = APIRouter(prefix="/ious", tags=["ious"])
 

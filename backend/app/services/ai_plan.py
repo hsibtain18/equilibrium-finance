@@ -71,14 +71,10 @@ from app.services.auth import AuthError
 from app.services.ledger import create_account, create_transaction
 from app.services.merchants import remember_category
 from app.services.recurring import create_recurring
-from app.services.v1_features import (
-    _resolve_splits,
-    create_expense_v2,
-    create_group,
-    create_iou,
-    create_person,
-    create_transfer,
-)
+from app.services.expenses import create_expense_v2, create_transfer
+from app.services.groups import create_group
+from app.services.people import create_iou, create_person
+from app.services.split_lines import resolve_splits
 
 _ACTION = TypeAdapter(PlanAction)
 
@@ -455,7 +451,7 @@ class _Runner:
         shares: list[Decimal] | None = None
         if lines:
             try:
-                prepared = _resolve_splits(self.user.id, amount, mode, lines)
+                prepared = resolve_splits(self.user.id, amount, mode, lines)
                 shares = [Decimal(p["amount"]) for p in prepared]
             except AuthError as exc:
                 step.issues.append(exc.message)
