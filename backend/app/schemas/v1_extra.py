@@ -162,6 +162,11 @@ class FriendRecordedDebt(BaseModel):
     currency_code: str
 
 
+class TransactionTotals(BaseModel):
+    count: int
+    net: Decimal
+
+
 class SettleIou(BaseModel):
     amount: Decimal = Field(gt=0)
     note: str | None = Field(default=None, max_length=500)

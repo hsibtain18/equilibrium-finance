@@ -147,7 +147,7 @@
     <div>
       <p class="eq-label"><span class="dot"></span> Filtered ledger</p>
       <p class="count">
-        {{ loading() ? 'Loading…' : rows().length + (rows().length === 1 ? ' transaction found' : ' transactions found') }}
+        {{ loading() ? 'Loading…' : count() + (count() === 1 ? ' transaction found' : ' transactions found') }}
       </p>
     </div>
     <div class="net">
@@ -240,6 +240,12 @@
       }
     }
   </div>
+
+  @if (hasMore()) {
+    <button #more type="button" class="eq-cta-secondary more" [disabled]="loadingMore()" (click)="loadMore()">
+      {{ loadingMore() ? 'Loading…' : 'Show older transactions' }}
+    </button>
+  }
 
   @if (selecting()) {
     <div class="bulk" role="toolbar" aria-label="Selected transactions">

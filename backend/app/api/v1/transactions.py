@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
@@ -11,13 +12,12 @@ from app.models.user import User
 from app.schemas.assist import QuickDefaultsPublic
 from app.schemas.ledger import ExpenseCreate, TransactionCreate, TransactionPublic
 from app.schemas.person_ledger import SplitLinePublic
-from app.schemas.v1_extra import ExpenseCreateV2, TransactionEditPublic, TransactionUpdate
+from app.schemas.v1_extra import ExpenseCreateV2, TransactionEditPublic, TransactionTotals, TransactionUpdate
 from app.services.auth import AuthError
 from app.services.gaps import get_transaction, save_receipt
 from app.services.ledger import (
     create_expense,
     create_transaction,
-    list_recent_transactions,
     to_transaction_public,
 )
 from app.services.merchants import remember_category
@@ -29,14 +29,14 @@ from app.services.v1_features import (
     export_transactions_csv,
     list_edits,
     search_transactions,
+    summarize_transactions,
     update_transaction,
 )
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
 
-@router.get("", response_model=list[TransactionPublic])
-def get_transactions(
+def transaction_filters(
     q: str | None = None,
     txn_type: str | None = None,
     account_id: UUID | None = None,
@@ -46,26 +46,38 @@ def get_transactions(
     date_to: date | None = None,
     min_amount: Decimal | None = Query(default=None, ge=0),
     max_amount: Decimal | None = Query(default=None, ge=0),
+) -> dict[str, Any]:
+    return {
+        "q": q,
+        "txn_type": txn_type,
+        "account_id": account_id,
+        "category_id": category_id,
+        "tag": tag,
+        "date_from": date_from,
+        "date_to": date_to,
+        "min_amount": min_amount,
+        "max_amount": max_amount,
+    }
+
+
+@router.get("", response_model=list[TransactionPublic])
+def get_transactions(
+    filters: dict[str, Any] = Depends(transaction_filters),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> list[TransactionPublic]:
-    if any(v is not None and v != "" for v in [q, txn_type, account_id, category_id, tag, date_from, date_to, min_amount, max_amount]):
-        return search_transactions(
-            db,
-            current_user.id,
-            q=q,
-            txn_type=txn_type,
-            account_id=account_id,
-            category_id=category_id,
-            tag=tag,
-            date_from=date_from,
-            date_to=date_to,
-            min_amount=min_amount,
-            max_amount=max_amount,
-            limit=limit,
-        )
-    return list_recent_transactions(db, current_user.id, limit=limit)
+    return search_transactions(db, current_user.id, limit=limit, offset=offset, **filters)
+
+
+@router.get("/totals", response_model=TransactionTotals)
+def get_transaction_totals(
+    filters: dict[str, Any] = Depends(transaction_filters),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> TransactionTotals:
+    return summarize_transactions(db, current_user.id, **filters)
 
 
 @router.get("/export.csv")

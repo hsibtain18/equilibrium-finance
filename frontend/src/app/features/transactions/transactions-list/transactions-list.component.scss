@@ -613,3 +613,8 @@
   background: var(--eq-background, var(--eq-surface));
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.35);
 }
+
+.more {
+  display: block;
+  margin: 1rem auto;
+}

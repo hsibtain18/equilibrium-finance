@@ -1,13 +1,13 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink, RouterOutlet } from '@angular/router';
 
 import { AccountPublic, CategoryPublic, TransactionPublic } from '../../../core/api/ledger.models';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AvatarStackComponent } from '../../../shared/avatar/avatar-stack.component';
-import { LedgerService } from '../../../core/api/ledger.service';
+import { LedgerService, TxnSearchParams } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 import { CurrencyService } from '../../../core/currency/currency.service';
@@ -15,7 +15,7 @@ import { TransactionActionsService } from '../../../shared/transactions/transact
 import { ToastService } from '../../../shared/toast/toast.service';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { Subscription, catchError, forkJoin, of } from 'rxjs';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
@@ -23,6 +23,10 @@ import { saveTextFile } from '../../../shared/files/save-file';
 import { OfflineDataService } from '../../../core/offline/offline-data.service';
 import { filterRows } from './filter-rows';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+
+const PAGE = 100;
+/** The most the server returns at once. */
+const MAX_PAGE = 200;
 
 type TypeFilter = '' | 'expense' | 'income' | 'transfer';
 
@@ -122,8 +126,35 @@ export class TransactionsListComponent implements OnInit {
     this.search();
   }
 
+  /** Totals over every match; null while offline or when the server can't give them. */
+  readonly totals = signal<{ count: number; net: number } | null>(null);
+  readonly hasMore = signal(false);
+  readonly loadingMore = signal(false);
+  private request?: Subscription;
+  private readonly moreButton = viewChild<ElementRef<HTMLElement>>('more');
+
+  constructor() {
+    // Load older entries shortly before the end of the list scrolls into view. Re-armed after each
+    // page; a failed page leaves the rows alone, so the button is there to try again.
+    effect((onCleanup) => {
+      const button = this.moreButton()?.nativeElement;
+      this.rows();
+      if (!button) return;
+      const observer = new IntersectionObserver(
+        (seen) => {
+          if (seen.some((s) => s.isIntersecting)) this.loadMore();
+        },
+        { rootMargin: '600px' },
+      );
+      observer.observe(button);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
+  readonly count = computed(() => this.totals()?.count ?? this.rows().length);
+
   readonly netFlow = computed(() =>
-    this.rows().reduce((sum, r) => {
+    this.totals()?.net ?? this.rows().reduce((sum, r) => {
       const amt = Number(r.amount) || 0;
       if (r.txn_type === 'income') return sum + amt;
       if (r.txn_type === 'expense') return sum - amt;
@@ -146,7 +177,7 @@ export class TransactionsListComponent implements OnInit {
 
   ngOnInit(): void {
     this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.search();
+      this.search(true);
       this.loadWaiting();
     });
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
@@ -262,7 +293,7 @@ export class TransactionsListComponent implements OnInit {
         this.toast.show(`Category set on ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`);
         this.selected.set(new Set());
         this.selecting.set(false);
-        this.search();
+        this.search(true);
       },
       error: () => {
         this.bulkBusy.set(false);
@@ -290,7 +321,7 @@ export class TransactionsListComponent implements OnInit {
         this.toast.show(`Tagged ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'} #${clean}`);
         this.selected.set(new Set());
         this.selecting.set(false);
-        this.search();
+        this.search(true);
       },
       error: () => {
         this.bulkBusy.set(false);
@@ -314,43 +345,79 @@ export class TransactionsListComponent implements OnInit {
     this.search();
   }
 
-  search(): void {
+  private searchParams(): TxnSearchParams {
     const value = this.filters.getRawValue();
+    return {
+      q: value.q || undefined,
+      txn_type: value.txn_type || undefined,
+      account_id: value.account_id || undefined,
+      category_id: value.category_id || undefined,
+      tag: value.tag || undefined,
+      date_from: value.date_from || undefined,
+      date_to: value.date_to || undefined,
+      min_amount: value.min_amount || undefined,
+      max_amount: value.max_amount || undefined,
+    };
+  }
+
+  loadMore(): void {
+    if (this.loadingMore() || this.loading()) return;
+    this.loadingMore.set(true);
+    this.error.set(null);
+    this.request = this.ledger
+      .listTransactions({ ...this.searchParams(), limit: PAGE, offset: this.rows().length })
+      .subscribe({
+        next: (more) => {
+          // An entry added meanwhile shifts the pages, so drop rows already shown.
+          const shown = new Set(this.rows().map((r) => r.id));
+          this.rows.update((rows) => [...rows, ...more.filter((r) => !shown.has(r.id))]);
+          this.hasMore.set(more.length === PAGE);
+          this.loadingMore.set(false);
+        },
+        error: (err) => {
+          this.loadingMore.set(false);
+          this.error.set(apiErrorMessage(err, 'Could not load more transactions.'));
+        },
+      });
+  }
+
+  /** `keepLength` reloads as many rows as are on screen, so a small edit doesn't shorten the list. */
+  search(keepLength = false): void {
+    this.request?.unsubscribe(); // a slow earlier answer must not replace this one
+    this.loadingMore.set(false);
     this.loading.set(true);
     this.error.set(null);
     if (!navigator.onLine && this.showSaved()) return;
-    this.ledger
-      .listTransactions({
-        q: value.q || undefined,
-        txn_type: value.txn_type || undefined,
-        account_id: value.account_id || undefined,
-        category_id: value.category_id || undefined,
-        tag: value.tag || undefined,
-        date_from: value.date_from || undefined,
-        date_to: value.date_to || undefined,
-        min_amount: value.min_amount || undefined,
-        max_amount: value.max_amount || undefined,
-        limit: 100,
-      })
-      .subscribe({
-        next: (rows) => {
-          this.rows.set(rows);
-          this.savedAt.set(null);
-          this.loading.set(false);
-        },
-        error: (err) => {
-          if ((err?.status === 0 || err?.status >= 500) && this.showSaved()) return;
-          this.savedAt.set(null);
-          this.rows.set([]);
-          this.loading.set(false);
-          this.error.set(apiErrorMessage(err, 'Could not load transactions.'));
-        },
-      });
+    const params = this.searchParams();
+    const limit = keepLength ? Math.min(MAX_PAGE, Math.max(PAGE, this.rows().length)) : PAGE;
+    this.request = forkJoin({
+      rows: this.ledger.listTransactions({ ...params, limit }),
+      totals: this.ledger.transactionTotals(params).pipe(catchError(() => of(null))),
+    }).subscribe({
+      next: ({ rows, totals }) => {
+        this.rows.set(rows);
+        this.totals.set(totals && { count: totals.count, net: Number(totals.net) });
+        this.hasMore.set(rows.length === limit);
+        this.savedAt.set(null);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        if ((err?.status === 0 || err?.status >= 500) && this.showSaved()) return;
+        this.savedAt.set(null);
+        this.rows.set([]);
+        this.totals.set(null);
+        this.hasMore.set(false);
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err, 'Could not load transactions.'));
+      },
+    });
   }
 
   private showSaved(): boolean {
     const log = this.offlineData.monthLog();
     if (!log) return false;
+    this.totals.set(null);
+    this.hasMore.set(false);
     this.rows.set(filterRows(log.rows, this.filters.getRawValue()));
     this.savedAt.set(log.savedAt);
     this.selecting.set(false);
@@ -404,7 +471,7 @@ export class TransactionsListComponent implements OnInit {
     });
     if (next === null) return;
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
-      next: () => this.search(),
+      next: () => this.search(true),
       error: (err) => this.error.set(apiErrorMessage(err, 'Could not save the tags.')),
     });
   }

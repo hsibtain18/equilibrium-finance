@@ -5,9 +5,10 @@ import io
 import json
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import Select, case, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.account import Account
@@ -42,6 +43,7 @@ from app.schemas.v1_extra import (
     SettleIou,
     SplitLine,
     TransactionEditPublic,
+    TransactionTotals,
     TransactionUpdate,
     TransferCreate,
 )
@@ -332,8 +334,8 @@ def _maybe_budget_warning(
     check_budget_alert(db, user_id, category_id, occurred_on)
 
 
-def search_transactions(
-    db: Session,
+def _filtered(
+    stmt: Select,
     user_id: UUID,
     *,
     q: str | None = None,
@@ -345,11 +347,10 @@ def search_transactions(
     date_to: date | None = None,
     min_amount: Decimal | None = None,
     max_amount: Decimal | None = None,
-    limit: int = 50,
-) -> list[TransactionPublic]:
+) -> Select:
+    """Narrow a query over transactions to the person's own rows that match the filters."""
     stmt = (
-        select(Transaction, Account.name, Category.name)
-        .join(Account, Account.id == Transaction.account_id)
+        stmt.join(Account, Account.id == Transaction.account_id)
         .outerjoin(Category, Category.id == Transaction.category_id)
         .where(Transaction.user_id == user_id)
     )
@@ -379,9 +380,30 @@ def search_transactions(
         stmt = stmt.where(Transaction.occurred_on >= date_from)
     if date_to:
         stmt = stmt.where(Transaction.occurred_on <= date_to)
+    return stmt
 
+
+def summarize_transactions(db: Session, user_id: UUID, **filters: Any) -> TransactionTotals:
+    """Count and net flow over every match, however many of them the app has loaded."""
+    signed = case(
+        (Transaction.txn_type == "income", Transaction.amount),
+        (Transaction.txn_type == "expense", -Transaction.amount),
+        else_=0,
+    )
+    stmt = select(func.count(Transaction.id), func.coalesce(func.sum(signed), 0)).select_from(Transaction)
+    count, net = db.execute(_filtered(stmt, user_id, **filters)).one()
+    return TransactionTotals(count=count, net=net)
+
+
+def search_transactions(
+    db: Session, user_id: UUID, *, limit: int = 50, offset: int = 0, **filters: Any
+) -> list[TransactionPublic]:
+    # The id settles ties, so pages never repeat or skip a row.
     rows = db.execute(
-        stmt.order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc()).limit(limit)
+        _filtered(select(Transaction, Account.name, Category.name).select_from(Transaction), user_id, **filters)
+        .order_by(Transaction.occurred_on.desc(), Transaction.created_at.desc(), Transaction.id.desc())
+        .limit(limit)
+        .offset(offset)
     ).all()
     items: list[TransactionPublic] = []
     for txn, account_name, category_name in rows:

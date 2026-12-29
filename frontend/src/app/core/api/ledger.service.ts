@@ -121,6 +121,7 @@ export interface TxnSearchParams {
   min_amount?: number | string;
   max_amount?: number | string;
   limit?: number;
+  offset?: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -211,16 +212,28 @@ export class LedgerService {
   }
 
   listTransactions(params: TxnSearchParams = {}): Observable<TransactionPublic[]> {
+    return this.http.get<TransactionPublic[]>(`${API_BASE_URL}/transactions`, {
+      headers: this.authHeaders(),
+      params: this.searchParams(params),
+    });
+  }
+
+  /** Count and net flow over every match, not only the rows loaded so far. */
+  transactionTotals(params: TxnSearchParams = {}): Observable<{ count: number; net: number | string }> {
+    return this.http.get<{ count: number; net: number | string }>(`${API_BASE_URL}/transactions/totals`, {
+      headers: this.authHeaders(),
+      params: this.searchParams(params),
+    });
+  }
+
+  private searchParams(params: TxnSearchParams): HttpParams {
     let httpParams = new HttpParams();
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== '') {
         httpParams = httpParams.set(key, String(value));
       }
     });
-    return this.http.get<TransactionPublic[]>(`${API_BASE_URL}/transactions`, {
-      headers: this.authHeaders(),
-      params: httpParams,
-    });
+    return httpParams;
   }
 
   getTransaction(id: string): Observable<TransactionPublic> {
