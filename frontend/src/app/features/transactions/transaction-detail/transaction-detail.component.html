@@ -1,9 +1,9 @@
 <section class="page">
   <header>
-    <a routerLink="/transactions" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/transactions" class="back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Transaction details</h1>
+    <h1>{{ 'Transaction details' | t }}</h1>
   </header>
 
   <div class="stack">
@@ -20,14 +20,14 @@
 
     @if (txn(); as row) {
       <article class="eq-card hero">
-        <p class="eq-label">{{ row.txn_type | titlecase }}</p>
+        <p class="eq-label">{{ row.txn_type | titlecase | t }}</p>
         <h2>{{ title() }}</h2>
         <p class="total" [class.in]="row.txn_type === 'income'">{{ row.amount | money: row.currency_code }}</p>
         @if (row.added_by) {
-          <p class="hint">Added by {{ row.added_by }}. Only they can change it.</p>
+          <p class="hint">{{ 'Added by {0}. Only they can change it.' | t: row.added_by }}</p>
         } @else if (canEdit() && !editing()) {
           <button type="button" class="eq-cta-secondary edit" [disabled]="preview()" (click)="edit()">
-            <span class="material-symbols-outlined">edit</span> Edit
+            <span class="material-symbols-outlined">edit</span> {{ 'Edit' | t }}
           </button>
         }
       </article>
@@ -35,16 +35,16 @@
       @if (editing()) {
         <form class="eq-card fields" [formGroup]="form" (ngSubmit)="save()">
           <label class="field">
-            <span>Amount ({{ cur.symbol() }})</span>
+            <span>{{ 'Amount ({0})' | t: cur.symbol() }}</span>
             <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" />
           </label>
           <label class="field">
-            <span>Date</span>
+            <span>{{ 'Date' | t }}</span>
             <input type="date" formControlName="occurred_on" />
           </label>
           @if (row.txn_type !== 'transfer') {
             <label class="field">
-              <span>Account</span>
+              <span>{{ 'Account' | t }}</span>
               <select formControlName="account_id">
                 @for (a of accounts(); track a.id) {
                   <option [value]="a.id">{{ a.name }}</option>
@@ -52,68 +52,68 @@
               </select>
             </label>
             <label class="field">
-              <span>Category</span>
+              <span>{{ 'Category' | t }}</span>
               <select formControlName="category_id">
-                <option value="">None</option>
+                <option value="">{{ 'None' | t }}</option>
                 @for (c of categories(); track c.id) {
-                  <option [value]="c.id">{{ c.name }}</option>
+                  <option [value]="c.id">{{ c.name | t }}</option>
                 }
               </select>
             </label>
             <label class="field">
-              <span>From</span>
+              <span>{{ 'From' | t }}</span>
               <input formControlName="merchant" />
             </label>
           }
           <label class="field">
-            <span>Note</span>
+            <span>{{ 'Note' | t }}</span>
             <input formControlName="note" />
           </label>
           <label class="field">
-            <span>Tags</span>
-            <input formControlName="tags" placeholder="food, trip" />
+            <span>{{ 'Tags' | t }}</span>
+            <input formControlName="tags" [placeholder]="'food, trip' | t" />
           </label>
           <div class="form-actions">
-            <button class="eq-cta-secondary" type="button" (click)="editing.set(false)">Cancel</button>
+            <button class="eq-cta-secondary" type="button" (click)="editing.set(false)">{{ 'Cancel' | t }}</button>
             <button class="eq-cta-primary" type="submit" [disabled]="saving() || preview()">
-              {{ saving() ? 'Saving…' : 'Save changes' }}
+              {{ saving() ? ('Saving…' | t) : ('Save changes' | t) }}
             </button>
           </div>
         </form>
       } @else {
         <dl class="eq-card facts">
-          <div><dt>Date</dt><dd>{{ row.occurred_on | date: 'EEE, d MMM y' }}</dd></div>
+          <div><dt>{{ 'Date' | t }}</dt><dd>{{ row.occurred_on | date: 'EEE, d MMM y' }}</dd></div>
           @if (row.account_name) {
             <div>
-              <dt>{{ row.txn_type === 'transfer' ? 'From' : 'Account' }}</dt>
+              <dt>{{ row.txn_type === 'transfer' ? ('From' | t) : ('Account' | t) }}</dt>
               <dd>{{ row.account_name }}</dd>
             </div>
           }
           @if (transferTo(); as to) {
-            <div><dt>To</dt><dd>{{ to }}</dd></div>
+            <div><dt>{{ 'To' | t }}</dt><dd>{{ to }}</dd></div>
           }
           @if (row.txn_type !== 'transfer') {
-            <div><dt>Category</dt><dd>{{ row.category_name || 'Uncategorized' }}</dd></div>
+            <div><dt>{{ 'Category' | t }}</dt><dd>{{ (row.category_name | t) || ('Uncategorized' | t) }}</dd></div>
           }
           @if (row.merchant) {
-            <div><dt>{{ row.txn_type === 'income' ? 'From' : 'Merchant' }}</dt><dd>{{ row.merchant }}</dd></div>
+            <div><dt>{{ row.txn_type === 'income' ? ('From' | t) : ('Merchant' | t) }}</dt><dd>{{ row.merchant }}</dd></div>
           }
           @if (row.note) {
-            <div><dt>Note</dt><dd>{{ row.note }}</dd></div>
+            <div><dt>{{ 'Note' | t }}</dt><dd>{{ row.note }}</dd></div>
           }
           @if (tags().length) {
-            <div><dt>Tags</dt><dd>{{ tags().join(', ') }}</dd></div>
+            <div><dt>{{ 'Tags' | t }}</dt><dd>{{ tags().join(', ') }}</dd></div>
           }
           @if (row.group_id) {
-            <div><dt>Trip</dt><dd><a [routerLink]="['/groups', row.group_id]">Open trip</a></dd></div>
+            <div><dt>{{ 'Trip' | t }}</dt><dd><a [routerLink]="['/groups', row.group_id]">{{ 'Open trip' | t }}</a></dd></div>
           }
-          <div><dt>Added</dt><dd>{{ row.created_at | date: 'd MMM y, h:mm a' }}</dd></div>
+          <div><dt>{{ 'Added' | t }}</dt><dd>{{ row.created_at | date: 'd MMM y, h:mm a' }}</dd></div>
         </dl>
       }
 
       @if (splits().length) {
         <div class="eq-card card">
-          <h2>Split with</h2>
+          <h2>{{ 'Split with' | t }}</h2>
           <ul class="splits">
             @for (line of splits(); track $index) {
               <li>
@@ -125,9 +125,9 @@
                     <strong>{{ line.name }}</strong>
                   }
                   <small>
-                    Share {{ line.amount | money: row.currency_code }}
+                    {{ 'Share {0}' | t: (line.amount | money: row.currency_code) }}
                     @if (paidBy(line) > 0) {
-                      · paid {{ paidBy(line) | money: row.currency_code }}
+                      {{ '· paid {0}' | t: (paidBy(line) | money: row.currency_code) }}
                     }
                   </small>
                 </span>
@@ -146,23 +146,23 @@
       }
 
       <div class="eq-card card">
-        <h2>Receipt</h2>
+        <h2>{{ 'Receipt' | t }}</h2>
         @if (receiptImage()) {
-          <img class="receipt-image" [src]="receiptImage()!" alt="Receipt" />
+          <img class="receipt-image" [src]="receiptImage()!" [alt]="'Receipt' | t" />
         }
         @if (receiptBlob()) {
-          <button type="button" class="receipt-link" (click)="saveReceipt()">Save or share receipt</button>
+          <button type="button" class="receipt-link" (click)="saveReceipt()">{{ 'Save or share receipt' | t }}</button>
         } @else if (receiptPreview()) {
           <a class="receipt-link" [href]="receiptPreview()!" target="_blank" rel="noopener">
-            View attached receipt
+            {{ 'View attached receipt' | t }}
           </a>
         } @else {
-          <p class="hint">No receipt yet.</p>
+          <p class="hint">{{ 'No receipt yet.' | t }}</p>
         }
         @if (canEdit()) {
           <label class="upload">
             <span class="material-symbols-outlined">upload_file</span>
-            Upload receipt
+            {{ 'Upload receipt' | t }}
             <input type="file" accept="image/*,.pdf" (change)="onReceiptSelected($event)" />
           </label>
         }
@@ -171,11 +171,11 @@
       @if (canEdit()) {
         <button type="button" class="danger" [disabled]="deleting() || preview()" (click)="remove()">
           <span class="material-symbols-outlined">delete</span>
-          {{ deleting() ? 'Deleting…' : 'Delete transaction' }}
+          {{ deleting() ? ('Deleting…' | t) : ('Delete transaction' | t) }}
         </button>
 
         <div class="eq-card card">
-          <h2>Edit history</h2>
+          <h2>{{ 'Edit history' | t }}</h2>
           <ul class="history">
             @for (e of edits(); track e.id) {
               <li>
@@ -183,7 +183,7 @@
                 <div>{{ e.change_summary }}</div>
               </li>
             } @empty {
-              <li class="empty">No edits recorded.</li>
+              <li class="empty">{{ 'No edits recorded.' | t }}</li>
             }
           </ul>
         </div>

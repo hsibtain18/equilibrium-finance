@@ -1,20 +1,20 @@
 <article class="eq-card split-card">
   <div class="split-head">
     <div>
-      <h2>Split with friends</h2>
+      <h2>{{ 'Split with friends' | t }}</h2>
       <p class="hint">
-        {{ split.participants() ? split.participants() + ' people included' : 'Just you, nothing to split' }}
+        {{ split.participants() ? ('{0} people included' | t: split.participants()) : ('Just you, nothing to split' | t) }}
       </p>
     </div>
     @if (split.participants()) {
       <span class="each">
-        {{ split.isCustom() ? 'Custom split' : (split.eachShare() | money) + ' each' }}
+        {{ split.isCustom() ? ('Custom split' | t) : ('{0} each' | t: (split.eachShare() | money)) }}
       </span>
     }
   </div>
 
   @if (split.participants()) {
-    <div class="mode-pills" role="radiogroup" aria-label="Split mode">
+    <div class="mode-pills" role="radiogroup" [attr.aria-label]="'Split mode' | t">
       @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
         <button
           type="button"
@@ -23,7 +23,7 @@
           [class.active]="split.splitMode() === mode"
           (click)="split.setMode($any(mode))"
         >
-          {{ mode }}
+          {{ mode | t }}
         </button>
       }
     </div>
@@ -32,14 +32,14 @@
 
     <div class="person-row you">
       <span class="lead-gap" aria-hidden="true"></span>
-      <span class="who"><span class="avatar"><app-avatar [name]="auth.currentUser()?.full_name || 'You'" [url]="auth.currentUser()?.avatar_url" /></span><span class="name">You</span><em>Payer</em></span>
+      <span class="who"><span class="avatar"><app-avatar [name]="auth.currentUser()?.full_name || 'You'" [url]="auth.currentUser()?.avatar_url" /></span><span class="name">{{ 'You' | t }}</span><em>{{ 'Payer' | t }}</em></span>
       <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
     </div>
 
     @for (p of split.everyone(); track p.id) {
       @if (split.splitWith().includes(p.id)) {
         <div class="person-row">
-          <button type="button" class="remove" (click)="split.removePerson(p.id)" [attr.aria-label]="'Remove ' + p.display_name">
+          <button type="button" class="remove" (click)="split.removePerson(p.id)" [attr.aria-label]="'Remove {0}' | t: p.display_name">
             <span class="material-symbols-outlined">close</span>
           </button>
           <span class="who"><span class="avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></span><span class="name">{{ p.display_name }}</span></span>
@@ -51,7 +51,7 @@
                 [checked]="split.coPayers().includes(p.id)"
                 (change)="split.togglePayer(p.id, $any($event.target).checked)"
               />
-              Paid
+              {{ 'Paid' | t }}
             </label>
             @if (split.coPayers().includes(p.id)) {
               <label class="paid-input">
@@ -59,7 +59,7 @@
                 <input
                   appMoney
                   [placeholder]="split.paidHint(p.id)"
-                  [attr.aria-label]="'Amount ' + p.display_name + ' paid'"
+                  [attr.aria-label]="'Amount {0} paid' | t: p.display_name"
                   [value]="split.paidText(p.id)"
                   (input)="split.setPaid(p.id, $any($event.target).value)"
                 />
@@ -77,13 +77,13 @@
         <span class="material-symbols-outlined">search</span>
         <input
           type="search"
-          placeholder="Search friends"
+          [placeholder]="'Search friends' | t"
           autocomplete="off"
           [value]="split.pickerQuery()"
           (input)="split.pickerQuery.set($any($event.target).value)"
         />
       </label>
-      <div class="picker-list" role="group" aria-label="Friends">
+      <div class="picker-list" role="group" [attr.aria-label]="'Friends' | t">
         @for (p of split.pickable(); track p.id) {
           <label class="picker-item">
             <input
@@ -95,45 +95,45 @@
             <span class="name">{{ p.display_name }}</span>
           </label>
         } @empty {
-          <p class="hint">{{ split.pickerQuery() ? 'No friend matches that name.' : 'Everyone is already in the split.' }}</p>
+          <p class="hint">{{ split.pickerQuery() ? ('No friend matches that name.' | t) : ('Everyone is already in the split.' | t) }}</p>
         }
       </div>
       <div class="picker-actions">
-        <button type="button" class="eq-cta-secondary" (click)="split.closePicker()">Cancel</button>
+        <button type="button" class="eq-cta-secondary" (click)="split.closePicker()">{{ 'Cancel' | t }}</button>
         <button type="button" class="eq-cta-primary" [disabled]="!split.pending().length" (click)="split.addPending()">
-          Add {{ split.pending().length || '' }}
+          {{ 'Add {0}' | t: (split.pending().length || '') }}
         </button>
       </div>
     </div>
   } @else if (split.peopleState() === 'loading') {
-    <p class="hint people-status" role="status">Loading your friends…</p>
+    <p class="hint people-status" role="status">{{ 'Loading your friends…' | t }}</p>
   } @else if (split.peopleState() === 'error') {
     <p class="hint people-status" role="alert">
-      Couldn't load your friends.
-      <button type="button" class="retry" (click)="split.loadPeople()">Try again</button>
+      {{ 'Couldn\'t load your friends.' | t }}
+      <button type="button" class="retry" (click)="split.loadPeople()">{{ 'Try again' | t }}</button>
     </p>
   } @else if (!split.people().length) {
-    <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
+    <a class="hint add-people" routerLink="/friends">{{ 'Add friends to split with' | t }}</a>
   } @else {
     <button type="button" class="eq-cta-secondary add-btn" (click)="split.openPicker()">
       <span class="material-symbols-outlined">person_add</span>
-      {{ split.participants() ? 'Add more people' : 'Split with friends' }}
+      {{ split.participants() ? ('Add more people' | t) : ('Split with friends' | t) }}
     </button>
   }
 
   @if (split.participants() && split.unsettled() !== 0) {
     <div class="unsettled" role="status">
       <p>
-        <strong>{{ split.unsettledText() }} {{ split.unsettled() > 0 ? 'unsettled' : 'over the total' }}</strong>
+        <strong>{{ split.unsettledText() }} {{ split.unsettled() > 0 ? ('unsettled' | t) : ('over the total' | t) }}</strong>
         @if (split.unlockedKeys().length) {
-          <small>Spread it over the {{ split.unlockedKeys().length }} you haven't edited.</small>
+          <small>{{ 'Spread it over the {0} you haven\'t edited.' | t: split.unlockedKeys().length }}</small>
         } @else {
-          <small>Adjust an amount so the shares add up to the total.</small>
+          <small>{{ 'Adjust an amount so the shares add up to the total.' | t }}</small>
         }
       </p>
       @if (split.unlockedKeys().length) {
         <button type="button" class="settle" (click)="split.settleRest()">
-          Settle {{ split.unlockedKeys().length }} remaining
+          {{ 'Settle {0} remaining' | t: split.unlockedKeys().length }}
         </button>
       }
     </div>

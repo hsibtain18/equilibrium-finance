@@ -1,4 +1,5 @@
 import { RecurringPublic } from '../api/ledger.models';
+import { t } from '../i18n/t';
 
 export interface BillReminder {
   id: number;
@@ -25,11 +26,11 @@ export function billReminders(
     const [year, month, day] = rule.next_run_on.split('-').map(Number);
     const at = new Date(year, month - 1, day - 1, 9, 0, 0);
     if (at <= now) return [];
-    const label = rule.merchant || rule.category_name || (rule.txn_type === 'income' ? 'Income' : 'Payment');
+    const label = rule.merchant || rule.category_name || (rule.txn_type === 'income' ? t('Income') : t('Payment'));
     return [
       {
         id: notificationId(`bill:${rule.id}`),
-        title: `${label} is due tomorrow`,
+        title: t('{0} is due tomorrow', label),
         body: money(rule.amount),
         at,
       },

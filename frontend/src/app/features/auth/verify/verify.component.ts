@@ -6,31 +6,33 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { ToastService } from '../../../shared/toast/toast.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 /** After a password sign-up: type the emailed code. It can wait, but friends need it. */
 @Component({
   selector: 'app-verify',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [TPipe, ReactiveFormsModule],
   template: `
     <section class="page">
-      <h1>Confirm your email</h1>
-      <p>We sent a 6-digit code to {{ auth.currentUser()?.email ?? 'your email' }}. It works for 15 minutes.</p>
+      <h1>{{ 'Confirm your email' | t }}</h1>
+      <p>{{ 'We sent a 6-digit code to {0}. It works for 15 minutes.' | t: (auth.currentUser()?.email ?? ('your email' | t)) }}</p>
       <form class="eq-card" [formGroup]="form" (ngSubmit)="confirm()">
         <label>
-          <span>Code</span>
+          <span>{{ 'Code' | t }}</span>
           <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
         </label>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
         <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid">
-          {{ busy() ? 'Checking…' : 'Confirm' }}
+          {{ busy() ? ('Checking…' | t) : ('Confirm' | t) }}
         </button>
-        <button type="button" class="link" [disabled]="busy()" (click)="resend()">Send another code</button>
+        <button type="button" class="link" [disabled]="busy()" (click)="resend()">{{ 'Send another code' | t }}</button>
       </form>
-      <p>Until then you can keep your own records, but not connect with friends.</p>
-      <button type="button" class="link" (click)="leave()">Do this later</button>
+      <p>{{ 'Until then you can keep your own records, but not connect with friends.' | t }}</p>
+      <button type="button" class="link" (click)="leave()">{{ 'Do this later' | t }}</button>
     </section>
   `,
   styles: `
@@ -53,7 +55,7 @@ import { ToastService } from '../../../shared/toast/toast.service';
     form {
       display: grid;
       gap: 0.85rem;
-      text-align: left;
+      text-align: start;
     }
     label {
       display: grid;
@@ -112,10 +114,10 @@ export class VerifyComponent implements OnInit {
     this.error.set(null);
     this.auth.verifyEmail(this.form.controls.code.value.trim()).subscribe({
       next: () => {
-        this.toast.show('Email confirmed');
+        this.toast.show(t('Email confirmed'));
         this.leave();
       },
-      error: (err) => this.fail(err, 'Could not check the code.'),
+      error: (err) => this.fail(err, t('Could not check the code.')),
     });
   }
 
@@ -127,9 +129,9 @@ export class VerifyComponent implements OnInit {
       next: () => {
         this.busy.set(false);
         this.form.reset();
-        this.toast.show('A new code is on its way');
+        this.toast.show(t('A new code is on its way'));
       },
-      error: (err) => this.fail(err, 'Could not send the code.'),
+      error: (err) => this.fail(err, t('Could not send the code.')),
     });
   }
 
@@ -140,6 +142,6 @@ export class VerifyComponent implements OnInit {
   private fail(err: unknown, fallback: string): void {
     this.busy.set(false);
     const offline = (err as { status?: number })?.status === 0;
-    this.error.set(offline ? 'This needs an internet connection.' : apiErrorMessage(err, fallback));
+    this.error.set(offline ? t('This needs an internet connection.') : apiErrorMessage(err, fallback));
   }
 }

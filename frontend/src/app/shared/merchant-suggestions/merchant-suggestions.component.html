@@ -1,5 +1,5 @@
 @if (active() && results().length) {
-  <ul class="suggestions" role="listbox" aria-label="Merchant suggestions">
+  <ul class="suggestions" role="listbox" [attr.aria-label]="'Merchant suggestions' | t">
     @for (item of results(); track item.name) {
       <li role="option" [attr.aria-selected]="false">
         <button type="button" (mousedown)="$event.preventDefault()" (click)="pick(item)">
@@ -10,9 +10,9 @@
             <span class="name">
               {{ item.name }}
               @if (item.verified) {
-                <span class="verified" title="Verified merchant">
+                <span class="verified" [title]="'Verified merchant' | t">
                   <span class="material-symbols-outlined" aria-hidden="true">verified</span>
-                  <span class="sr-only">Verified</span>
+                  <span class="sr-only">{{ 'Verified' | t }}</span>
                 </span>
               }
             </span>

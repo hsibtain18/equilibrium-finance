@@ -8,6 +8,7 @@
     "build:native": "ng build --configuration=native",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "cap:sync": "npm run build:native && ./node_modules/.bin/cap sync",
     "build:android": "ng build --configuration=android",
     "cap:sync:android": "npm run build:android && ./node_modules/.bin/cap sync android",

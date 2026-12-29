@@ -27,11 +27,14 @@ import { ToastService } from '../../../shared/toast/toast.service';
 import { localToday } from '../../../shared/date/local-date';
 import { ExpenseSplit } from './expense-split';
 import { SplitCardComponent } from './split-card/split-card.component';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-expense-create',
   standalone: true,
   imports: [
+    TPipe,
     SkeletonComponent,
     MoneyInputDirective,
     ReactiveFormsModule,
@@ -99,7 +102,7 @@ export class ExpenseCreateComponent implements OnInit {
         // server still refuses writes to sample data when it is sent.
         if (err?.status === 0 || err?.status >= 500) return;
         // Fail closed: unknown sample-lock status → send home instead of inviting writes.
-        this.error.set('Could not verify ledger status. Try again from Home.');
+        this.error.set(t('Could not verify ledger status. Try again from Home.'));
         void this.router.navigateByUrl('/home');
       },
     });
@@ -126,7 +129,7 @@ export class ExpenseCreateComponent implements OnInit {
         this.split.fill(lines);
         this.original.set(txn);
       },
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load this expense.')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not load this expense.'))),
     });
   }
 
@@ -146,7 +149,7 @@ export class ExpenseCreateComponent implements OnInit {
           this.form.controls.account_id.setValue(accounts[0].id);
         }
       },
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load your accounts.')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not load your accounts.'))),
     });
     this.ledger.listCategories('expense').subscribe({
       next: (categories) => {
@@ -192,11 +195,11 @@ export class ExpenseCreateComponent implements OnInit {
       return;
     }
     if (this.split.keys().length && this.split.unsettled() !== 0) {
-      this.error.set('The split does not add up to the total yet. Settle the remaining amount first.');
+      this.error.set(t('The split does not add up to the total yet. Settle the remaining amount first.'));
       return;
     }
     if (this.split.keys().length && !Object.values(this.split.values()).some((v) => v > 0)) {
-      this.error.set('Give at least one person a share of the bill.');
+      this.error.set(t('Give at least one person a share of the bill.'));
       return;
     }
     this.submitting.set(true);
@@ -248,7 +251,7 @@ export class ExpenseCreateComponent implements OnInit {
             },
             error: (err) => {
               this.submitting.set(false);
-              this.error.set(apiErrorMessage(err, 'Expense saved, but receipt upload failed.'));
+              this.error.set(apiErrorMessage(err, t('Expense saved, but receipt upload failed.')));
             },
           });
         },
@@ -259,7 +262,7 @@ export class ExpenseCreateComponent implements OnInit {
             return;
           }
           this.submitting.set(false);
-          const detail = apiErrorMessage(err, 'Could not save expense.');
+          const detail = apiErrorMessage(err, t('Could not save expense.'));
           if (isSampleLock(err)) {
             this.preview.set(true);
             return;
@@ -273,7 +276,7 @@ export class ExpenseCreateComponent implements OnInit {
     const splits = body.splits ?? [];
     const done = () => {
       this.submitting.set(false);
-      this.toast.show('Expense updated.');
+      this.toast.show(t('Expense updated.'));
       void this.router.navigate(['/transactions', id], { replaceUrl: true });
     };
     this.ledger
@@ -300,7 +303,7 @@ export class ExpenseCreateComponent implements OnInit {
             next: done,
             error: (err) => {
               this.submitting.set(false);
-              this.error.set(apiErrorMessage(err, 'Changes saved, but receipt upload failed.'));
+              this.error.set(apiErrorMessage(err, t('Changes saved, but receipt upload failed.')));
             },
           });
         },
@@ -312,8 +315,8 @@ export class ExpenseCreateComponent implements OnInit {
           }
           this.error.set(
             err?.status === 0
-              ? "You're offline. Changes to a saved expense need a connection."
-              : apiErrorMessage(err, 'Could not save your changes.'),
+              ? t("You're offline. Changes to a saved expense need a connection.")
+              : apiErrorMessage(err, t('Could not save your changes.')),
           );
         },
       });
@@ -326,14 +329,14 @@ export class ExpenseCreateComponent implements OnInit {
         this.submitting.set(false);
         this.toast.show(
           this.receiptFile()
-            ? 'Saved on this phone without the receipt. Add the photo after it syncs.'
-            : 'Saved on this phone. It syncs when you are online.',
+            ? t('Saved on this phone without the receipt. Add the photo after it syncs.')
+            : t('Saved on this phone. It syncs when you are online.'),
         );
         void this.router.navigateByUrl('/transactions');
       },
       error: () => {
         this.submitting.set(false);
-        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+        this.error.set(t("You're offline and this couldn't be saved on the phone. Try again."));
       },
     });
   }

@@ -3,10 +3,13 @@ import { Component, OnInit, inject, input, output, signal } from '@angular/core'
 import { markSocialStart } from '../../../core/auth/app-link';
 import { SocialProviderPublic } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-social-buttons',
   standalone: true,
+  imports: [TPipe],
   templateUrl: './social-buttons.component.html',
   styleUrl: './social-buttons.component.scss',
   host: {
@@ -49,7 +52,7 @@ export class SocialButtonsComponent implements OnInit {
     this.localError.set(null);
     this.errorChange.emit(null);
     if (provider.provider_key !== 'google') {
-      const message = `${provider.display_name} sign-in is not wired yet`;
+      const message = t('{0} sign-in is not wired yet', provider.display_name);
       this.localError.set(message);
       this.errorChange.emit(message);
       return;

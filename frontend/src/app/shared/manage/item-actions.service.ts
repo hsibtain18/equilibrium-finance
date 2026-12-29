@@ -6,6 +6,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { LedgerService } from '../../core/api/ledger.service';
 import { ConfirmService } from '../confirm/confirm.service';
 import { ToastService } from '../toast/toast.service';
+import { t } from '../../core/i18n/t';
 
 export interface RowAction {
   id: string;
@@ -27,7 +28,7 @@ export class ItemActionsService {
       cssClass: 'eq-sheet',
       buttons: [
         ...actions.map((a) => ({ text: a.text, data: a.id, role: a.destructive ? 'destructive' : undefined })),
-        { text: 'Cancel', role: 'cancel' },
+        { text: t('Cancel'), role: 'cancel' },
       ],
     });
     await sheet.present();
@@ -35,7 +36,7 @@ export class ItemActionsService {
     return data ?? null;
   }
 
-  confirmDelete(header: string, message: string, confirmText = 'Delete'): Promise<boolean> {
+  confirmDelete(header: string, message: string, confirmText = t('Delete')): Promise<boolean> {
     return this.confirm.ask({ header, message, confirmText, destructive: true });
   }
 
@@ -46,7 +47,7 @@ export class ItemActionsService {
     } catch (err) {
       const status = (err as { status?: number })?.status;
       this.toast.error(
-        status === 0 ? 'This needs an internet connection.' : apiErrorMessage(err, 'That did not work.'),
+        status === 0 ? t('This needs an internet connection.') : apiErrorMessage(err, t('That did not work.')),
       );
       return false;
     }

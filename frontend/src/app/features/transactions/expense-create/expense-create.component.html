@@ -1,9 +1,9 @@
 <section class="page">
   <header class="topbar">
-    <a [routerLink]="editId ? ['/transactions', editId] : '/home'" class="icon-btn" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a [routerLink]="editId ? ['/transactions', editId] : '/home'" class="icon-btn" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>{{ editId ? 'Edit expense' : 'Log expense' }}</h1>
+    <h1>{{ editId ? ('Edit expense' | t) : ('Log expense' | t) }}</h1>
   </header>
 
   @if (preview()) {
@@ -12,13 +12,13 @@
 
   @if (!editId) {
     <div class="type-pills">
-      <button type="button" class="active">Expense</button>
+      <button type="button" class="active">{{ 'Expense' | t }}</button>
       @if (ai.reachable()) {
-        <a routerLink="/expenses/ai">AI text</a>
+        <a routerLink="/expenses/ai">{{ 'AI text' | t }}</a>
       } @else {
-        <button type="button" disabled title="AI is off until the local model responds">AI text</button>
+        <button type="button" disabled [title]="'AI is off until the local model responds' | t">{{ 'AI text' | t }}</button>
       }
-      <a routerLink="/transfers/new">Transfer</a>
+      <a routerLink="/transfers/new">{{ 'Transfer' | t }}</a>
     </div>
   }
 
@@ -32,28 +32,28 @@
 
     <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
       <article class="eq-card amount-card">
-        <p class="eq-label">Amount</p>
+        <p class="eq-label">{{ 'Amount' | t }}</p>
         <div class="amount-row">
           <span>{{ cur.symbol() }}</span>
-          <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" aria-label="Amount" />
+          <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" [attr.aria-label]="'Amount' | t" />
           <span class="pkr">{{ cur.code() }}</span>
         </div>
         @if (form.controls.amount.touched && form.controls.amount.invalid) {
-          <p class="error" role="alert">Enter an amount above 0</p>
+          <p class="error" role="alert">{{ 'Enter an amount above 0' | t }}</p>
         } @else {
-          <p class="hint">Tap to adjust · Split evenly or customize below</p>
+          <p class="hint">{{ 'Tap to adjust · Split evenly or customize below' | t }}</p>
         }
       </article>
 
       <article class="eq-card field-card details">
         <div class="field wide">
           <label class="field">
-            <span class="eq-label">Merchant or recipient</span>
+            <span class="eq-label">{{ 'Merchant or recipient' | t }}</span>
             <span class="inline">
               <span class="material-symbols-outlined">storefront</span>
               <input
                 formControlName="merchant"
-                placeholder="Search or type a name"
+                [placeholder]="'Search or type a name' | t"
                 autocomplete="off"
                 (focus)="merchantFocused.set(true)"
                 (blur)="merchantFocused.set(false)"
@@ -75,11 +75,11 @@
         />
 
         <div class="field wide">
-          <span class="eq-label">Category</span>
-          <div class="chips" role="radiogroup" aria-label="Category">
+          <span class="eq-label">{{ 'Category' | t }}</span>
+          <div class="chips" role="radiogroup" [attr.aria-label]="'Category' | t">
             <label class="chip" [class.on]="!categoryId()">
               <input type="radio" formControlName="category_id" value="" />
-              Uncategorized
+              {{ 'Uncategorized' | t }}
             </label>
             @for (category of categories(); track category.id) {
               <label class="chip" [class.on]="categoryId() === category.id">
@@ -87,19 +87,19 @@
                 @if (category.icon) {
                   <span class="material-symbols-outlined">{{ category.icon }}</span>
                 }
-                {{ category.name }}
+                {{ category.name | t }}
               </label>
             }
-            <a class="chip add" routerLink="/categories/new" aria-label="Add category">
+            <a class="chip add" routerLink="/categories/new" [attr.aria-label]="'Add category' | t">
               <span class="material-symbols-outlined">add</span>
             </a>
           </div>
         </div>
 
         <div class="field wide">
-          <span class="eq-label">Paid via account</span>
+          <span class="eq-label">{{ 'Paid via account' | t }}</span>
           @if (accounts().length) {
-            <div class="chips" role="radiogroup" aria-label="Account">
+            <div class="chips" role="radiogroup" [attr.aria-label]="'Account' | t">
               @for (account of accounts(); track account.id) {
                 <label class="chip account" [class.on]="accountId() === account.id">
                   <input type="radio" formControlName="account_id" [value]="account.id" />
@@ -111,21 +111,21 @@
           } @else {
             <a class="empty-account" routerLink="/accounts/new">
               <span class="material-symbols-outlined">add_card</span>
-              <span><strong>Add an account first</strong><small>Bank, cash, wallet or card — takes 10 seconds</small></span>
-              <span class="material-symbols-outlined">chevron_right</span>
+              <span><strong>{{ 'Add an account first' | t }}</strong><small>{{ 'Bank, cash, wallet or card — takes 10 seconds' | t }}</small></span>
+              <span class="material-symbols-outlined flip">chevron_right</span>
             </a>
           }
         </div>
 
         <label class="field">
-          <span class="eq-label">Date</span>
+          <span class="eq-label">{{ 'Date' | t }}</span>
           <input formControlName="occurred_on" type="date" />
         </label>
 
         <label class="field">
-          <span class="eq-label">Trip / group</span>
+          <span class="eq-label">{{ 'Trip / group' | t }}</span>
           <select formControlName="group_id">
-            <option value="">None</option>
+            <option value="">{{ 'None' | t }}</option>
             @for (g of groups(); track g.id) {
               <option [value]="g.id">{{ g.name }}</option>
             }
@@ -133,15 +133,15 @@
         </label>
 
         <div class="field wide">
-          <span class="eq-label">Notes & tags</span>
-          <input formControlName="note" placeholder="Note" aria-label="Note" />
-          <input formControlName="tags" placeholder="tags,comma,separated" aria-label="Tags" />
+          <span class="eq-label">{{ 'Notes & tags' | t }}</span>
+          <input formControlName="note" [placeholder]="'Note' | t" [attr.aria-label]="'Note' | t" />
+          <input formControlName="tags" [placeholder]="'tags,comma,separated' | t" [attr.aria-label]="'Tags' | t" />
           @if (!hasUploadedReceipt()) {
-            <input formControlName="receipt_url" placeholder="Receipt URL (optional)" aria-label="Receipt URL" />
+            <input formControlName="receipt_url" [placeholder]="'Receipt URL (optional)' | t" [attr.aria-label]="'Receipt URL' | t" />
           }
           <label class="file-pick">
             <span class="material-symbols-outlined">attach_file</span>
-            <span>{{ receiptFile()?.name || (hasUploadedReceipt() ? 'Replace the receipt' : 'Attach receipt image/PDF') }}</span>
+            <span>{{ receiptFile()?.name || (hasUploadedReceipt() ? ('Replace the receipt' | t) : ('Attach receipt image/PDF' | t)) }}</span>
             <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
           </label>
         </div>
@@ -154,13 +154,13 @@
       }
 
       @if (split.splitIncomplete()) {
-        <p class="error" role="alert">The split does not add up to the amount yet. Finish it to save.</p>
+        <p class="error" role="alert">{{ 'The split does not add up to the amount yet. Finish it to save.' | t }}</p>
       }
 
       <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview() || split.splitIncomplete()">
-        {{ submitting() ? 'Saving…' : editId ? 'Save changes' : 'Save transaction' }}
+        {{ submitting() ? ('Saving…' | t) : editId ? ('Save changes' | t) : ('Save transaction' | t) }}
       </button>
-      <p class="sync-note">Instant sync with your USplit ledger</p>
+      <p class="sync-note">{{ 'Instant sync with your USplit ledger' | t }}</p>
     </form>
   }
 </section>

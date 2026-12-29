@@ -2,21 +2,22 @@ import { Component, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Shown on Home and Friends until a new sign-up confirms its email. */
 @Component({
   selector: 'app-verify-banner',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   template: `
     @if (auth.currentUser()?.email_verified === false) {
       <aside class="banner" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>
         <p>
-          <strong>Confirm your email</strong>
-          You need this to connect with friends.
+          <strong>{{ 'Confirm your email' | t }}</strong>
+          {{ 'You need this to connect with friends.' | t }}
         </p>
-        <a routerLink="/auth/verify" [queryParams]="{ returnUrl: router.url }">Confirm</a>
+        <a routerLink="/auth/verify" [queryParams]="{ returnUrl: router.url }">{{ 'Confirm' | t }}</a>
       </aside>
     }
   `,

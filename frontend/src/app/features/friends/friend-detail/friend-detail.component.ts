@@ -15,11 +15,13 @@ import { ItemActionsService } from '../../../shared/manage/item-actions.service'
 
 type Filter = 'all' | 'bills' | 'payments';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [TPipe, AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })
@@ -72,7 +74,7 @@ export class FriendDetailComponent implements OnInit {
   load(): void {
     if (!this.id) {
       this.state.set('error');
-      this.error.set('Friend not found');
+      this.error.set(t('Friend not found'));
       return;
     }
     this.state.set('loading');
@@ -83,7 +85,7 @@ export class FriendDetailComponent implements OnInit {
       },
       error: (err) => {
         this.state.set('error');
-        this.error.set(apiErrorMessage(err, 'Could not load this friend.'));
+        this.error.set(apiErrorMessage(err, t('Could not load this friend.')));
       },
     });
   }
@@ -92,25 +94,25 @@ export class FriendDetailComponent implements OnInit {
     const person = this.history()?.person;
     if (!person || this.preview()) return;
     const action = await this.actions.menu(person.display_name, [
-      { id: 'edit', text: 'Edit details' },
-      { id: 'delete', text: 'Delete friend', destructive: true },
+      { id: 'edit', text: t('Edit details') },
+      { id: 'delete', text: t('Delete friend'), destructive: true },
     ]);
     if (action === 'edit') {
       const fields = [
-        { name: 'display_name', label: 'Name', value: person.display_name },
-        { name: 'phone', label: 'Phone', type: 'tel' as const, value: person.phone ?? '' },
+        { name: 'display_name', label: t('Name'), value: person.display_name },
+        { name: 'phone', label: t('Phone'), type: 'tel' as const, value: person.phone ?? '' },
       ];
       // Someone on the app owns their email address.
-      if (!person.linked_user_id) fields.push({ name: 'email', label: 'Email', value: person.email ?? '' });
-      const values = await this.confirm.form('Edit friend', fields);
+      if (!person.linked_user_id) fields.push({ name: 'email', label: t('Email'), value: person.email ?? '' });
+      const values = await this.confirm.form(t('Edit friend'), fields);
       if (!values?.['display_name']) return;
       if (await this.actions.run(this.ledger.updatePerson(person.id, values), 'Saved.')) this.load();
     } else if (action === 'delete') {
       const sure = await this.actions.confirmDelete(
-        `Delete ${person.display_name}?`,
-        'They leave your friends list. Past expenses and trips keep their name.',
+        t('Delete {0}?', person.display_name),
+        t('They leave your friends list. Past expenses and trips keep their name.'),
       );
-      if (sure && (await this.actions.run(this.ledger.deletePerson(person.id), 'Friend deleted.'))) {
+      if (sure && (await this.actions.run(this.ledger.deletePerson(person.id), t('Friend deleted.')))) {
         void this.router.navigateByUrl('/friends');
       }
     }
@@ -121,19 +123,19 @@ export class FriendDetailComponent implements OnInit {
     const id = event.iou_id;
     if (!id || this.preview()) return;
     const action = await this.actions.menu(event.title, [
-      { id: 'edit', text: 'Edit amount or note' },
-      { id: 'delete', text: 'Delete IOU', destructive: true },
+      { id: 'edit', text: t('Edit amount or note') },
+      { id: 'delete', text: t('Delete IOU'), destructive: true },
     ]);
     if (action === 'edit') {
-      const values = await this.confirm.form('Edit IOU', [
-        { name: 'amount', label: 'Amount', type: 'number', value: String(Number(event.amount)) },
-        { name: 'note', label: 'Note', value: event.title === 'IOU' ? '' : event.title },
+      const values = await this.confirm.form(t('Edit IOU'), [
+        { name: 'amount', label: t('Amount'), type: 'number', value: String(Number(event.amount)) },
+        { name: 'note', label: t('Note'), value: event.title === 'IOU' ? '' : event.title },
       ]);
       if (!values || Number(values['amount']) <= 0) return;
-      if (await this.actions.run(this.ledger.updateIou(id, values), 'IOU saved.')) this.load();
+      if (await this.actions.run(this.ledger.updateIou(id, values), t('IOU saved.'))) this.load();
     } else if (action === 'delete') {
-      const sure = await this.actions.confirmDelete('Delete this IOU?', 'It and its recorded payments are removed.');
-      if (sure && (await this.actions.run(this.ledger.deleteIou(id), 'IOU deleted.'))) this.load();
+      const sure = await this.actions.confirmDelete(t('Delete this IOU?'), t('It and its recorded payments are removed.'));
+      if (sure && (await this.actions.run(this.ledger.deleteIou(id), t('IOU deleted.')))) this.load();
     }
   }
 
@@ -143,11 +145,11 @@ export class FriendDetailComponent implements OnInit {
     if (open <= 0) return;
     const name = this.history()?.person.display_name ?? 'them';
     const raw = await this.confirm.askText({
-      header: direction === 'they_owe' ? `Got money from ${name}?` : `Pay ${name}`,
-      message: `Open: ${this.cur.format(open)}. The oldest bills are cleared first.`,
+      header: direction === 'they_owe' ? t('Got money from {0}?', name) : t('Pay {0}', name),
+      message: t('Open: {0}. The oldest bills are cleared first.', this.cur.format(open)),
       value: String(open),
       type: 'number',
-      confirmText: direction === 'they_owe' ? 'Record payment' : 'Pay',
+      confirmText: direction === 'they_owe' ? t('Record payment') : t('Pay'),
     });
     const amount = Number(raw);
     if (!raw || !Number.isFinite(amount) || amount <= 0) return;
@@ -157,12 +159,12 @@ export class FriendDetailComponent implements OnInit {
       next: (h) => {
         this.busy.set(false);
         this.history.set(h);
-        this.message.set(`Recorded ${this.cur.format(amount)} with ${name}.`);
+        this.message.set(t('Recorded {0} with {1}.', this.cur.format(amount), name));
       },
       error: (err) => {
         this.busy.set(false);
         if (isSampleLock(err)) this.preview.set(true);
-        this.error.set(apiErrorMessage(err, 'Could not record that payment.'));
+        this.error.set(apiErrorMessage(err, t('Could not record that payment.')));
       },
     });
   }
@@ -176,7 +178,7 @@ export class FriendDetailComponent implements OnInit {
       this.reminder.set(r);
       return r;
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not build the reminder.'));
+      this.error.set(apiErrorMessage(err, t('Could not build the reminder.')));
       return null;
     } finally {
       this.reminding.set(false);
@@ -197,18 +199,18 @@ export class FriendDetailComponent implements OnInit {
     if (this.preview() || this.busy() || this.reminding()) return;
     const name = this.history()?.person.display_name ?? 'them';
     const ok = await this.confirm.ask({
-      header: `Remind ${name}?`,
-      message: `${name} gets the numbered list in their notifications and by email. You can send one reminder every 24 hours.`,
-      confirmText: 'Send reminder',
+      header: t('Remind {0}?', name),
+      message: t('{0} gets the numbered list in their notifications and by email. You can send one reminder every 24 hours.', name),
+      confirmText: t('Send reminder'),
     });
     if (!ok) return;
     this.reminding.set(true);
     this.error.set(null);
     try {
       const sent = await firstValueFrom(this.ledger.remindPerson(this.id));
-      this.message.set(`Reminder sent to ${name}: ${this.cur.format(Number(sent.total))} across ${sent.count} ${sent.count === 1 ? 'bill' : 'bills'}.`);
+      this.message.set(t('Reminder sent to {0}: {1} across {2} {3}.', name, this.cur.format(Number(sent.total)), sent.count, sent.count === 1 ? 'bill' : 'bills'));
     } catch (err) {
-      this.error.set(apiErrorMessage(err, 'Could not send the reminder.'));
+      this.error.set(apiErrorMessage(err, t('Could not send the reminder.')));
     } finally {
       this.reminding.set(false);
     }

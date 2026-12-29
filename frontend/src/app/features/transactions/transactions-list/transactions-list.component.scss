@@ -39,7 +39,7 @@
 .badge {
   position: absolute;
   top: 4px;
-  right: 4px;
+  inset-inline-end: 4px;
   min-width: 16px;
   height: 16px;
   border-radius: 999px;
@@ -172,7 +172,7 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 0.3rem;
+  margin-inline-end: 0.3rem;
   border-radius: 999px;
   background: var(--eq-secondary);
   vertical-align: middle;
@@ -185,7 +185,7 @@
 }
 
 .net {
-  text-align: right;
+  text-align: end;
 }
 
 .muted {
@@ -390,7 +390,7 @@
   }
 
   .summary .net {
-    text-align: left;
+    text-align: start;
   }
 
   .page > .advanced {
@@ -571,6 +571,10 @@
   .bulk {
     bottom: 1.5rem;
     left: calc(50% + var(--eq-side-width) / 2);
+
+    [dir='rtl'] & {
+      left: calc(50% - var(--eq-side-width) / 2);
+    }
   }
 }
 

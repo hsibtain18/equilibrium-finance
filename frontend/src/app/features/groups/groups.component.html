@@ -1,9 +1,9 @@
 <section class="page">
   <header class="topbar">
-    <a routerLink="/home" class="icon-btn back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/home" class="icon-btn back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Trips & groups</h1>
+    <h1>{{ 'Trips & groups' | t }}</h1>
   </header>
 
   @if (preview()) {
@@ -11,17 +11,17 @@
   }
 
   <div class="toolbar">
-    <div class="tabs" role="tablist" aria-label="Trip status">
+    <div class="tabs" role="tablist" [attr.aria-label]="'Trip status' | t">
       <button type="button" role="tab" [class.on]="tab() === 'active'" [attr.aria-selected]="tab() === 'active'" (click)="tab.set('active')">
-        Active ({{ activeGroups().length }})
+        {{ 'Active ({0})' | t: activeGroups().length }}
       </button>
       <button type="button" role="tab" [class.on]="tab() === 'past'" [attr.aria-selected]="tab() === 'past'" (click)="tab.set('past')">
-        Past ({{ pastGroups().length }})
+        {{ 'Past ({0})' | t: pastGroups().length }}
       </button>
     </div>
     <button type="button" class="new-btn" [class.on]="showForm()" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
       <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
-      {{ showForm() ? 'Close' : 'New trip' }}
+      {{ showForm() ? ('Close' | t) : ('New trip' | t) }}
     </button>
   </div>
 
@@ -31,23 +31,23 @@
 
   @if (showForm()) {
     <form class="eq-card form" [formGroup]="form" (ngSubmit)="create()">
-      <h2>New trip or group</h2>
+      <h2>{{ 'New trip or group' | t }}</h2>
       <div class="two">
         <label class="field">
-          <span>Name</span>
-          <input formControlName="name" placeholder="e.g. Murree weekend" />
+          <span>{{ 'Name' | t }}</span>
+          <input formControlName="name" [placeholder]="'e.g. Murree weekend' | t" />
         </label>
         <label class="field">
-          <span>Type</span>
+          <span>{{ 'Type' | t }}</span>
           <select formControlName="group_type">
-            <option value="trip">Trip</option>
-            <option value="household">Household</option>
-            <option value="group">Group</option>
+            <option value="trip">{{ 'Trip' | t }}</option>
+            <option value="household">{{ 'Household' | t }}</option>
+            <option value="group">{{ 'Group' | t }}</option>
           </select>
         </label>
       </div>
       <div class="field">
-        <span>Members</span>
+        <span>{{ 'Members' | t }}</span>
         @if (people().length) {
           <div class="member-chips">
             @for (p of people(); track p.id) {
@@ -63,10 +63,10 @@
             }
           </div>
         } @else {
-          <p class="muted">No people yet. <a routerLink="/friends">Add friends first</a>, or create the trip and add them later.</p>
+          <p class="muted">{{ 'No people yet.' | t }} <a routerLink="/friends">{{ 'Add friends first' | t }}</a>{{ ', or create the trip and add them later.' | t }}</p>
         }
       </div>
-      <button class="eq-cta-primary" type="submit" [disabled]="preview()">Create trip</button>
+      <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Create trip' | t }}</button>
     </form>
   }
 
@@ -81,16 +81,16 @@
               <span class="muted">
                 <span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'mediumDate' }}
                 · <span class="material-symbols-outlined">group</span> {{ g.member_count }}
-                {{ g.member_count === 1 ? 'member' : 'members' }}
+                {{ g.member_count === 1 ? ('member' | t) : ('members' | t) }}
               </span>
             </div>
             <span class="status" [class.active]="g.status === 'active'">
-              <span class="dot"></span>{{ g.status === 'active' ? 'Active' : g.status }}
+              <span class="dot"></span>{{ g.status === 'active' ? ('Active' | t) : g.status }}
             </span>
           </div>
           <div class="trip-foot">
             <span class="type">{{ g.group_type }}</span>
-            <span class="open">Open ledger <span class="material-symbols-outlined">arrow_forward</span></span>
+            <span class="open">{{ 'Open ledger' | t }} <span class="material-symbols-outlined flip">arrow_forward</span></span>
           </div>
         </a>
       </li>
@@ -99,9 +99,9 @@
         <li class="plain">
           <app-empty-state
             icon="luggage"
-            [title]="tab() === 'active' ? 'No active trips' : 'No past trips yet'"
-            [body]="tab() === 'active' ? 'Start one to split costs with friends.' : ''"
-            [actionLabel]="tab() === 'active' && !showForm() ? 'Create a trip' : ''"
+            [title]="tab() === 'active' ? ('No active trips' | t) : ('No past trips yet' | t)"
+            [body]="tab() === 'active' ? ('Start one to split costs with friends.' | t) : ''"
+            [actionLabel]="tab() === 'active' && !showForm() ? ('Create a trip' | t) : ''"
             (action)="showForm.set(true)"
           />
         </li>

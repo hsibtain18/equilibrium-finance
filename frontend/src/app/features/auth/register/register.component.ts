@@ -8,11 +8,14 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { t } from '../../../core/i18n/t';
+import { LanguagePickerComponent } from '../../../shared/language-picker/language-picker.component';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
+  imports: [LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })
@@ -90,7 +93,7 @@ export class RegisterComponent implements OnInit {
       },
       error: (err) => {
         this.submitting.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not create account.'));
+        this.error.set(apiErrorMessage(err, t('Could not create account.')));
       },
     });
   }

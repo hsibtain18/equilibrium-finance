@@ -2,6 +2,8 @@ import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } 
 
 import { AuthService } from '../../core/auth/auth.service';
 import { LockService, MAX_TRIES } from '../../core/lock/lock.service';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const PIN_LENGTH = 4;
 
@@ -9,10 +11,11 @@ const PIN_LENGTH = 4;
 @Component({
   selector: 'app-lock-screen',
   standalone: true,
+  imports: [TPipe],
   template: `
-    <div class="lock" role="dialog" aria-modal="true" aria-label="App locked">
+    <div class="lock" role="dialog" aria-modal="true" [attr.aria-label]="'App locked' | t">
       <span class="material-symbols-outlined shield" aria-hidden="true">lock</span>
-      <h1>Enter your PIN</h1>
+      <h1>{{ 'Enter your PIN' | t }}</h1>
       <div class="dots" [class.shake]="wrong()" aria-hidden="true">
         @for (i of slots; track i) {
           <span [class.on]="i < pin().length"></span>
@@ -23,21 +26,21 @@ const PIN_LENGTH = 4;
         @for (d of keys; track d) {
           <button type="button" [disabled]="waiting() > 0" (click)="press(d)">{{ d }}</button>
         }
-        <button type="button" class="ghost" (click)="signOut()" aria-label="Forgot PIN, sign out">
-          <span class="material-symbols-outlined">logout</span>
+        <button type="button" class="ghost" (click)="signOut()" [attr.aria-label]="'Forgot PIN, sign out' | t">
+          <span class="material-symbols-outlined flip">logout</span>
         </button>
         <button type="button" [disabled]="waiting() > 0" (click)="press('0')">0</button>
-        <button type="button" class="ghost" (click)="back()" aria-label="Delete">
+        <button type="button" class="ghost" (click)="back()" [attr.aria-label]="'Delete' | t">
           <span class="material-symbols-outlined">backspace</span>
         </button>
       </div>
       @if (lock.biometric()) {
         <button type="button" class="bio" (click)="useFingerprint()">
           <span class="material-symbols-outlined" aria-hidden="true">fingerprint</span>
-          Use fingerprint
+          {{ 'Use fingerprint' | t }}
         </button>
       }
-      <p class="hint">Forgot it? Sign out and sign back in.</p>
+      <p class="hint">{{ 'Forgot it? Sign out and sign back in.' | t }}</p>
     </div>
   `,
   styles: `
@@ -95,11 +98,11 @@ export class LockScreenComponent implements OnInit, OnDestroy {
     const wait = this.waiting();
     if (wait > 0) {
       const time = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}`;
-      return `Too many wrong PINs. Try again in ${time}`;
+      return t('Too many wrong PINs. Try again in {0}', time);
     }
     if (!this.wrong()) return '';
     const left = MAX_TRIES - this.lock.fails();
-    return left <= 5 ? `Wrong PIN. ${left} more and you will be signed out` : 'Wrong PIN, try again';
+    return left <= 5 ? t('Wrong PIN. {0} more and you will be signed out', left) : t('Wrong PIN, try again');
   });
 
   ngOnInit(): void {
@@ -128,7 +131,7 @@ export class LockScreenComponent implements OnInit, OnDestroy {
   }
 
   useFingerprint(): Promise<void> {
-    return this.lock.unlockWithBiometrics('Unlock USplit', 'Use PIN');
+    return this.lock.unlockWithBiometrics(t('Unlock USplit'), t('Use PIN'));
   }
 
   signOut(): void {

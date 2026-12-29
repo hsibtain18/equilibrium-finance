@@ -70,7 +70,7 @@
   }
 
   .chip small {
-    margin-left: 0.35rem;
+    margin-inline-start: 0.35rem;
     opacity: 0.7;
   }
 }
@@ -156,7 +156,7 @@
 
   small {
     color: var(--eq-on-surface-variant);
-    margin-left: 0.25rem;
+    margin-inline-start: 0.25rem;
   }
 }
 

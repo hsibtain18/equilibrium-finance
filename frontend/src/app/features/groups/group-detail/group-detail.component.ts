@@ -12,11 +12,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [AvatarComponent, MoneyPipe, RouterLink, SampleBannerComponent],
+  imports: [TPipe, AvatarComponent, MoneyPipe, RouterLink, SampleBannerComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
@@ -41,7 +43,7 @@ export class GroupDetailComponent implements OnInit {
     });
     const id = this.route.snapshot.paramMap.get('id');
     if (!id) {
-      this.error.set('Missing group id');
+      this.error.set(t('Missing group id'));
       return;
     }
     this.load(id);
@@ -50,7 +52,7 @@ export class GroupDetailComponent implements OnInit {
   load(id: string): void {
     this.ledger.getGroupDetail(id).subscribe({
       next: (detail) => this.detail.set(detail),
-      error: (err) => this.error.set(apiErrorMessage(err, 'Group not found')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Group not found'))),
     });
   }
 
@@ -63,17 +65,17 @@ export class GroupDetailComponent implements OnInit {
   async manage(group: GroupDetailPublic): Promise<void> {
     if (this.preview()) return;
     const action = await this.actions.menu(group.name, [
-      { id: 'edit', text: 'Rename' },
-      { id: 'delete', text: 'Delete', destructive: true },
+      { id: 'edit', text: t('Rename') },
+      { id: 'delete', text: t('Delete'), destructive: true },
     ]);
     if (action === 'edit') {
-      const name = await this.confirm.askText({ header: 'Rename', value: group.name });
+      const name = await this.confirm.askText({ header: t('Rename'), value: group.name });
       if (!name?.trim()) return;
       if (await this.actions.run(this.ledger.updateGroup(group.id, { name: name.trim() }), 'Saved.')) this.load(group.id);
     } else if (action === 'delete') {
       const sure = await this.actions.confirmDelete(
-        `Delete "${group.name}"?`,
-        'The expenses stay in your transactions, and what people owe does not change.',
+        t('Delete "{0}"?', group.name),
+        t('The expenses stay in your transactions, and what people owe does not change.'),
       );
       if (sure && (await this.actions.run(this.ledger.deleteGroup(group.id), 'Deleted.'))) {
         void this.router.navigateByUrl('/groups');
@@ -86,15 +88,15 @@ export class GroupDetailComponent implements OnInit {
     const inTrip = new Set(group.members.map((m) => m.person_id));
     const people = await firstValueFrom(this.ledger.listPeople()).catch(() => null);
     if (!people) {
-      this.error.set('Could not load your friends');
+      this.error.set(t('Could not load your friends'));
       return;
     }
     const others = people.filter((p) => !inTrip.has(p.id));
     if (!others.length) {
-      this.message.set('Everyone you know is already in this trip. Add a friend first.');
+      this.message.set(t('Everyone you know is already in this trip. Add a friend first.'));
       return;
     }
-    const id = await this.actions.menu('Add to this trip', others.map((p) => ({ id: p.id, text: p.display_name })));
+    const id = await this.actions.menu(t('Add to this trip'), others.map((p) => ({ id: p.id, text: p.display_name })));
     if (id && (await this.actions.run(this.ledger.addGroupMembers(group.id, [id]), 'Added.'))) this.load(group.id);
   }
 
@@ -102,16 +104,16 @@ export class GroupDetailComponent implements OnInit {
     const current = this.detail();
     if (!current || this.settling() || this.preview() || current.status === 'settled') return;
     this.settling.set(true);
-    this.ledger.settleGroup(current.id, `Trip settle ${current.name}`).subscribe({
+    this.ledger.settleGroup(current.id, t('Trip settle {0}', current.name)).subscribe({
       next: (detail) => {
         this.detail.set(detail);
         this.settling.set(false);
-        this.message.set('Trip settled — IOUs created from balances');
+        this.message.set(t('Trip settled — IOUs created from balances'));
       },
       error: (err) => {
         this.settling.set(false);
         if (isSampleLock(err)) this.preview.set(true);
-        this.error.set(apiErrorMessage(err, 'Settle failed'));
+        this.error.set(apiErrorMessage(err, t('Settle failed')));
       },
     });
   }

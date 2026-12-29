@@ -295,7 +295,7 @@
 }
 
 .txn-right {
-  text-align: right;
+  text-align: end;
 }
 
 .amt {
@@ -394,14 +394,14 @@
   gap: 0.65rem;
   align-items: start;
   padding: 0.75rem 0.85rem;
-  border-left: 4px solid var(--eq-secondary, #2f6f4e);
+  border-inline-start: 4px solid var(--eq-secondary, #2f6f4e);
 
   &[data-severity='warn'] {
-    border-left-color: var(--eq-warn);
+    border-inline-start-color: var(--eq-warn);
   }
 
   &[data-severity='critical'] {
-    border-left-color: var(--eq-error);
+    border-inline-start-color: var(--eq-error);
   }
 
   p {

@@ -13,11 +13,13 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-friends',
   standalone: true,
-  imports: [VerifyBannerComponent, AvatarComponent, MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, VerifyBannerComponent, AvatarComponent, MoneyInputDirective, MoneyPipe, EmptyStateComponent, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './friends.component.html',
   styleUrl: './friends.component.scss',
 })
@@ -125,11 +127,11 @@ export class FriendsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.personForm.reset({ display_name: '', email: '', phone: '', invite: false });
-          this.message.set('Person saved');
+          this.message.set(t('Person saved'));
           this.showPersonForm.set(false);
           this.reload();
         },
-        error: (err) => this.fail(err, 'Could not add person'),
+        error: (err) => this.fail(err, t('Could not add person')),
       });
   }
 
@@ -149,27 +151,27 @@ export class FriendsComponent implements OnInit {
       })
       .subscribe({
         next: () => {
-          this.message.set('IOU recorded');
+          this.message.set(t('IOU recorded'));
           this.showIouForm.set(false);
           this.reload();
         },
-        error: (err) => this.fail(err, 'Could not create IOU'),
+        error: (err) => this.fail(err, t('Could not create IOU')),
       });
   }
 
   async settle(iou: IouPublic): Promise<void> {
     if (this.preview()) return;
     const raw = await this.confirm.askText({
-      header: 'Settle up',
-      message: `Remaining: ${this.cur.format(iou.remaining_amount)}`,
+      header: t('Settle up'),
+      message: t('Remaining: {0}', this.cur.format(iou.remaining_amount)),
       value: String(iou.remaining_amount),
       type: 'number',
-      confirmText: 'Settle',
+      confirmText: t('Settle'),
     });
     if (!raw || Number(raw) <= 0) return;
     this.ledger.settleIou(iou.id, raw).subscribe({
       next: () => this.reload(),
-      error: (err) => this.fail(err, 'Settle failed'),
+      error: (err) => this.fail(err, t('Settle failed')),
     });
   }
 
@@ -185,20 +187,20 @@ export class FriendsComponent implements OnInit {
         this.message.set(this.inviteMessage(person.display_name, inv.status));
         this.reload();
       },
-      error: (err) => this.error.set(apiErrorMessage(err, 'Invite failed')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Invite failed'))),
     });
   }
 
   private inviteMessage(name: string, status: string): string {
     switch (status) {
       case 'sent':
-        return `Invitation emailed to ${name}`;
+        return t('Invitation emailed to {0}', name);
       case 'failed':
-        return `Email to ${name} could not be delivered. Try again later.`;
+        return t('Email to {0} could not be delivered. Try again later.', name);
       case 'not_configured':
-        return `Email delivery isn't set up on this server, so ${name} wasn't emailed.`;
+        return t("Email delivery isn't set up on this server, so {0} wasn't emailed.", name);
       default:
-        return `Invite saved for ${name}`;
+        return t('Invite saved for {0}', name);
     }
   }
 

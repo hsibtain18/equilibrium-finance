@@ -4,29 +4,29 @@
       <span class="material-symbols-outlined" [class.spin]="refreshing()" [style.opacity]="refreshing() ? 1 : pull() / 60">refresh</span>
     </div>
   }
-  <nav class="side-nav" aria-label="Main menu">
-    <a routerLink="/home" class="brand" aria-label="USplit home">
+  <nav class="side-nav" [attr.aria-label]="'Main menu' | t">
+    <a routerLink="/home" class="brand" [attr.aria-label]="'USplit home' | t">
       <img class="brand-mark" src="logo.svg" alt="" />
       <span class="brand-text">
         <strong>USplit</strong>
-        <small>Finance · {{ cur.code() }}</small>
+        <small>{{ 'Finance · {0}' | t: cur.code() }}</small>
       </span>
     </a>
 
     <div class="side-actions">
-      <a routerLink="/expenses/new" class="side-cta primary" title="New transaction">
+      <a routerLink="/expenses/new" class="side-cta primary" [title]="'New transaction' | t">
         <span class="material-symbols-outlined">add</span>
-        <span class="side-label">New transaction</span>
+        <span class="side-label">{{ 'New transaction' | t }}</span>
       </a>
       @if (ai.reachable()) {
-        <a routerLink="/expenses/ai" class="side-cta" title="AI log">
+        <a routerLink="/expenses/ai" class="side-cta" [title]="'AI log' | t">
           <span class="material-symbols-outlined">auto_awesome</span>
-          <span class="side-label">AI log</span>
+          <span class="side-label">{{ 'AI log' | t }}</span>
         </a>
       } @else {
-        <span class="side-cta off" title="AI is off until the local model responds" aria-disabled="true">
+        <span class="side-cta off" [title]="'AI is off until the local model responds' | t" aria-disabled="true">
           <span class="material-symbols-outlined">auto_awesome</span>
-          <span class="side-label">AI log</span>
+          <span class="side-label">{{ 'AI log' | t }}</span>
         </span>
       }
     </div>
@@ -50,9 +50,9 @@
     }
 
     <div class="side-footer">
-      <a class="side-link" routerLink="/settings" routerLinkActive="active" title="Settings">
+      <a class="side-link" routerLink="/settings" routerLinkActive="active" [title]="'Settings' | t">
         <span class="material-symbols-outlined">settings</span>
-        <span class="side-label">Settings</span>
+        <span class="side-label">{{ 'Settings' | t }}</span>
       </a>
     </div>
   </nav>
@@ -64,15 +64,15 @@
         <span class="msg">
           {{
             api.offline()
-              ? "You're offline. New entries are saved here and sent later."
+              ? ('You\'re offline. New entries are saved here and sent later.' | t)
               : api.usingSaved()
-                ? "Can't reach the server. Showing what's saved on this phone."
-                : "Some data couldn't load."
+                ? ('Can\'t reach the server. Showing what\'s saved on this phone.' | t)
+                : ('Some data couldn\'t load.' | t)
           }}
         </span>
         @if (!api.offline()) {
-          <button type="button" (click)="retryPage()">Retry</button>
-          <button type="button" class="close" aria-label="Dismiss" (click)="api.dismiss()">
+          <button type="button" (click)="retryPage()">{{ 'Retry' | t }}</button>
+          <button type="button" class="close" [attr.aria-label]="'Dismiss' | t" (click)="api.dismiss()">
             <span class="material-symbols-outlined">close</span>
           </button>
         }
@@ -83,7 +83,7 @@
 
   @if (showFab()) {
     <ion-fab vertical="bottom" horizontal="center" class="shell-fab">
-      <ion-fab-button color="primary" aria-label="Quick add expense" (click)="quickOpen.set(true)">
+      <ion-fab-button color="primary" [attr.aria-label]="'Quick add expense' | t" (click)="quickOpen.set(true)">
         <ion-icon name="add-outline" />
       </ion-fab-button>
     </ion-fab>
@@ -113,25 +113,25 @@
     </div>
   }
 
-  <ion-tab-bar class="shell-tab-bar" aria-label="Primary">
+  <ion-tab-bar class="shell-tab-bar" [attr.aria-label]="'Primary' | t">
     <ion-tab-button tab="home" routerLink="/home" routerLinkActive="tab-selected">
       <ion-icon name="grid-outline" />
-      <ion-label>Home</ion-label>
+      <ion-label>{{ 'Home' | t }}</ion-label>
     </ion-tab-button>
     <ion-tab-button tab="accounts" routerLink="/accounts" routerLinkActive="tab-selected">
       <ion-icon name="wallet-outline" />
-      <ion-label>Accounts</ion-label>
+      <ion-label>{{ 'Accounts' | t }}</ion-label>
     </ion-tab-button>
     <ion-tab-button tab="spacer" disabled class="fab-spacer" aria-hidden="true">
       <ion-label></ion-label>
     </ion-tab-button>
     <ion-tab-button tab="friends" routerLink="/friends" routerLinkActive="tab-selected">
       <ion-icon name="people-outline" />
-      <ion-label>Friends</ion-label>
+      <ion-label>{{ 'Friends' | t }}</ion-label>
     </ion-tab-button>
     <ion-tab-button tab="more" routerLink="/more" routerLinkActive="tab-selected">
       <ion-icon name="ellipsis-horizontal-outline" />
-      <ion-label>More</ion-label>
+      <ion-label>{{ 'More' | t }}</ion-label>
     </ion-tab-button>
   </ion-tab-bar>
 </div>

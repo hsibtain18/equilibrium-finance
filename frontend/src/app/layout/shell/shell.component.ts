@@ -30,6 +30,8 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { clearApiCache } from '../../core/api/cache.interceptor';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { DeviceAlertsService } from '../../core/notifications/device-alerts.service';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 addIcons({
   gridOutline,
@@ -50,6 +52,7 @@ interface NavItem {
   selector: 'app-shell',
   standalone: true,
   imports: [
+    TPipe,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -93,25 +96,25 @@ export class ShellComponent implements OnInit {
 
   readonly sections: { title: string; items: NavItem[] }[] = [
     {
-      title: 'Overview',
+      title: t('Overview'),
       items: [
-        { path: '/home', label: 'Home', icon: 'space_dashboard' },
-        { path: '/transactions', label: 'Transactions', icon: 'receipt_long' },
-        { path: '/accounts', label: 'Accounts', icon: 'account_balance_wallet' },
-        { path: '/budgets', label: 'Budgets & activity', icon: 'donut_large' },
-        { path: '/reports', label: 'Reports', icon: 'insights' },
+        { path: '/home', label: t('Home'), icon: 'space_dashboard' },
+        { path: '/transactions', label: t('Transactions'), icon: 'receipt_long' },
+        { path: '/accounts', label: t('Accounts'), icon: 'account_balance_wallet' },
+        { path: '/budgets', label: t('Budgets & activity'), icon: 'donut_large' },
+        { path: '/reports', label: t('Reports'), icon: 'insights' },
       ],
     },
     {
-      title: 'Social',
+      title: t('Social'),
       items: [
-        { path: '/friends', label: 'Friends & IOUs', icon: 'group' },
-        { path: '/groups', label: 'Trips & groups', icon: 'luggage' },
+        { path: '/friends', label: t('Friends & IOUs'), icon: 'group' },
+        { path: '/groups', label: t('Trips & groups'), icon: 'luggage' },
       ],
     },
     {
-      title: 'Planning',
-      items: [{ path: '/recurring', label: 'Recurring', icon: 'event_repeat' }],
+      title: t('Planning'),
+      items: [{ path: '/recurring', label: t('Recurring'), icon: 'event_repeat' }],
     },
   ];
 
@@ -132,8 +135,8 @@ export class ShellComponent implements OnInit {
   onQuickSaved(txn: TransactionPublic): void {
     this.quickOpen.set(false);
     const amount = this.cur.format(txn.amount);
-    this.toasts.show(`Saved ${amount}${txn.merchant ? ' · ' + txn.merchant : ''}`, {
-      action: { label: 'View', link: ['/transactions', txn.id] },
+    this.toasts.show(t('Saved {0}{1}', amount, txn.merchant ? ' · ' + txn.merchant : ''), {
+      action: { label: t('View'), link: ['/transactions', txn.id] },
     });
   }
 

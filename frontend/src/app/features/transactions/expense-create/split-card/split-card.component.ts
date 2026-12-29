@@ -9,12 +9,13 @@ import { MoneyInputDirective } from '../../../../shared/money/money-input.direct
 import { MoneyPipe } from '../../../../shared/money/money.pipe';
 import { ExpenseSplit } from '../expense-split';
 import { SplitItemsComponent } from '../split-items/split-items.component';
+import { TPipe } from '../../../../core/i18n/t.pipe';
 
 /** The "Split with friends" card: who is in, what each person owes, and who paid. */
 @Component({
   selector: 'app-split-card',
   standalone: true,
-  imports: [AvatarComponent, MoneyInputDirective, MoneyPipe, NgTemplateOutlet, RouterLink, SplitItemsComponent],
+  imports: [TPipe, AvatarComponent, MoneyInputDirective, MoneyPipe, NgTemplateOutlet, RouterLink, SplitItemsComponent],
   templateUrl: './split-card.component.html',
   styleUrl: './split-card.component.scss',
 })

@@ -8,11 +8,13 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { amountWidthCh } from '../../../shared/money/money-format';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-account-create',
   standalone: true,
-  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './account-create.component.html',
   styleUrl: './account-create.component.scss',
 })
@@ -27,10 +29,10 @@ export class AccountCreateComponent implements OnInit {
   readonly preview = signal(false);
   readonly error = signal<string | null>(null);
   readonly types = [
-    { value: 'bank', label: 'Bank', icon: 'account_balance' },
-    { value: 'cash', label: 'Cash', icon: 'payments' },
-    { value: 'wallet', label: 'Wallet', icon: 'account_balance_wallet' },
-    { value: 'credit', label: 'Credit', icon: 'credit_card' },
+    { value: 'bank', label: t('Bank'), icon: 'account_balance' },
+    { value: 'cash', label: t('Cash'), icon: 'payments' },
+    { value: 'wallet', label: t('Wallet'), icon: 'account_balance_wallet' },
+    { value: 'credit', label: t('Credit'), icon: 'credit_card' },
   ] as const;
 
   readonly form = this.fb.nonNullable.group({
@@ -74,7 +76,7 @@ export class AccountCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not create account.'));
+          this.error.set(apiErrorMessage(err, t('Could not create account.')));
         },
       });
   }

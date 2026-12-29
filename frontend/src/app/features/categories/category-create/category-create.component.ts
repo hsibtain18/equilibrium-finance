@@ -8,11 +8,13 @@ import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { ItemActionsService } from '../../../shared/manage/item-actions.service';
 import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-banner/sample-banner.component';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-category-create',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './category-create.component.html',
   styleUrl: './category-create.component.scss',
 })
@@ -54,19 +56,19 @@ export class CategoryCreateComponent implements OnInit {
   async manage(category: CategoryPublic): Promise<void> {
     if (this.preview()) return;
     const action = await this.actions.menu(category.name, [
-      { id: 'edit', text: 'Rename' },
-      { id: 'delete', text: 'Delete category', destructive: true },
+      { id: 'edit', text: t('Rename') },
+      { id: 'delete', text: t('Delete category'), destructive: true },
     ]);
     if (action === 'edit') {
-      const name = await this.confirm.askText({ header: 'Rename category', value: category.name });
+      const name = await this.confirm.askText({ header: t('Rename category'), value: category.name });
       if (!name?.trim()) return;
-      if (await this.actions.run(this.ledger.updateCategory(category.id, { name: name.trim() }), 'Category saved.')) this.load();
+      if (await this.actions.run(this.ledger.updateCategory(category.id, { name: name.trim() }), t('Category saved.'))) this.load();
     } else if (action === 'delete') {
       const sure = await this.actions.confirmDelete(
-        `Delete "${category.name}"?`,
-        'Its entries stay, without a category. Budgets for it are removed.',
+        t('Delete "{0}"?', category.name),
+        t('Its entries stay, without a category. Budgets for it are removed.'),
       );
-      if (sure && (await this.actions.run(this.ledger.deleteCategory(category.id), 'Category deleted.'))) this.load();
+      if (sure && (await this.actions.run(this.ledger.deleteCategory(category.id), t('Category deleted.')))) this.load();
     }
   }
 
@@ -96,7 +98,7 @@ export class CategoryCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not create category.'));
+          this.error.set(apiErrorMessage(err, t('Could not create category.')));
         },
       });
   }

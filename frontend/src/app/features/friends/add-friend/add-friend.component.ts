@@ -11,13 +11,15 @@ import {
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 @Component({
   selector: 'app-add-friend',
   standalone: true,
-  imports: [VerifyBannerComponent, AvatarComponent, FormsModule, RouterLink],
+  imports: [TPipe, VerifyBannerComponent, AvatarComponent, FormsModule, RouterLink],
   templateUrl: './add-friend.component.html',
   styleUrl: './add-friend.component.scss',
 })
@@ -85,7 +87,7 @@ export class AddFriendComponent implements OnInit {
       error: (err) => {
         this.searching.set(false);
         this.result.set(null);
-        this.error.set(apiErrorMessage(err, 'Could not send. Try again.'));
+        this.error.set(apiErrorMessage(err, t('Could not send. Try again.')));
       },
     });
   }
@@ -104,7 +106,7 @@ export class AddFriendComponent implements OnInit {
       error: (err) => {
         this.searching.set(false);
         this.result.set(null);
-        this.error.set(apiErrorMessage(err, 'Search failed. Try again.'));
+        this.error.set(apiErrorMessage(err, t('Search failed. Try again.')));
       },
     });
   }
@@ -133,7 +135,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.sending.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not send the request.'));
+        this.error.set(apiErrorMessage(err, t('Could not send the request.')));
       },
     });
   }
@@ -149,7 +151,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(apiErrorMessage(err, 'Could not accept.'));
+        this.error.set(apiErrorMessage(err, t('Could not accept.')));
       },
     });
   }
@@ -168,7 +170,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(apiErrorMessage(err, 'Could not decline.'));
+        this.error.set(apiErrorMessage(err, t('Could not decline.')));
       },
     });
   }
@@ -183,7 +185,7 @@ export class AddFriendComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.error.set(apiErrorMessage(err, 'Could not cancel.'));
+        this.error.set(apiErrorMessage(err, t('Could not cancel.')));
       },
     });
   }
@@ -194,20 +196,20 @@ export class AddFriendComponent implements OnInit {
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), 2000);
     } catch {
-      this.error.set('Could not copy. Select the link and copy it manually.');
+      this.error.set(t('Could not copy. Select the link and copy it manually.'));
     }
   }
 
   emailLabel(status: FriendRequestPublic['email_status']): string {
     switch (status) {
       case 'sent':
-        return 'Email sent';
+        return t('Email sent');
       case 'failed':
-        return 'Email failed';
+        return t('Email failed');
       case 'not_configured':
-        return 'Email not set up';
+        return t('Email not set up');
       default:
-        return 'In-app only';
+        return t('In-app only');
     }
   }
 }

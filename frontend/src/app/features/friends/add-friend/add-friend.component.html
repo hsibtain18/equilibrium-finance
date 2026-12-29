@@ -1,9 +1,9 @@
 <section class="page">
   <header class="topbar">
-    <a routerLink="/friends" class="icon-btn" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/friends" class="icon-btn" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Add friend</h1>
+    <h1>{{ 'Add friend' | t }}</h1>
   </header>
 
   <app-verify-banner />
@@ -16,9 +16,9 @@
       <p>{{ n.message }}</p>
       @if (n.invite_link) {
         <div class="link-row">
-          <input readonly [value]="n.invite_link" aria-label="Invite link" />
+          <input readonly [value]="n.invite_link" [attr.aria-label]="'Invite link' | t" />
           <button type="button" class="eq-cta-secondary" (click)="copyLink(n.invite_link)">
-            {{ copied() ? 'Copied' : 'Copy link' }}
+            {{ copied() ? ('Copied' | t) : ('Copy link' | t) }}
           </button>
         </div>
       }
@@ -26,7 +26,7 @@
   }
 
   <form class="eq-card search" (ngSubmit)="sendEmail()">
-    <label class="eq-label" for="friend-email">Find by email</label>
+    <label class="eq-label" for="friend-email">{{ 'Find by email' | t }}</label>
     <div class="search-row">
       <input
         id="friend-email"
@@ -39,10 +39,10 @@
         (ngModelChange)="setEmail($event)"
       />
       <button type="submit" class="eq-cta-primary" [disabled]="!emailValid() || searching() || sending()">
-        {{ searching() || sending() ? 'Sending…' : 'Send' }}
+        {{ searching() || sending() ? ('Sending…' | t) : ('Send' | t) }}
       </button>
     </div>
-    <p class="hint">Enter the full email address. We only match exact emails, so nobody can browse other users.</p>
+    <p class="hint">{{ 'Enter the full email address. We only match exact emails, so nobody can browse other users.' | t }}</p>
   </form>
 
   @if (result(); as r) {
@@ -53,11 +53,11 @@
           <p class="title">{{ r.found ? r.name : r.email }}</p>
           <p class="muted">
             @if (r.relationship === 'self') {
-              This is you
+              {{ 'This is you' | t }}
             } @else if (r.found) {
-              {{ r.email }} · on USplit
+              {{ '{0} · on USplit' | t: r.email }}
             } @else {
-              Not on USplit yet
+              {{ 'Not on USplit yet' | t }}
             }
           </p>
         </div>
@@ -65,47 +65,46 @@
 
       @switch (r.relationship) {
         @case ('friend') {
-          <p class="state ok">You're already friends.</p>
+          <p class="state ok">{{ 'You\'re already friends.' | t }}</p>
         }
         @case ('self') {
-          <p class="state">You can't add yourself.</p>
+          <p class="state">{{ 'You can\'t add yourself.' | t }}</p>
         }
         @case ('other_country') {
           <p class="state">
-            {{ r.name }} uses a different country and currency, so you can't connect. Friends must share
-            the same country.
+            {{ '{0} uses a different country and currency, so you can\'t connect. Friends must share the same country.' | t: r.name }}
           </p>
         }
         @case ('request_sent') {
-          <p class="state">Request already sent. Waiting for a reply.</p>
+          <p class="state">{{ 'Request already sent. Waiting for a reply.' | t }}</p>
           @if (r.request_id) {
-            <button type="button" class="link" (click)="cancel({ id: r.request_id })">Cancel request</button>
+            <button type="button" class="link" (click)="cancel({ id: r.request_id })">{{ 'Cancel request' | t }}</button>
           }
         }
         @case ('request_received') {
-          <p class="state">{{ r.name }} already sent you a request. Review it below.</p>
+          <p class="state">{{ '{0} already sent you a request. Review it below.' | t: r.name }}</p>
         }
         @default {
           @if (!r.found) {
             <label class="field">
-              <span class="eq-label">Their name (optional)</span>
-              <input name="inviteName" [(ngModel)]="inviteName" maxlength="120" placeholder="e.g. Ali Khan" />
+              <span class="eq-label">{{ 'Their name (optional)' | t }}</span>
+              <input name="inviteName" [(ngModel)]="inviteName" maxlength="120" [placeholder]="'e.g. Ali Khan' | t" />
             </label>
           }
           <button type="button" class="eq-cta-primary" (click)="send()" [disabled]="sending()">
             @if (sending()) {
-              Sending…
+              {{ 'Sending…' | t }}
             } @else if (r.found) {
-              Send friend request
+              {{ 'Send friend request' | t }}
             } @else {
-              Send invite by email
+              {{ 'Send invite by email' | t }}
             }
           </button>
           <p class="hint">
             @if (r.found) {
-              They get a notification and an email, and must accept before you can split with them.
+              {{ 'They get a notification and an email, and must accept before you can split with them.' | t }}
             } @else {
-              We email them an invitation. When they sign up with this address, your request is waiting for them.
+              {{ 'We email them an invitation. When they sign up with this address, your request is waiting for them.' | t }}
             }
           </p>
         }
@@ -113,7 +112,7 @@
     </article>
   }
 
-  <h2 class="eq-label">Requests for you</h2>
+  <h2 class="eq-label">{{ 'Requests for you' | t }}</h2>
   <ul class="list">
     @for (req of incoming(); track req.id) {
       <li class="eq-card">
@@ -126,19 +125,19 @@
         </div>
         <div class="btns">
           <button type="button" class="eq-cta-secondary" (click)="decline(req)" [disabled]="busyId() === req.id">
-            Decline
+            {{ 'Decline' | t }}
           </button>
           <button type="button" class="eq-cta-primary" (click)="accept(req)" [disabled]="busyId() === req.id">
-            Accept
+            {{ 'Accept' | t }}
           </button>
         </div>
       </li>
     } @empty {
-      <li class="empty eq-card">No pending requests.</li>
+      <li class="empty eq-card">{{ 'No pending requests.' | t }}</li>
     }
   </ul>
 
-  <h2 class="eq-label">Sent by you</h2>
+  <h2 class="eq-label">{{ 'Sent by you' | t }}</h2>
   <ul class="list">
     @for (req of outgoing(); track req.id) {
       <li class="eq-card">
@@ -147,14 +146,14 @@
           <div class="mid">
             <p class="title">{{ req.other_name }}</p>
             <p class="muted">
-              {{ req.other_email }} · {{ req.other_on_app ? 'on app' : 'invited' }} · {{ emailLabel(req.email_status) }}
+              {{ req.other_email }} · {{ req.other_on_app ? ('on app' | t) : ('invited' | t) }} · {{ emailLabel(req.email_status) }}
             </p>
           </div>
-          <button type="button" class="link" (click)="cancel(req)" [disabled]="busyId() === req.id">Cancel</button>
+          <button type="button" class="link" (click)="cancel(req)" [disabled]="busyId() === req.id">{{ 'Cancel' | t }}</button>
         </div>
       </li>
     } @empty {
-      <li class="empty eq-card">Nothing waiting.</li>
+      <li class="empty eq-card">{{ 'Nothing waiting.' | t }}</li>
     }
   </ul>
 </section>

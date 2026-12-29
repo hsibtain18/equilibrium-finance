@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-status.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 export function isSampleLock(err: { status?: number; error?: { detail?: unknown } } | null | undefined): boolean {
   return err?.status === 409 && /sample data/i.test(String(apiErrorMessage(err, '')));
@@ -9,15 +10,15 @@ export function isSampleLock(err: { status?: number; error?: { detail?: unknown 
 @Component({
   selector: 'app-sample-banner',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   template: `
     <aside class="banner" role="status" data-testid="sample-banner">
       <span class="material-symbols-outlined">visibility</span>
       <p>
-        <strong>Preview only</strong>
-        Sample data is view-only, so saving is turned off.
+        <strong>{{ 'Preview only' | t }}</strong>
+        {{ 'Sample data is view-only, so saving is turned off.' | t }}
       </p>
-      <a routerLink="/home" [queryParams]="{ clearSample: 1 }">Clear sample</a>
+      <a routerLink="/home" [queryParams]="{ clearSample: 1 }">{{ 'Clear sample' | t }}</a>
     </aside>
   `,
   styles: `

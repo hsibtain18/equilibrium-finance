@@ -1,9 +1,9 @@
 <section class="page">
   <header>
-    <a routerLink="/home" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/home" class="back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Categories</h1>
+    <h1>{{ 'Categories' | t }}</h1>
   </header>
 
   @if (preview()) {
@@ -16,30 +16,30 @@
         <span class="material-symbols-outlined">{{ form.controls.icon.value || 'category' }}</span>
       </span>
       <div>
-        <strong>{{ form.controls.name.value || 'New category' }}</strong>
-        <small>{{ form.controls.kind.value === 'income' ? 'Income' : 'Expense' }} category</small>
+        <strong>{{ form.controls.name.value || ('New category' | t) }}</strong>
+        <small>{{ '{0} category' | t: (form.controls.kind.value === 'income' ? ('Income' | t) : ('Expense' | t)) }}</small>
       </div>
     </div>
 
-    <div class="segmented" role="radiogroup" aria-label="Kind">
+    <div class="segmented" role="radiogroup" [attr.aria-label]="'Kind' | t">
       <label [class.on]="form.controls.kind.value === 'expense'">
         <input type="radio" formControlName="kind" value="expense" />
-        Expense
+        {{ 'Expense' | t }}
       </label>
       <label [class.on]="form.controls.kind.value === 'income'">
         <input type="radio" formControlName="kind" value="income" />
-        Income
+        {{ 'Income' | t }}
       </label>
     </div>
 
     <div class="eq-card fields">
       <label class="field">
-        <span>Name</span>
-        <input formControlName="name" placeholder="e.g. Education" />
+        <span>{{ 'Name' | t }}</span>
+        <input formControlName="name" [placeholder]="'e.g. Education' | t" />
       </label>
 
       <div class="field">
-        <span id="icon-label">Icon</span>
+        <span id="icon-label">{{ 'Icon' | t }}</span>
         <div class="icons" role="radiogroup" aria-labelledby="icon-label">
           @for (icon of icons; track icon) {
             <button
@@ -63,19 +63,19 @@
 
     <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">check</span>
-      {{ submitting() ? 'Saving…' : 'Save category' }}
+      {{ submitting() ? ('Saving…' | t) : ('Save category' | t) }}
     </button>
   </form>
 
   @if (categories().length) {
     <div class="eq-card existing">
-      <h2>Your categories</h2>
+      <h2>{{ 'Your categories' | t }}</h2>
       <ul>
         @for (c of categories(); track c.id) {
           <li>
             <span class="material-symbols-outlined">{{ c.icon || 'category' }}</span>
-            <span class="label">{{ c.name }} <small>{{ c.kind === 'income' ? 'Income' : 'Expense' }}</small></span>
-            <button type="button" class="row-menu" (click)="manage(c)" [attr.aria-label]="'Edit or delete ' + c.name"><span class="material-symbols-outlined">more_vert</span></button>
+            <span class="label">{{ c.name | t }} <small>{{ c.kind === 'income' ? ('Income' | t) : ('Expense' | t) }}</small></span>
+            <button type="button" class="row-menu" (click)="manage(c)" [attr.aria-label]="'Edit or delete {0}' | t: (c.name | t)"><span class="material-symbols-outlined">more_vert</span></button>
           </li>
         }
       </ul>

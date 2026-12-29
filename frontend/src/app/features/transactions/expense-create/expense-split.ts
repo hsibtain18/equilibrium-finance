@@ -6,6 +6,7 @@ import { PersonPublic, SplitLine } from '../../../core/api/ledger.models';
 import { LedgerService, RichExpensePayload } from '../../../core/api/ledger.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { formatAmount, formatForInput, formatTyping, parseMoney } from '../../../shared/money/money-format';
+import { t } from '../../../core/i18n/t';
 
 export type SplitMode = 'equal' | 'exact' | 'percent' | 'shares';
 
@@ -196,8 +197,8 @@ export class ExpenseSplit {
   }
 
   nameOf(key: string): string {
-    if (key === 'me') return 'You';
-    return this.everyone().find((p) => p.id === key)?.display_name ?? 'Friend';
+    if (key === 'me') return t('You');
+    return this.everyone().find((p) => p.id === key)?.display_name ?? t('Friend');
   }
 
   setMode(mode: SplitMode): void {

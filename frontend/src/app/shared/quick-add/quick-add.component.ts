@@ -15,11 +15,13 @@ import { MoneyInputDirective } from '../money/money-input.directive';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { ToastService } from '../toast/toast.service';
 import { localToday } from '../date/local-date';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-quick-add',
   standalone: true,
-  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent, SmartMatchComponent],
+  imports: [TPipe, MoneyInputDirective, ReactiveFormsModule, RouterLink, MerchantSuggestionsComponent, SmartMatchComponent],
   templateUrl: './quick-add.component.html',
   styleUrl: './quick-add.component.scss',
 })
@@ -92,7 +94,7 @@ export class QuickAddComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.error.set('Could not load your accounts. Try again.');
+        this.error.set(t('Could not load your accounts. Try again.'));
       },
     });
   }
@@ -175,7 +177,7 @@ export class QuickAddComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not save expense.'));
+          this.error.set(apiErrorMessage(err, t('Could not save expense.')));
         },
       });
   }
@@ -184,13 +186,13 @@ export class QuickAddComponent implements OnInit {
     this.offline.enqueueExpenseDraft(body).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.show('Saved on this phone. It syncs when you are online.');
+        this.toast.show(t('Saved on this phone. It syncs when you are online.'));
         this.ledger.changed.next();
         this.closed.emit();
       },
       error: () => {
         this.submitting.set(false);
-        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+        this.error.set(t("You're offline and this couldn't be saved on the phone. Try again."));
       },
     });
   }

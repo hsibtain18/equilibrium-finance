@@ -23,7 +23,7 @@ button {
   border-radius: calc(var(--eq-radius-lg) - 4px);
   background: transparent;
   color: var(--eq-on-surface);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   &:hover,

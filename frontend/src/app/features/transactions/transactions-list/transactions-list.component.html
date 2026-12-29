@@ -1,16 +1,16 @@
 <section class="page">
   <header class="topbar">
-    <a routerLink="/home" class="icon-btn back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/home" class="icon-btn back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Transactions</h1>
+    <h1>{{ 'Transactions' | t }}</h1>
     <button
       type="button"
       class="icon-btn"
       [class.on]="showFilters() || activeFilterCount() > 0"
       (click)="showFilters.set(!showFilters())"
       [attr.aria-expanded]="showFilters()"
-      aria-label="More filters"
+      [attr.aria-label]="'More filters' | t"
     >
       <span class="material-symbols-outlined">tune</span>
       @if (activeFilterCount() > 0) {
@@ -22,30 +22,30 @@
   <form class="toolbar" [formGroup]="filters" (ngSubmit)="search()">
     <label class="search">
       <span class="material-symbols-outlined">search</span>
-      <input formControlName="q" placeholder="Search merchant, note, category or tag" aria-label="Search transactions" (input)="onQueryInput()" />
+      <input formControlName="q" [placeholder]="'Search merchant, note, category or tag' | t" [attr.aria-label]="'Search transactions' | t" (input)="onQueryInput()" />
       @if (filters.controls.q.value) {
-        <button type="button" class="clear" (click)="clearQuery()" aria-label="Clear search">
+        <button type="button" class="clear" (click)="clearQuery()" [attr.aria-label]="'Clear search' | t">
           <span class="material-symbols-outlined">cancel</span>
         </button>
       }
     </label>
     <button type="button" class="export" [class.on]="selecting()" (click)="toggleSelecting()">
       <span class="material-symbols-outlined">{{ selecting() ? 'close' : 'checklist' }}</span>
-      <span>{{ selecting() ? 'Cancel' : 'Select' }}</span>
+      <span>{{ selecting() ? ('Cancel' | t) : ('Select' | t) }}</span>
     </button>
     <button type="button" class="export" (click)="exportCsv()">
       <span class="material-symbols-outlined">download</span>
-      <span>Export</span>
+      <span>{{ 'Export' | t }}</span>
     </button>
   </form>
 
   @if (waiting().length) {
-    <article class="eq-card waiting" aria-label="Waiting to sync">
+    <article class="eq-card waiting" [attr.aria-label]="'Waiting to sync' | t">
       <div class="waiting-head">
         <span class="material-symbols-outlined">cloud_off</span>
-        <strong>Waiting to sync ({{ waiting().length }})</strong>
+        <strong>{{ 'Waiting to sync ({0})' | t: waiting().length }}</strong>
         <button type="button" class="sync" [disabled]="syncing()" (click)="syncNow()">
-          {{ syncing() ? 'Syncing…' : 'Sync now' }}
+          {{ syncing() ? ('Syncing…' | t) : ('Sync now' | t) }}
         </button>
       </div>
       <ul>
@@ -54,24 +54,24 @@
             <span class="label">
               {{ w.label }}
               @if (w.people) {
-                <small>split with {{ w.people }}</small>
+                <small>{{ 'split with {0}' | t: w.people }}</small>
               }
               @if (w.failed) {
                 <small class="bad">{{ w.failed }}</small>
               }
             </span>
             <span class="amt">{{ w.amount | money }}</span>
-            <button type="button" class="icon-btn" aria-label="Delete unsent entry" (click)="removeWaiting(w.id)">
+            <button type="button" class="icon-btn" [attr.aria-label]="'Delete unsent entry' | t" (click)="removeWaiting(w.id)">
               <span class="material-symbols-outlined">delete</span>
             </button>
           </li>
         }
       </ul>
-      <p class="hint">Saved on this phone. They are sent automatically once you're online.</p>
+      <p class="hint">{{ 'Saved on this phone. They are sent automatically once you\'re online.' | t }}</p>
     </article>
   }
 
-  <div class="chips" role="tablist" aria-label="Transaction type">
+  <div class="chips" role="tablist" [attr.aria-label]="'Transaction type' | t">
     @for (chip of typeChips; track chip.value) {
       <button
         type="button"
@@ -89,69 +89,69 @@
   @if (showFilters()) {
     <form class="eq-card advanced" [formGroup]="filters" (ngSubmit)="search()">
       <label>
-        <span class="eq-label">Account</span>
+        <span class="eq-label">{{ 'Account' | t }}</span>
         <select formControlName="account_id">
-          <option value="">All accounts</option>
+          <option value="">{{ 'All accounts' | t }}</option>
           @for (a of accounts(); track a.id) {
             <option [value]="a.id">{{ a.name }}</option>
           }
         </select>
       </label>
       <label>
-        <span class="eq-label">Category</span>
+        <span class="eq-label">{{ 'Category' | t }}</span>
         <select formControlName="category_id">
-          <option value="">All categories</option>
+          <option value="">{{ 'All categories' | t }}</option>
           @for (c of categories(); track c.id) {
-            <option [value]="c.id">{{ c.name }}</option>
+            <option [value]="c.id">{{ c.name | t }}</option>
           }
         </select>
       </label>
       <label>
-        <span class="eq-label">Tag</span>
-        <input formControlName="tag" placeholder="e.g. murree" />
+        <span class="eq-label">{{ 'Tag' | t }}</span>
+        <input formControlName="tag" [placeholder]="'e.g. murree' | t" />
       </label>
-      <div class="ranges" role="group" aria-label="Date range">
-        <button type="button" (click)="setRange('month')">This month</button>
-        <button type="button" (click)="setRange('30d')">Last 30 days</button>
-        <button type="button" (click)="setRange('year')">This year</button>
-        <button type="button" (click)="setRange('all')">Any date</button>
+      <div class="ranges" role="group" [attr.aria-label]="'Date range' | t">
+        <button type="button" (click)="setRange('month')">{{ 'This month' | t }}</button>
+        <button type="button" (click)="setRange('30d')">{{ 'Last 30 days' | t }}</button>
+        <button type="button" (click)="setRange('year')">{{ 'This year' | t }}</button>
+        <button type="button" (click)="setRange('all')">{{ 'Any date' | t }}</button>
       </div>
       <div class="pair">
         <label>
-          <span class="eq-label">From</span>
+          <span class="eq-label">{{ 'From' | t }}</span>
           <input type="date" formControlName="date_from" />
         </label>
         <label>
-          <span class="eq-label">To</span>
+          <span class="eq-label">{{ 'To' | t }}</span>
           <input type="date" formControlName="date_to" />
         </label>
       </div>
       <div class="pair">
         <label>
-          <span class="eq-label">Min amount ({{ cur.symbol() }})</span>
+          <span class="eq-label">{{ 'Min amount ({0})' | t: cur.symbol() }}</span>
           <input appMoney formControlName="min_amount" placeholder="0.00" />
         </label>
         <label>
-          <span class="eq-label">Max amount ({{ cur.symbol() }})</span>
-          <input appMoney formControlName="max_amount" placeholder="Any" />
+          <span class="eq-label">{{ 'Max amount ({0})' | t: cur.symbol() }}</span>
+          <input appMoney formControlName="max_amount" [placeholder]="'Any' | t" />
         </label>
       </div>
       <div class="advanced-actions">
-        <button type="button" class="eq-cta-secondary" (click)="resetFilters()">Reset</button>
-        <button type="submit" class="eq-cta-primary">Apply</button>
+        <button type="button" class="eq-cta-secondary" (click)="resetFilters()">{{ 'Reset' | t }}</button>
+        <button type="submit" class="eq-cta-primary">{{ 'Apply' | t }}</button>
       </div>
     </form>
   }
 
   <article class="eq-card summary">
     <div>
-      <p class="eq-label"><span class="dot"></span> Filtered ledger</p>
+      <p class="eq-label"><span class="dot"></span> {{ 'Filtered ledger' | t }}</p>
       <p class="count">
-        {{ loading() ? 'Loading…' : count() + (count() === 1 ? ' transaction found' : ' transactions found') }}
+        {{ loading() ? ('Loading…' | t) : count() + (count() === 1 ? ' transaction found' : ' transactions found') }}
       </p>
     </div>
     <div class="net">
-      <p class="muted">Net flow</p>
+      <p class="muted">{{ 'Net flow' | t }}</p>
       <p class="net-amt" [class.neg]="netFlow() < 0">
         @if (loading()) { — } @else { {{ netFlow() > 0 ? '+' : '' }}{{ netFlow() | money: currency() }} }
       </p>
@@ -159,7 +159,7 @@
   </article>
 
   @if (savedAt(); as at) {
-    <p class="hint" role="status">This month, as saved on this phone {{ at | date: 'd MMM, h:mm a' }}.</p>
+    <p class="hint" role="status">{{ 'This month, as saved on this phone {0}.' | t: (at | date: 'd MMM, h:mm a') }}</p>
   }
 
   @if (error()) {
@@ -175,13 +175,13 @@
       <section class="day">
         <div class="day-head">
           <h2 class="eq-label">{{ group.label }}</h2>
-          <span class="muted">{{ group.rows.length }} {{ group.rows.length === 1 ? 'entry' : 'entries' }}</span>
+          <span class="muted">{{ group.rows.length }} {{ group.rows.length === 1 ? ('entry' | t) : ('entries' | t) }}</span>
         </div>
         <ul class="eq-card rows">
           @for (row of group.rows; track row.id) {
             <li>
               @if (selecting()) {
-                <label class="pick" [attr.aria-label]="'Select ' + (row.merchant || row.note || row.category_name || 'transaction')">
+                <label class="pick" [attr.aria-label]="'Select {0}' | t: (row.merchant || row.note || (row.category_name | t) || ('transaction' | t))">
                   <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
                 </label>
               }
@@ -190,10 +190,10 @@
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
                 <span class="body">
-                  <span class="title">{{ row.merchant || row.note || row.category_name || (row.txn_type | titlecase) }}</span>
+                  <span class="title">{{ row.merchant || row.note || (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
                   <span class="meta">
                     <app-avatar-stack [people]="row.split_people" />
-                    <span [class.in-text]="row.txn_type === 'income'">{{ row.category_name || (row.txn_type | titlecase) }}</span>
+                    <span [class.in-text]="row.txn_type === 'income'">{{ (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
                     · {{ row.account_name }}
                     @if (row.tags) {
                       · {{ hashtags(row.tags) }}
@@ -206,10 +206,10 @@
               </a>
               @if (!savedAt()) {
                 <div class="row-actions">
-                  <button type="button" (click)="quickTag(row.id, row.tags)" aria-label="Edit tags">
+                  <button type="button" (click)="quickTag(row.id, row.tags)" [attr.aria-label]="'Edit tags' | t">
                     <span class="material-symbols-outlined">sell</span>
                   </button>
-                  <button type="button" (click)="showEdits(row.id)" aria-label="Edit history">
+                  <button type="button" (click)="showEdits(row.id)" [attr.aria-label]="'Edit history' | t">
                     <span class="material-symbols-outlined">history</span>
                   </button>
                 </div>
@@ -223,17 +223,17 @@
         @if (hasFilters()) {
           <app-empty-state
             icon="search_off"
-            title="Nothing matches"
-            body="Try a different search or clear the filters."
-            actionLabel="Clear filters"
+            [title]="'Nothing matches' | t"
+            [body]="'Try a different search or clear the filters.' | t"
+            [actionLabel]="'Clear filters' | t"
             (action)="clearAll()"
           />
         } @else {
           <app-empty-state
             icon="receipt_long"
-            title="No transactions yet"
-            body="Log your first expense or income and it will show up here."
-            actionLabel="Add a transaction"
+            [title]="'No transactions yet' | t"
+            [body]="'Log your first expense or income and it will show up here.' | t"
+            [actionLabel]="'Add a transaction' | t"
             actionLink="/expenses/new"
           />
         }
@@ -243,24 +243,24 @@
 
   @if (hasMore()) {
     <button #more type="button" class="eq-cta-secondary more" [disabled]="loadingMore()" (click)="loadMore()">
-      {{ loadingMore() ? 'Loading…' : 'Show older transactions' }}
+      {{ loadingMore() ? ('Loading…' | t) : ('Show older transactions' | t) }}
     </button>
   }
 
   @if (selecting()) {
-    <div class="bulk" role="toolbar" aria-label="Selected transactions">
-      <span class="count">{{ selectedCount() }} selected</span>
-      <button type="button" class="link" (click)="selectAllShown()">All</button>
-      <select #cat aria-label="Set category" [disabled]="!selectedCount() || bulkBusy()" (change)="bulkCategory(cat.value); cat.value = ''">
-        <option value="">Category…</option>
+    <div class="bulk" role="toolbar" [attr.aria-label]="'Selected transactions' | t">
+      <span class="count">{{ '{0} selected' | t: selectedCount() }}</span>
+      <button type="button" class="link" (click)="selectAllShown()">{{ 'All' | t }}</button>
+      <select #cat [attr.aria-label]="'Set category' | t" [disabled]="!selectedCount() || bulkBusy()" (change)="bulkCategory(cat.value); cat.value = ''">
+        <option value="">{{ 'Category…' | t }}</option>
         @for (c of categories(); track c.id) {
-          <option [value]="c.id">{{ c.name }}</option>
+          <option [value]="c.id">{{ c.name | t }}</option>
         }
       </select>
       <button type="button" class="act" [disabled]="!selectedCount() || bulkBusy()" (click)="bulkTag()">
         <span class="material-symbols-outlined">sell</span>
       </button>
-      <button type="button" class="act danger" [disabled]="!selectedCount() || bulkBusy()" (click)="bulkDelete()" aria-label="Delete selected">
+      <button type="button" class="act danger" [disabled]="!selectedCount() || bulkBusy()" (click)="bulkDelete()" [attr.aria-label]="'Delete selected' | t">
         <span class="material-symbols-outlined">delete</span>
       </button>
     </div>
@@ -269,8 +269,8 @@
   @if (edits().length) {
     <aside class="eq-card history">
       <div class="day-head">
-        <h2 class="eq-label">Edit history</h2>
-        <button type="button" class="icon-btn" (click)="edits.set([])" aria-label="Close history">
+        <h2 class="eq-label">{{ 'Edit history' | t }}</h2>
+        <button type="button" class="icon-btn" (click)="edits.set([])" [attr.aria-label]="'Close history' | t">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>

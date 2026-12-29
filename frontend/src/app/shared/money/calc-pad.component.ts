@@ -4,6 +4,8 @@ import { CurrencyService } from '../../core/currency/currency.service';
 import { CalcKey, formatExpression } from './money-calc';
 import { MoneyCalcService } from './money-calc.service';
 import { formatMoney } from './money-format';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface PadKey {
   key: CalcKey;
@@ -16,12 +18,13 @@ interface PadKey {
 @Component({
   selector: 'app-calc-pad',
   standalone: true,
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (calc.isOpen()) {
-      <div #pad class="eq-calc" role="group" aria-label="Calculator" (mousedown)="$event.preventDefault()">
+      <div #pad class="eq-calc" role="group" [attr.aria-label]="'Calculator' | t" (mousedown)="$event.preventDefault()">
         <div class="screen" aria-live="polite">
-          <p #expr class="expr" [class.hint]="!display()">{{ display() || 'Add amounts, e.g. 450 + 300 + 75' }}</p>
+          <p #expr class="expr" [class.hint]="!display()">{{ display() || ('Add amounts, e.g. 450 + 300 + 75' | t) }}</p>
           <p class="sum" [class.empty]="calc.total() === null">{{ calc.multi() ? '= ' : '' }}{{ totalText() }}</p>
         </div>
         <div class="keys">
@@ -32,7 +35,7 @@ interface PadKey {
           }
         </div>
         <div class="actions">
-          <button type="button" class="eq-cta-secondary" (click)="calc.press('clear')">Clear</button>
+          <button type="button" class="eq-cta-secondary" (click)="calc.press('clear')">{{ 'Clear' | t }}</button>
           <button type="button" class="eq-cta-primary" (click)="calc.useTotal()">{{ doneLabel() }}</button>
         </div>
       </div>
@@ -81,7 +84,7 @@ interface PadKey {
         display: grid;
         grid-template-rows: 1.4rem 2.1rem;
         padding: 0.1rem 0.4rem 0.45rem;
-        text-align: right;
+        text-align: end;
       }
 
       .expr {
@@ -184,25 +187,25 @@ export class CalcPadComponent {
     { key: '7', text: '7', label: '7' },
     { key: '8', text: '8', label: '8' },
     { key: '9', text: '9', label: '9' },
-    { key: '/', text: '÷', label: 'Divide', op: true },
+    { key: '/', text: '÷', label: t('Divide'), op: true },
     { key: '4', text: '4', label: '4' },
     { key: '5', text: '5', label: '5' },
     { key: '6', text: '6', label: '6' },
-    { key: '*', text: '×', label: 'Multiply', op: true },
+    { key: '*', text: '×', label: t('Multiply'), op: true },
     { key: '1', text: '1', label: '1' },
     { key: '2', text: '2', label: '2' },
     { key: '3', text: '3', label: '3' },
-    { key: '-', text: '−', label: 'Subtract', op: true },
-    { key: '.', text: '.', label: 'Point' },
+    { key: '-', text: '−', label: t('Subtract'), op: true },
+    { key: '.', text: '.', label: t('Point') },
     { key: '0', text: '0', label: '0' },
-    { key: 'back', text: '⌫', label: 'Backspace' },
-    { key: '+', text: '+', label: 'Add', op: true },
+    { key: 'back', text: '⌫', label: t('Backspace') },
+    { key: '+', text: '+', label: t('Add'), op: true },
   ];
 
   protected readonly display = computed(() => formatExpression(this.calc.expr()));
   protected readonly totalText = computed(() => formatMoney(this.calc.total(), this.cur.symbol()));
   protected readonly doneLabel = computed(() =>
-    this.calc.multi() && this.calc.total() !== null ? `Use ${this.totalText()}` : 'Done',
+    this.calc.multi() && this.calc.total() !== null ? t('Use {0}', this.totalText()) : t('Done'),
   );
 
   constructor() {

@@ -3,14 +3,14 @@
     <div class="brand">
       <div class="logo"><span class="material-symbols-outlined">event_repeat</span></div>
       <div>
-        <h1>Recurring</h1>
-        <p class="meta">Bills and income that repeat</p>
+        <h1>{{ 'Recurring' | t }}</h1>
+        <p class="meta">{{ 'Bills and income that repeat' | t }}</p>
       </div>
     </div>
     @if (rules().length) {
       <button type="button" class="ghost-btn" [disabled]="busy() || preview()" (click)="runDue()">
         <span class="material-symbols-outlined">bolt</span>
-        Post due now
+        {{ 'Post due now' | t }}
       </button>
     }
   </header>
@@ -28,10 +28,10 @@
 
   <section class="rules">
     <div class="section-head">
-      <h2 class="eq-label">Your rules ({{ rules().length }})</h2>
+      <h2 class="eq-label">{{ 'Your rules ({0})' | t: rules().length }}</h2>
       <button type="button" class="add-toggle" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
         <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
-        {{ showForm() ? 'Close' : 'New recurring' }}
+        {{ showForm() ? ('Close' | t) : ('New recurring' | t) }}
       </button>
     </div>
     <ul class="list">
@@ -42,9 +42,9 @@
               <span class="material-symbols-outlined">{{ r.txn_type === 'income' ? 'south_west' : 'event_repeat' }}</span>
             </span>
             <div class="mid">
-              <strong>{{ r.merchant || r.note || (r.frequency | titlecase) }}</strong>
+              <strong>{{ r.merchant || r.note || (r.frequency | titlecase | t) }}</strong>
               <p class="meta">
-                Every {{ r.interval > 1 ? r.interval + ' ' : '' }}{{ r.frequency }}{{ r.interval > 1 ? 's' : '' }}
+                {{ 'Every {0}{1}{2}' | t: (r.interval > 1 ? r.interval + ' ' : '') : r.frequency : (r.interval > 1 ? 's' : '') }}
                 @if (r.account_name) {
                   · {{ r.account_name }}
                 }
@@ -56,9 +56,9 @@
               </strong>
               <p class="meta">
                 @if (r.is_active) {
-                  Next {{ r.next_run_on | date: 'd MMM' }}
+                  {{ 'Next {0}' | t: (r.next_run_on | date: 'd MMM') }}
                 } @else {
-                  Paused
+                  {{ 'Paused' | t }}
                 }
               </p>
             </div>
@@ -66,46 +66,46 @@
           <div class="buttons">
             <button type="button" class="pill" [disabled]="preview()" (click)="toggleActive(r)">
               <span class="material-symbols-outlined">{{ r.is_active ? 'pause' : 'play_arrow' }}</span>
-              {{ r.is_active ? 'Pause' : 'Resume' }}
+              {{ r.is_active ? ('Pause' | t) : ('Resume' | t) }}
             </button>
             <button type="button" class="pill danger" [disabled]="preview()" (click)="remove(r)">
               <span class="material-symbols-outlined">delete</span>
-              Delete
+              {{ 'Delete' | t }}
             </button>
           </div>
         </li>
       } @empty {
         <li class="empty eq-card">
           <span class="material-symbols-outlined">event_repeat</span>
-          <p>No recurring bills yet. Add rent, internet or salary so they post themselves.</p>
+          <p>{{ 'No recurring bills yet. Add rent, internet or salary so they post themselves.' | t }}</p>
         </li>
       }
     </ul>
   </section>
 
   <form class="eq-card form" [class.open]="showForm()" [formGroup]="form" (ngSubmit)="save()">
-    <h3>New recurring</h3>
-    <div class="seg" role="radiogroup" aria-label="Type">
+    <h3>{{ 'New recurring' | t }}</h3>
+    <div class="seg" role="radiogroup" [attr.aria-label]="'Type' | t">
       <label [class.on]="form.controls.txn_type.value === 'expense'">
-        <input type="radio" formControlName="txn_type" value="expense" /> Expense
+        <input type="radio" formControlName="txn_type" value="expense" /> {{ 'Expense' | t }}
       </label>
       <label [class.on]="form.controls.txn_type.value === 'income'">
-        <input type="radio" formControlName="txn_type" value="income" /> Income
+        <input type="radio" formControlName="txn_type" value="income" /> {{ 'Income' | t }}
       </label>
     </div>
     <div class="split">
       <label class="field">
-        <span>Merchant</span>
-        <input formControlName="merchant" placeholder="Nayatel, K-Electric…" />
+        <span>{{ 'Merchant' | t }}</span>
+        <input formControlName="merchant" [placeholder]="'Nayatel, K-Electric…' | t" />
       </label>
       <label class="field">
-        <span>Amount ({{ cur.symbol() }})</span>
+        <span>{{ 'Amount ({0})' | t: cur.symbol() }}</span>
         <input appMoney appMoneyCalc formControlName="amount" placeholder="0.00" />
       </label>
     </div>
     <div class="split even">
       <label class="field">
-        <span>Account</span>
+        <span>{{ 'Account' | t }}</span>
         <select formControlName="account_id">
           @for (a of accounts(); track a.id) {
             <option [value]="a.id">{{ a.name }}</option>
@@ -113,40 +113,40 @@
         </select>
       </label>
       <label class="field">
-        <span>Category</span>
+        <span>{{ 'Category' | t }}</span>
         <select formControlName="category_id">
-          <option value="">None</option>
+          <option value="">{{ 'None' | t }}</option>
           @for (c of categories(); track c.id) {
-            <option [value]="c.id">{{ c.name }}</option>
+            <option [value]="c.id">{{ c.name | t }}</option>
           }
         </select>
       </label>
     </div>
     <div class="split three">
       <label class="field">
-        <span>Frequency</span>
+        <span>{{ 'Frequency' | t }}</span>
         <select formControlName="frequency">
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
-          <option value="yearly">Yearly</option>
+          <option value="daily">{{ 'Daily' | t }}</option>
+          <option value="weekly">{{ 'Weekly' | t }}</option>
+          <option value="monthly">{{ 'Monthly' | t }}</option>
+          <option value="yearly">{{ 'Yearly' | t }}</option>
         </select>
       </label>
       <label class="field">
-        <span>Every</span>
+        <span>{{ 'Every' | t }}</span>
         <input formControlName="interval" type="number" min="1" max="24" inputmode="numeric" placeholder="1" />
       </label>
       <label class="field">
-        <span>Starts on</span>
+        <span>{{ 'Starts on' | t }}</span>
         <input formControlName="start_on" type="date" />
       </label>
     </div>
     <label class="field">
-      <span>Note</span>
-      <input formControlName="note" placeholder="Optional" />
+      <span>{{ 'Note' | t }}</span>
+      <input formControlName="note" [placeholder]="'Optional' | t" />
     </label>
     <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid || preview()">
-      Add recurring
+      {{ 'Add recurring' | t }}
     </button>
   </form>
 </section>

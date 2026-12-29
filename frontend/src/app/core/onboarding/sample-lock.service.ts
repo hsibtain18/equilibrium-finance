@@ -4,6 +4,7 @@ import { Observable, map, of, tap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { LedgerService } from '../api/ledger.service';
+import { t } from '../i18n/t';
 
 @Injectable({ providedIn: 'root' })
 export class SampleLockService {
@@ -12,7 +13,7 @@ export class SampleLockService {
 
   readonly locked = signal(false);
   readonly message = signal(
-    'Clear sample data first, then you can add or edit. Sample data is for exploring only.',
+    t('Clear sample data first, then you can add or edit. Sample data is for exploring only.'),
   );
 
   /** Returns true when writes are allowed. */

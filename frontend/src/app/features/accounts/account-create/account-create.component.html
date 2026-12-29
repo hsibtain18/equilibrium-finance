@@ -1,11 +1,11 @@
 <section class="page">
   <header>
-    <a routerLink="/accounts" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/accounts" class="back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
     <div>
-      <h1>Create account</h1>
-      <p class="sub">Bank, cash, wallet or card — all in {{ cur.code() }}</p>
+      <h1>{{ 'Create account' | t }}</h1>
+      <p class="sub">{{ 'Bank, cash, wallet or card — all in {0}' | t: cur.code() }}</p>
     </div>
   </header>
 
@@ -15,23 +15,23 @@
 
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="eq-card amount">
-      <label for="opening">Opening balance</label>
+      <label for="opening">{{ 'Opening balance' | t }}</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
         <input id="opening" appMoney [appMoneyNegative]="true" formControlName="opening_balance" placeholder="0.00"
           [style.width.ch]="widthCh(form.controls.opening_balance.value)" />
       </div>
-      <small>Use a negative number for credit card debt</small>
+      <small>{{ 'Use a negative number for credit card debt' | t }}</small>
     </div>
 
     <div class="eq-card fields">
       <label class="field">
-        <span>Account name</span>
-        <input formControlName="name" placeholder="e.g. My savings account" />
+        <span>{{ 'Account name' | t }}</span>
+        <input formControlName="name" [placeholder]="'e.g. My savings account' | t" />
       </label>
 
       <fieldset class="field">
-        <legend>Type</legend>
+        <legend>{{ 'Type' | t }}</legend>
         <div class="types" role="radiogroup">
           @for (type of types; track type.value) {
             <label class="type" [class.on]="form.controls.account_type.value === type.value">
@@ -50,7 +50,7 @@
 
     <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">check</span>
-      {{ submitting() ? 'Saving…' : 'Save account' }}
+      {{ submitting() ? ('Saving…' | t) : ('Save account' | t) }}
     </button>
   </form>
 </section>

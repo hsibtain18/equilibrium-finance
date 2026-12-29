@@ -10,11 +10,13 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { ItemActionsService } from '../../../shared/manage/item-actions.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-accounts-list',
   standalone: true,
-  imports: [MoneyPipe, EmptyStateComponent, SkeletonComponent, RouterLink],
+  imports: [TPipe, MoneyPipe, EmptyStateComponent, SkeletonComponent, RouterLink],
   templateUrl: './accounts-list.component.html',
   styleUrl: './accounts-list.component.scss',
 })
@@ -54,7 +56,7 @@ export class AccountsListComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Could not load accounts.');
+        this.error.set(t('Could not load accounts.'));
         this.loading.set(false);
       },
     });
@@ -62,24 +64,24 @@ export class AccountsListComponent implements OnInit {
 
   async manage(account: AccountPublic): Promise<void> {
     const action = await this.actions.menu(account.name, [
-      { id: 'edit', text: 'Edit name or balance' },
-      { id: 'type', text: 'Change type' },
-      { id: 'delete', text: 'Delete account', destructive: true },
+      { id: 'edit', text: t('Edit name or balance') },
+      { id: 'type', text: t('Change type') },
+      { id: 'delete', text: t('Delete account'), destructive: true },
     ]);
     if (action === 'edit') {
-      const values = await this.confirm.form('Edit account', [
-        { name: 'name', label: 'Name', value: account.name },
-        { name: 'balance', label: 'Balance', type: 'number', value: String(Number(account.balance)) },
+      const values = await this.confirm.form(t('Edit account'), [
+        { name: 'name', label: t('Name'), value: account.name },
+        { name: 'balance', label: t('Balance'), type: 'number', value: String(Number(account.balance)) },
       ]);
       if (!values?.['name']) return;
       const balance = values['balance'] === '' ? undefined : values['balance'];
-      if (await this.actions.run(this.ledger.updateAccount(account.id, { name: values['name'], balance }), 'Account saved.')) this.load();
+      if (await this.actions.run(this.ledger.updateAccount(account.id, { name: values['name'], balance }), t('Account saved.'))) this.load();
     } else if (action === 'type') {
-      const type = await this.actions.menu('Account type', ['cash', 'bank', 'wallet', 'credit'].map((id) => ({ id, text: this.labelFor(id) })));
-      if (type && (await this.actions.run(this.ledger.updateAccount(account.id, { account_type: type }), 'Account saved.'))) this.load();
+      const type = await this.actions.menu(t('Account type'), ['cash', 'bank', 'wallet', 'credit'].map((id) => ({ id, text: this.labelFor(id) })));
+      if (type && (await this.actions.run(this.ledger.updateAccount(account.id, { account_type: type }), t('Account saved.')))) this.load();
     } else if (action === 'delete') {
-      if (!(await this.actions.confirmDelete(`Delete "${account.name}"?`, 'Only an account with no transactions can be deleted.'))) return;
-      if (await this.actions.run(this.ledger.deleteAccount(account.id), 'Account deleted.')) this.load();
+      if (!(await this.actions.confirmDelete(t('Delete "{0}"?', account.name), t('Only an account with no transactions can be deleted.')))) return;
+      if (await this.actions.run(this.ledger.deleteAccount(account.id), t('Account deleted.'))) this.load();
     }
   }
 
@@ -103,13 +105,13 @@ export class AccountsListComponent implements OnInit {
   labelFor(type: string): string {
     switch (type) {
       case 'bank':
-        return 'Current account';
+        return t('Current account');
       case 'wallet':
-        return 'Digital wallet';
+        return t('Digital wallet');
       case 'credit':
         return 'Credit / liability';
       default:
-        return 'Cash';
+        return t('Cash');
     }
   }
 }

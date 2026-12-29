@@ -5,6 +5,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { UserPublic } from '../../../core/auth/auth.models';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 /** A brand-new account, even when the server does not add new=1 to the return link. */
 const FRESH_ACCOUNT_MS = 10 * 60_000;
@@ -18,14 +20,14 @@ export function accountJustCreated(user: Pick<UserPublic, 'created_at'>, now = D
 @Component({
   selector: 'app-social-callback',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   template: `
     <section class="wait">
       @if (error()) {
         <p class="error">{{ error() }}</p>
-        <a routerLink="/auth/login">Back to sign in</a>
+        <a routerLink="/auth/login">{{ 'Back to sign in' | t }}</a>
       } @else {
-        <p>Signing you in…</p>
+        <p>{{ 'Signing you in…' | t }}</p>
       }
     </section>
   `,
@@ -52,7 +54,7 @@ export class SocialCallbackComponent implements OnInit {
   ngOnInit(): void {
     const code = this.route.snapshot.queryParamMap.get('code');
     if (!code) {
-      this.error.set('Google sign-in did not return a code.');
+      this.error.set(t('Google sign-in did not return a code.'));
       return;
     }
     this.auth.exchangeSocialCode(code).subscribe({
@@ -67,12 +69,12 @@ export class SocialCallbackComponent implements OnInit {
           },
           error: () => {
             this.auth.logout();
-            this.error.set('Signed in but the session could not be verified.');
+            this.error.set(t('Signed in but the session could not be verified.'));
           },
         });
       },
       error: (err) => {
-        this.error.set(apiErrorMessage(err, 'Google sign-in could not be finished.'));
+        this.error.set(apiErrorMessage(err, t('Google sign-in could not be finished.')));
       },
     });
   }

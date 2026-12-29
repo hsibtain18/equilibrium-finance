@@ -1,7 +1,7 @@
 <form class="sheet" [formGroup]="form" (ngSubmit)="submit()">
   <header>
-    <h2>Quick add</h2>
-    <button type="button" class="icon-btn" aria-label="Close" (click)="closed.emit()">
+    <h2>{{ 'Quick add' | t }}</h2>
+    <button type="button" class="icon-btn" [attr.aria-label]="'Close' | t" (click)="closed.emit()">
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
@@ -9,7 +9,7 @@
   @if (preview()) {
     <p class="preview" role="status">
       <span class="material-symbols-outlined">visibility</span>
-      Sample data is view-only. Clear it from Home to start logging.
+      {{ 'Sample data is view-only. Clear it from Home to start logging.' | t }}
     </p>
   }
 
@@ -21,12 +21,12 @@
       appMoney
       appMoneyCalc
       placeholder="0.00"
-      aria-label="Amount"
+      [attr.aria-label]="'Amount' | t"
     />
   </label>
 
   @if (repeats().length) {
-    <div class="repeats" role="group" aria-label="Repeat a recent expense">
+    <div class="repeats" role="group" [attr.aria-label]="'Repeat a recent expense' | t">
       @for (r of repeats(); track $index) {
         <button type="button" class="repeat" (click)="repeat(r)">
           <span class="material-symbols-outlined">replay</span>
@@ -41,8 +41,8 @@
       <span class="material-symbols-outlined">storefront</span>
       <input
         formControlName="merchant"
-        placeholder="Where? (optional)"
-        aria-label="Merchant"
+        [placeholder]="'Where? (optional)' | t"
+        [attr.aria-label]="'Merchant' | t"
         autocomplete="off"
         (focus)="merchantFocused.set(true)"
         (blur)="merchantFocused.set(false)"
@@ -62,11 +62,11 @@
     (apply)="form.controls.category_id.setValue($event)"
   />
 
-  <p class="label">Category</p>
-  <div class="chips" role="radiogroup" aria-label="Category" (change)="categoryChosen.set(true)">
+  <p class="label">{{ 'Category' | t }}</p>
+  <div class="chips" role="radiogroup" [attr.aria-label]="'Category' | t" (change)="categoryChosen.set(true)">
     <label class="chip" [class.on]="!categoryId()">
       <input type="radio" formControlName="category_id" value="" />
-      None
+      {{ 'None' | t }}
     </label>
     @for (c of categories(); track c.id) {
       <label class="chip" [class.on]="categoryId() === c.id">
@@ -74,14 +74,14 @@
         @if (c.icon) {
           <span class="material-symbols-outlined">{{ c.icon }}</span>
         }
-        {{ c.name }}
+        {{ c.name | t }}
       </label>
     }
   </div>
 
-  <p class="label">Paid from</p>
+  <p class="label">{{ 'Paid from' | t }}</p>
   @if (accounts().length) {
-    <div class="chips" role="radiogroup" aria-label="Account">
+    <div class="chips" role="radiogroup" [attr.aria-label]="'Account' | t">
       @for (a of accounts(); track a.id) {
         <label class="chip" [class.on]="accountId() === a.id">
           <input type="radio" formControlName="account_id" [value]="a.id" />
@@ -93,7 +93,7 @@
   } @else if (!loading()) {
     <a class="empty" routerLink="/accounts/new" (click)="closed.emit()">
       <span class="material-symbols-outlined">add_card</span>
-      Add an account first
+      {{ 'Add an account first' | t }}
     </a>
   }
 
@@ -102,13 +102,13 @@
   }
 
   <div class="actions">
-    <button type="button" class="eq-cta-secondary" (click)="moreOptions()">More options</button>
+    <button type="button" class="eq-cta-secondary" (click)="moreOptions()">{{ 'More options' | t }}</button>
     <button
       type="submit"
       class="eq-cta-primary"
       [disabled]="submitting() || preview() || loading() || !accounts().length"
     >
-      {{ submitting() ? 'Saving…' : 'Save' }}
+      {{ submitting() ? ('Saving…' | t) : ('Save' | t) }}
     </button>
   </div>
 </form>

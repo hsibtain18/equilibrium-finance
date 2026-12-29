@@ -1,5 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 interface MoreItem {
   path: string;
@@ -12,10 +14,10 @@ interface MoreItem {
 @Component({
   selector: 'app-more',
   standalone: true,
-  imports: [RouterLink],
+  imports: [TPipe, RouterLink],
   template: `
     <section class="page">
-      <header class="topbar"><h1>More</h1></header>
+      <header class="topbar"><h1>{{ 'More' | t }}</h1></header>
       <ul class="list eq-card">
         @for (item of items; track item.path) {
           <li>
@@ -25,7 +27,7 @@ interface MoreItem {
                 <strong>{{ item.title }}</strong>
                 <small>{{ item.hint }}</small>
               </span>
-              <span class="material-symbols-outlined chev">chevron_right</span>
+              <span class="material-symbols-outlined chev flip">chevron_right</span>
             </a>
           </li>
         }
@@ -89,12 +91,12 @@ interface MoreItem {
 })
 export class MoreComponent {
   readonly items: MoreItem[] = [
-    { path: '/transactions', icon: 'receipt_long', title: 'Transactions', hint: 'Search, filter and export' },
-    { path: '/budgets', icon: 'donut_large', title: 'Budgets & goals', hint: 'Monthly limits and savings goals' },
-    { path: '/reports', icon: 'insights', title: 'Reports', hint: 'Where your money went, month by month' },
-    { path: '/groups', icon: 'luggage', title: 'Trips & groups', hint: 'Shared ledgers and settling up' },
-    { path: '/recurring', icon: 'event_repeat', title: 'Recurring', hint: 'Bills and income on a schedule' },
-    { path: '/settings', icon: 'settings', title: 'Settings', hint: 'Profile, country, notifications' },
-    { path: '/categories/new', icon: 'category', title: 'Categories', hint: 'Add, rename or delete' },
+    { path: '/transactions', icon: 'receipt_long', title: t('Transactions'), hint: t('Search, filter and export') },
+    { path: '/budgets', icon: 'donut_large', title: t('Budgets & goals'), hint: t('Monthly limits and savings goals') },
+    { path: '/reports', icon: 'insights', title: t('Reports'), hint: t('Where your money went, month by month') },
+    { path: '/groups', icon: 'luggage', title: t('Trips & groups'), hint: t('Shared ledgers and settling up') },
+    { path: '/recurring', icon: 'event_repeat', title: t('Recurring'), hint: t('Bills and income on a schedule') },
+    { path: '/settings', icon: 'settings', title: t('Settings'), hint: t('Profile, country, notifications') },
+    { path: '/categories/new', icon: 'category', title: t('Categories'), hint: t('Add, rename or delete') },
   ];
 }

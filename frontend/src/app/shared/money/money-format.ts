@@ -3,6 +3,8 @@
  * decimals. Whole amounts show no decimals ("Rs 1,200"); anything with cents shows two ("Rs 12.50").
  */
 
+import { isolate } from '../../core/i18n/t';
+
 const GROUPING = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export function groupDigits(digits: string): string {
@@ -26,7 +28,7 @@ export function formatMoney(value: number | string | null | undefined, symbol: s
   const safe = Number.isFinite(n) ? n : 0;
   const text = formatAmount(safe);
   const sign = safe < 0 && Math.round(Math.abs(safe) * 100) > 0 ? '-' : '';
-  return symbol === '$' ? `${sign}$${text}` : `${sign}${symbol}\u00a0${text}`;
+  return isolate(symbol === '$' ? `${sign}$${text}` : `${sign}${symbol}\u00a0${text}`);
 }
 
 /** Text typed into an amount box → number, or null when empty. Commas are ignored. */

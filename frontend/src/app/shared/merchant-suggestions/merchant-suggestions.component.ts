@@ -4,6 +4,8 @@ import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'r
 
 import { MerchantSuggestion } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Dropdown of merchant matches for a text field. The parent owns the input and
@@ -12,6 +14,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 @Component({
   selector: 'app-merchant-suggestions',
   standalone: true,
+  imports: [TPipe],
   templateUrl: './merchant-suggestions.component.html',
   styleUrl: './merchant-suggestions.component.scss',
 })
@@ -49,8 +52,8 @@ export class MerchantSuggestionsComponent {
   meta(item: MerchantSuggestion): string {
     const parts: string[] = [];
     if (item.category_hint) parts.push(item.category_hint);
-    if (item.source === 'history') parts.push(item.use_count > 1 ? `Used ${item.use_count}×` : 'Used before');
-    if (item.source === 'popular') parts.push('Popular');
+    if (item.source === 'history') parts.push(item.use_count > 1 ? t('Used {0}×', item.use_count) : t('Used before'));
+    if (item.source === 'popular') parts.push(t('Popular'));
     return parts.join(' · ');
   }
 }

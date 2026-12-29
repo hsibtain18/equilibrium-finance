@@ -15,6 +15,8 @@ import {
 import { LedgerService } from '../../../core/api/ledger.service';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 const ICONS: Record<string, string> = {
   create_account: 'account_balance',
@@ -27,16 +29,16 @@ const ICONS: Record<string, string> = {
 };
 
 const LEVEL_LABEL: Record<SampleQuery['level'], string> = {
-  simple: 'Simple',
-  nested: 'Several steps in one query',
-  question: 'Questions',
+  simple: t('Simple'),
+  nested: t('Several steps in one query'),
+  question: t('Questions'),
 };
 
 /** One text becomes one plan of ordered steps. Preview first, nothing is saved until Apply. */
 @Component({
   selector: 'app-ai-plan',
   standalone: true,
-  imports: [MoneyPipe, FormsModule],
+  imports: [TPipe, MoneyPipe, FormsModule],
   templateUrl: './ai-plan.component.html',
   styleUrl: './ai-plan.component.scss',
 })
@@ -92,12 +94,12 @@ export class AiPlanComponent implements OnInit {
 
   quotaLabel(): string {
     const q = this.quota();
-    if (!q) return 'Checking your AI queries…';
-    if (!q.enforced) return 'AI queries are not limited right now';
+    if (!q) return t('Checking your AI queries…');
+    if (!q.enforced) return t('AI queries are not limited right now');
     if (q.remaining > 0) {
-      return `${q.remaining} of ${q.limit} AI queries left (resets ${q.window_hours} h after each use)`;
+      return t('{0} of {1} AI queries left (resets {2} h after each use)', q.remaining, q.limit, q.window_hours);
     }
-    return `All ${q.limit} AI queries used. Next one ${this.waitLabel(q.next_available_at)}`;
+    return t('All {0} AI queries used. Next one {1}', q.limit, this.waitLabel(q.next_available_at));
   }
 
   waitLabel(iso: string | null): string {
@@ -105,8 +107,8 @@ export class AiPlanComponent implements OnInit {
     const minutes = Math.max(Math.ceil((new Date(iso).getTime() - Date.now()) / 60000), 1);
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    if (h && m) return `in ${h} h ${m} min`;
-    return h ? `in ${h} h` : `in ${m} min`;
+    if (h && m) return t('in {0} h {1} min', h, m);
+    return h ? t('in {0} h', h) : t('in {0} min', m);
   }
 
   icon(type: string): string {
@@ -153,7 +155,7 @@ export class AiPlanComponent implements OnInit {
       error: (err) => {
         this.running.set(false);
         this.plan.set(null);
-        this.error.set(apiErrorMessage(err, 'Could not read that.'));
+        this.error.set(apiErrorMessage(err, t('Could not read that.')));
         this.refreshQuota(); // an off-topic text still uses a query
       },
     });
@@ -176,7 +178,7 @@ export class AiPlanComponent implements OnInit {
     );
     this.ledger.previewPlan(actions).subscribe({
       next: (res) => this.plan.set({ ...res, quota: current.quota, deferred: current.deferred }),
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not re-check the plan.')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not re-check the plan.'))),
     });
   }
 
@@ -192,7 +194,7 @@ export class AiPlanComponent implements OnInit {
       },
       error: (err) => {
         this.applying.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not save the plan.'));
+        this.error.set(apiErrorMessage(err, t('Could not save the plan.')));
       },
     });
   }

@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { TransactionPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { ToastService } from '../toast/toast.service';
+import { t } from '../../core/i18n/t';
 
 export interface DeleteOutcome {
   deleted: TransactionPublic[];
@@ -26,7 +27,7 @@ export class TransactionActionsService {
       rows.map((txn) =>
         this.ledger.deleteTransaction(txn.id).pipe(
           map(() => ({ txn, error: null as string | null })),
-          catchError((err) => of({ txn, error: apiErrorMessage(err, 'Could not delete') })),
+          catchError((err) => of({ txn, error: apiErrorMessage(err, t('Could not delete')) })),
         ),
       ),
     ).pipe(
@@ -45,21 +46,21 @@ export class TransactionActionsService {
   private announce(outcome: DeleteOutcome): void {
     const { deleted, failed } = outcome;
     if (!deleted.length) {
-      this.toast.error(failed[0]?.reason ?? 'Nothing was deleted.');
+      this.toast.error(failed[0]?.reason ?? t('Nothing was deleted.'));
       return;
     }
-    const text = deleted.length === 1 ? 'Transaction deleted' : `${deleted.length} transactions deleted`;
-    const note = failed.length ? ` · ${failed.length} could not be deleted` : '';
-    this.toast.show(text + note, { action: { label: 'Undo', run: () => this.restore(deleted) } });
+    const text = deleted.length === 1 ? t('Transaction deleted') : t('{0} transactions deleted', deleted.length);
+    const note = failed.length ? t(' · {0} could not be deleted', failed.length) : '';
+    this.toast.show(text + note, { action: { label: t('Undo'), run: () => this.restore(deleted) } });
   }
 
   private restore(rows: TransactionPublic[]): void {
     forkJoin(rows.map((txn) => this.recreate(txn))).subscribe({
       next: () => {
         this.ledger.changed.next();
-        this.toast.show(rows.length === 1 ? 'Transaction restored' : `${rows.length} transactions restored`);
+        this.toast.show(rows.length === 1 ? t('Transaction restored') : t('{0} transactions restored', rows.length));
       },
-      error: () => this.toast.error('Could not restore everything.'),
+      error: () => this.toast.error(t('Could not restore everything.')),
     });
   }
 

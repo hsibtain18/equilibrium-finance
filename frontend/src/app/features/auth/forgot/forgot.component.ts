@@ -5,50 +5,52 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ToastService } from '../../../shared/toast/toast.service';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 /** Forgot password: ask for a code by email, then type it with a new password. */
 @Component({
   selector: 'app-forgot',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [TPipe, ReactiveFormsModule, RouterLink],
   template: `
     <section class="page">
-      <h1>Reset password</h1>
+      <h1>{{ 'Reset password' | t }}</h1>
       @if (step() === 'email') {
-        <p>Enter your email and we'll send you a 6-digit code.</p>
+        <p>{{ 'Enter your email and we\\'ll send you a 6-digit code.' | t }}</p>
         <form class="eq-card" [formGroup]="emailForm" (ngSubmit)="sendCode()">
           <label>
-            <span>Email address</span>
+            <span>{{ 'Email address' | t }}</span>
             <input formControlName="email" type="email" autocomplete="email" placeholder="name@example.com" />
           </label>
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
           }
           <button class="eq-cta-primary" type="submit" [disabled]="busy() || emailForm.invalid">
-            {{ busy() ? 'Sending…' : 'Send code' }}
+            {{ busy() ? ('Sending…' | t) : ('Send code' | t) }}
           </button>
         </form>
       } @else {
-        <p>If {{ emailForm.controls.email.value }} has an account, a code is on its way. It works for 15 minutes.</p>
+        <p>{{ 'If {0} has an account, a code is on its way. It works for 15 minutes.' | t: emailForm.controls.email.value }}</p>
         <form class="eq-card" [formGroup]="resetForm" (ngSubmit)="reset()">
           <label>
-            <span>Code</span>
+            <span>{{ 'Code' | t }}</span>
             <input formControlName="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
           </label>
           <label>
-            <span>New password (at least 10 characters)</span>
+            <span>{{ 'New password (at least 10 characters)' | t }}</span>
             <input formControlName="password" type="password" autocomplete="new-password" />
           </label>
           @if (error()) {
             <p class="error" role="alert">{{ error() }}</p>
           }
           <button class="eq-cta-primary" type="submit" [disabled]="busy() || resetForm.invalid">
-            {{ busy() ? 'Saving…' : 'Set new password' }}
+            {{ busy() ? ('Saving…' | t) : ('Set new password' | t) }}
           </button>
-          <button type="button" class="link" (click)="step.set('email')">Send another code</button>
+          <button type="button" class="link" (click)="step.set('email')">{{ 'Send another code' | t }}</button>
         </form>
       }
-      <a routerLink="/auth/login">Back to sign in</a>
+      <a routerLink="/auth/login">{{ 'Back to sign in' | t }}</a>
     </section>
   `,
   styles: `
@@ -71,7 +73,7 @@ import { ToastService } from '../../../shared/toast/toast.service';
     form {
       display: grid;
       gap: 0.85rem;
-      text-align: left;
+      text-align: start;
     }
     label {
       display: grid;
@@ -132,7 +134,7 @@ export class ForgotComponent {
         this.resetForm.reset();
         this.step.set('code');
       },
-      error: (err) => this.fail(err, 'Could not send the code.'),
+      error: (err) => this.fail(err, t('Could not send the code.')),
     });
   }
 
@@ -143,18 +145,18 @@ export class ForgotComponent {
     const { code, password } = this.resetForm.getRawValue();
     this.auth.resetPassword(this.emailForm.controls.email.value, code.trim(), password).subscribe({
       next: () => {
-        this.toast.show('Password changed. Sign in with the new one.');
+        this.toast.show(t('Password changed. Sign in with the new one.'));
         void this.router.navigateByUrl('/auth/login');
       },
-      error: (err) => this.fail(err, 'Could not change the password.'),
+      error: (err) => this.fail(err, t('Could not change the password.')),
     });
   }
 
   private fail(err: unknown, fallback: string): void {
     this.busy.set(false);
     const status = (err as { status?: number })?.status;
-    if (status === 0) this.error.set('This needs an internet connection.');
-    else if (status === 404) this.error.set('The server needs to be updated before this works.');
+    if (status === 0) this.error.set(t('This needs an internet connection.'));
+    else if (status === 404) this.error.set(t('The server needs to be updated before this works.'));
     else this.error.set(apiErrorMessage(err, fallback));
   }
 }

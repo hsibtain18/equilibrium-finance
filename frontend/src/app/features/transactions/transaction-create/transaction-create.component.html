@@ -1,9 +1,9 @@
 <section class="page">
   <header>
-    <a routerLink="/home" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/home" class="back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>Add transaction</h1>
+    <h1>{{ 'Add transaction' | t }}</h1>
   </header>
 
   @if (preview()) {
@@ -11,21 +11,21 @@
   }
 
   <form [formGroup]="form" (ngSubmit)="submit()">
-    <div class="segmented" role="radiogroup" aria-label="Type">
+    <div class="segmented" role="radiogroup" [attr.aria-label]="'Type' | t">
       <label [class.on]="form.controls.txn_type.value === 'expense'">
         <input type="radio" formControlName="txn_type" value="expense" />
         <span class="material-symbols-outlined">north_east</span>
-        Expense
+        {{ 'Expense' | t }}
       </label>
       <label [class.on]="form.controls.txn_type.value === 'income'">
         <input type="radio" formControlName="txn_type" value="income" />
         <span class="material-symbols-outlined">south_west</span>
-        Income
+        {{ 'Income' | t }}
       </label>
     </div>
 
     <div class="eq-card amount">
-      <label for="txn-amount">Amount</label>
+      <label for="txn-amount">{{ 'Amount' | t }}</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
         <input id="txn-amount" appMoney appMoneyCalc formControlName="amount" placeholder="0.00"
@@ -35,13 +35,13 @@
 
     <div class="eq-card fields">
       <label class="field">
-        <span>Merchant</span>
-        <input formControlName="merchant" placeholder="Optional" />
+        <span>{{ 'Merchant' | t }}</span>
+        <input formControlName="merchant" [placeholder]="'Optional' | t" />
       </label>
 
       <div class="row">
         <label class="field">
-          <span>Account</span>
+          <span>{{ 'Account' | t }}</span>
           <select formControlName="account_id">
             @for (account of accounts(); track account.id) {
               <option [value]="account.id">{{ account.name }}</option>
@@ -49,11 +49,11 @@
           </select>
         </label>
         <label class="field">
-          <span>Category</span>
+          <span>{{ 'Category' | t }}</span>
           <select formControlName="category_id">
-            <option value="">Uncategorized</option>
+            <option value="">{{ 'Uncategorized' | t }}</option>
             @for (category of categories(); track category.id) {
-              <option [value]="category.id">{{ category.name }}</option>
+              <option [value]="category.id">{{ category.name | t }}</option>
             }
           </select>
         </label>
@@ -61,12 +61,12 @@
 
       <div class="row">
         <label class="field">
-          <span>Date</span>
+          <span>{{ 'Date' | t }}</span>
           <input formControlName="occurred_on" type="date" />
         </label>
         <label class="field">
-          <span>Note</span>
-          <input formControlName="note" placeholder="Optional" />
+          <span>{{ 'Note' | t }}</span>
+          <input formControlName="note" [placeholder]="'Optional' | t" />
         </label>
       </div>
     </div>
@@ -77,7 +77,7 @@
 
     <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">check</span>
-      {{ submitting() ? 'Saving…' : 'Save transaction' }}
+      {{ submitting() ? ('Saving…' | t) : ('Save transaction' | t) }}
     </button>
   </form>
 </section>

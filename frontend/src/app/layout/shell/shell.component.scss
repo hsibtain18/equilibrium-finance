@@ -182,7 +182,7 @@ ion-tab-button.tab-selected {
   }
 
   .content {
-    margin-left: var(--eq-side-width);
+    margin-inline-start: var(--eq-side-width);
     padding-bottom: 2rem;
   }
 
@@ -195,7 +195,7 @@ ion-tab-button.tab-selected {
     gap: 1rem;
     padding: 1rem 0.75rem;
     background: var(--eq-surface-container-low);
-    border-right: 1px solid color-mix(in srgb, var(--eq-outline-variant) 40%, transparent);
+    border-inline-end: 1px solid color-mix(in srgb, var(--eq-outline-variant) 40%, transparent);
     overflow-y: auto;
     z-index: 40;
   }

@@ -11,11 +11,13 @@ import { CurrencyService } from '../../core/currency/currency.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { localToday } from '../../shared/date/local-date';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
+  imports: [TPipe, MoneyInputDirective, MoneyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
@@ -63,7 +65,7 @@ export class RecurringComponent implements OnInit {
   reload(): void {
     this.ledger.listRecurring().subscribe({
       next: (rows) => this.rules.set(rows),
-      error: () => this.error.set('Could not load recurring rules.'),
+      error: () => this.error.set(t('Could not load recurring rules.')),
     });
   }
 
@@ -93,7 +95,7 @@ export class RecurringComponent implements OnInit {
         },
         error: (err) => {
           this.busy.set(false);
-          this.error.set(apiErrorMessage(err, 'Could not create recurring rule.'));
+          this.error.set(apiErrorMessage(err, t('Could not create recurring rule.')));
         },
       });
   }
@@ -102,22 +104,22 @@ export class RecurringComponent implements OnInit {
     if (this.preview()) return;
     this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(apiErrorMessage(err, 'Update failed')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Update failed'))),
     });
   }
 
   async remove(rule: RecurringPublic): Promise<void> {
     if (this.preview()) return;
     const ok = await this.confirm.ask({
-      header: 'Delete recurring?',
-      message: `“${rule.merchant || rule.note || rule.frequency}” will stop being logged.`,
-      confirmText: 'Delete',
+      header: t('Delete recurring?'),
+      message: t('“{0}” will stop being logged.', rule.merchant || rule.note || rule.frequency),
+      confirmText: t('Delete'),
       destructive: true,
     });
     if (!ok) return;
     this.ledger.deleteRecurring(rule.id).subscribe({
       next: () => this.reload(),
-      error: (err) => this.error.set(apiErrorMessage(err, 'Delete failed')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Delete failed'))),
     });
   }
 
@@ -130,14 +132,14 @@ export class RecurringComponent implements OnInit {
         this.busy.set(false);
         this.notice.set(
           res.created
-            ? `Posted ${res.created} due transaction${res.created === 1 ? '' : 's'}.`
-            : 'Nothing due right now.',
+            ? t('Posted {0} due transaction{1}.', res.created, res.created === 1 ? '' : 's')
+            : t('Nothing due right now.'),
         );
         this.reload();
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'Run due failed'));
+        this.error.set(apiErrorMessage(err, t('Run due failed')));
       },
     });
   }

@@ -10,30 +10,32 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { localToday } from '../../shared/date/local-date';
+import { dateLocale, t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Where the month went: totals, month-over-month change and a per-category breakdown. */
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [MoneyPipe, DecimalPipe, EmptyStateComponent, SkeletonComponent],
+  imports: [TPipe, MoneyPipe, DecimalPipe, EmptyStateComponent, SkeletonComponent],
   template: `
     <section class="page">
       <header class="topbar">
-        <h1>Reports</h1>
+        <h1>{{ 'Reports' | t }}</h1>
         @if (span() === 'month') {
         <div class="months">
-          <button type="button" class="icon-btn" (click)="shift(-1)" aria-label="Previous month">
-            <span class="material-symbols-outlined">chevron_left</span>
+          <button type="button" class="icon-btn" (click)="shift(-1)" [attr.aria-label]="'Previous month' | t">
+            <span class="material-symbols-outlined flip">chevron_left</span>
           </button>
           <strong>{{ label() }}</strong>
-          <button type="button" class="icon-btn" (click)="shift(1)" [disabled]="isCurrent()" aria-label="Next month">
-            <span class="material-symbols-outlined">chevron_right</span>
+          <button type="button" class="icon-btn" (click)="shift(1)" [disabled]="isCurrent()" [attr.aria-label]="'Next month' | t">
+            <span class="material-symbols-outlined flip">chevron_right</span>
           </button>
         </div>
         }
       </header>
 
-      <div class="spans" role="group" aria-label="Period">
+      <div class="spans" role="group" [attr.aria-label]="'Period' | t">
         @for (s of spans; track s.id) {
           <button type="button" [class.on]="span() === s.id" [attr.aria-pressed]="span() === s.id" (click)="pick(s.id)">
             {{ s.label }}
@@ -43,8 +45,8 @@ import { localToday } from '../../shared/date/local-date';
 
       @if (span() === 'custom') {
         <div class="custom">
-          <label>From <input #from type="date" [value]="dateFrom()" [max]="dateTo()" (change)="setDates(from.value, dateTo())" /></label>
-          <label>To <input #to type="date" [value]="dateTo()" [min]="dateFrom()" (change)="setDates(dateFrom(), to.value)" /></label>
+          <label>{{ 'From' | t }} <input #from type="date" [value]="dateFrom()" [max]="dateTo()" (change)="setDates(from.value, dateTo())" /></label>
+          <label>{{ 'To' | t }} <input #to type="date" [value]="dateTo()" [min]="dateFrom()" (change)="setDates(dateFrom(), to.value)" /></label>
         </div>
       }
 
@@ -55,42 +57,41 @@ import { localToday } from '../../shared/date/local-date';
       @if (span() === 'month' && report(); as r) {
         <article class="eq-card totals">
           <div>
-            <p class="eq-label">Spent</p>
+            <p class="eq-label">{{ 'Spent' | t }}</p>
             <p class="big">{{ r.spent | money }}</p>
             @if (r.change_pct !== null) {
               <p class="delta" [class.up]="r.change_pct > 0" [class.down]="r.change_pct < 0">
-                {{ r.change_pct > 0 ? '▲' : r.change_pct < 0 ? '▼' : '' }}
-                {{ abs(r.change_pct) | number: '1.0-0' }}% vs last month
+                {{ '{0} {1}% vs last month' | t: (r.change_pct > 0 ? '▲' : r.change_pct < 0 ? '▼' : '') : (abs(r.change_pct) | number: '1.0-0') }}
               </p>
             } @else {
-              <p class="muted">No spending last month to compare</p>
+              <p class="muted">{{ 'No spending last month to compare' | t }}</p>
             }
           </div>
           <div class="side">
-            <p class="eq-label">Income</p>
+            <p class="eq-label">{{ 'Income' | t }}</p>
             <p class="amt">{{ r.income | money }}</p>
-            <p class="eq-label">Net</p>
+            <p class="eq-label">{{ 'Net' | t }}</p>
             <p class="amt" [class.neg]="+r.net < 0">{{ r.net | money }}</p>
           </div>
         </article>
 
         @if (r.categories.length === 0) {
-          <app-empty-state icon="insights" title="Nothing spent this month" body="Add an expense and it will show up here." />
+          <app-empty-state icon="insights" [title]="'Nothing spent this month' | t" [body]="'Add an expense and it will show up here.' | t" />
         } @else {
           <article class="eq-card cats">
-            <h3>By category</h3>
+            <h3>{{ 'By category' | t }}</h3>
             <ul>
               @for (c of r.categories; track c.category_id) {
                 <li>
                   <div class="line">
-                    <span class="name">{{ c.name }}</span>
+                    <span class="name">{{ c.name | t }}</span>
                     <span class="val">{{ c.amount | money }}</span>
                   </div>
                   <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
                   <small class="muted">
-                    {{ c.share_pct | number: '1.0-0' }}% of spend
+                    {{ '{0}% of spend' | t: (c.share_pct | number: '1.0-0') }}
                     @if (+c.previous_amount > 0 || +c.amount > 0) {
-                      · last month {{ c.previous_amount | money }}
+                      {{ '· last month {0}' | t: (c.previous_amount | money) }}
                     }
                   </small>
                 </li>
@@ -102,21 +103,21 @@ import { localToday } from '../../shared/date/local-date';
       @if (span() !== 'month' && range(); as r) {
         <article class="eq-card totals">
           <div>
-            <p class="eq-label">Spent</p>
+            <p class="eq-label">{{ 'Spent' | t }}</p>
             <p class="big">{{ r.spent | money }}</p>
-            <p class="muted">About {{ average(r) | money }} a month</p>
+            <p class="muted">{{ 'About {0} a month' | t: (average(r) | money) }}</p>
           </div>
           <div class="side">
-            <p class="eq-label">Income</p>
+            <p class="eq-label">{{ 'Income' | t }}</p>
             <p class="amt">{{ r.income | money }}</p>
-            <p class="eq-label">Net</p>
+            <p class="eq-label">{{ 'Net' | t }}</p>
             <p class="amt" [class.neg]="+r.net < 0">{{ r.net | money }}</p>
           </div>
         </article>
 
         @if (r.months.length > 1) {
           <article class="eq-card cats">
-            <h3>Spending by month</h3>
+            <h3>{{ 'Spending by month' | t }}</h3>
             <ul>
               @for (m of r.months; track m.month) {
                 <li>
@@ -126,7 +127,7 @@ import { localToday } from '../../shared/date/local-date';
                   </div>
                   <div class="bar"><span [style.width.%]="height(m.spent, r)"></span></div>
                   @if (+m.income > 0) {
-                    <small class="muted">Income {{ m.income | money }}</small>
+                    <small class="muted">{{ 'Income {0}' | t: (m.income | money) }}</small>
                   }
                 </li>
               }
@@ -135,19 +136,19 @@ import { localToday } from '../../shared/date/local-date';
         }
 
         @if (r.categories.length === 0) {
-          <app-empty-state icon="insights" title="Nothing spent in this period" body="Try a longer period." />
+          <app-empty-state icon="insights" [title]="'Nothing spent in this period' | t" [body]="'Try a longer period.' | t" />
         } @else {
           <article class="eq-card cats">
-            <h3>By category</h3>
+            <h3>{{ 'By category' | t }}</h3>
             <ul>
               @for (c of r.categories; track c.category_id) {
                 <li>
                   <div class="line">
-                    <span>{{ c.name }}</span>
+                    <span>{{ c.name | t }}</span>
                     <span class="val">{{ c.amount | money }}</span>
                   </div>
                   <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
-                  <small class="muted">{{ c.share_pct | number: '1.0-0' }}% of spend</small>
+                  <small class="muted">{{ '{0}% of spend' | t: (c.share_pct | number: '1.0-0') }}</small>
                 </li>
               }
             </ul>
@@ -171,7 +172,7 @@ import { localToday } from '../../shared/date/local-date';
     .big { margin: 0.1rem 0; font-size: 30px; font-weight: 700; }
     .amt { margin: 0 0 0.5rem; font-weight: 600; }
     .amt.neg { color: var(--eq-error, #ba1a1a); }
-    .side { text-align: right; }
+    .side { text-align: end; }
     .eq-label { margin: 0; }
     .delta { margin: 0; font-size: 13px; font-weight: 600; }
     .delta.up { color: var(--eq-error, #ba1a1a); }
@@ -201,11 +202,11 @@ export class ReportsComponent implements OnInit {
   readonly report = signal<MonthlyReport | null>(null);
   readonly range = signal<RangeReport | null>(null);
   readonly spans = [
-    { id: 'month', label: 'Month' },
+    { id: 'month', label: t('Month') },
     { id: '3', label: '3 months' },
     { id: '6', label: '6 months' },
     { id: '12', label: '12 months' },
-    { id: 'custom', label: 'Custom' },
+    { id: 'custom', label: t('Custom') },
   ] as const;
   readonly span = signal<'month' | '3' | '6' | '12' | 'custom'>('month');
   readonly dateFrom = signal(`${localToday().slice(0, 7)}-01`);
@@ -215,7 +216,7 @@ export class ReportsComponent implements OnInit {
   readonly error = signal<string | null>(null);
 
   readonly label = computed(() =>
-    new Date(this.year(), this.month() - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }),
+    new Date(this.year(), this.month() - 1, 1).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' }),
   );
   readonly isCurrent = computed(
     () => this.year() === this.today.getFullYear() && this.month() === this.today.getMonth() + 1,
@@ -264,7 +265,7 @@ export class ReportsComponent implements OnInit {
 
   monthName(key: string): string {
     const [year, month] = key.split('-').map(Number);
-    return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    return new Date(year, month - 1, 1).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' });
   }
 
   private load(): void {
@@ -274,7 +275,7 @@ export class ReportsComponent implements OnInit {
     // A slow answer for the previous choice must not overwrite this one.
     this.request?.unsubscribe();
     const failed = (e: unknown): void => {
-      this.error.set(apiErrorMessage(e, 'Could not load the report'));
+      this.error.set(apiErrorMessage(e, t('Could not load the report')));
       this.loading.set(false);
     };
     if (this.span() === 'month') {

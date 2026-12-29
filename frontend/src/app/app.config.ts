@@ -1,17 +1,20 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { cacheInterceptor } from './core/api/cache.interceptor';
 import { retryInterceptor } from './core/api/retry.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
+import { language } from './core/i18n/t';
 import { SecureStore } from './core/native/secure-store';
 import { offlineReadInterceptor } from './core/offline/offline-read.interceptor';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Dates in the app's language.
+    { provide: LOCALE_ID, useFactory: () => (language() === 'en' ? 'en-US' : language()) },
     // Before anything asks who is signed in.
     provideAppInitializer(() => inject(SecureStore).load()),
     provideIonicAngular({

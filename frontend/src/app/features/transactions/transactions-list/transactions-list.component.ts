@@ -23,6 +23,8 @@ import { saveTextFile } from '../../../shared/files/save-file';
 import { OfflineDataService } from '../../../core/offline/offline-data.service';
 import { filterRows } from './filter-rows';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { dateLocale, t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 const PAGE = 100;
 /** The most the server returns at once. */
@@ -52,7 +54,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
+  imports: [TPipe, AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -86,10 +88,10 @@ export class TransactionsListComponent implements OnInit {
   readonly syncing = signal(false);
 
   readonly typeChips: { value: TypeFilter; label: string }[] = [
-    { value: '', label: 'All' },
-    { value: 'expense', label: 'Expenses' },
-    { value: 'income', label: 'Income' },
-    { value: 'transfer', label: 'Transfers' },
+    { value: '', label: t('All') },
+    { value: 'expense', label: t('Expenses') },
+    { value: 'income', label: t('Income') },
+    { value: 'transfer', label: t('Transfers') },
   ];
 
   readonly filters = this.fb.nonNullable.group({
@@ -218,13 +220,13 @@ export class TransactionsListComponent implements OnInit {
       /* keep the empty body: the row still shows as waiting */
     }
     const splits = (body['splits'] as unknown[] | undefined) ?? [];
-    const fallback = kind === 'transfer' ? 'Transfer' : body['txn_type'] === 'income' ? 'Income' : 'Expense';
+    const fallback = kind === 'transfer' ? t('Transfer') : body['txn_type'] === 'income' ? t('Income') : t('Expense');
     return {
       id: d.id,
       label: String(body['merchant'] || body['note'] || fallback),
       amount: Number(body['amount'] ?? 0),
       people: Math.max(splits.length - 1, 0),
-      failed: d.status === 'failed' ? (d.last_error ?? 'Could not sync') : null,
+      failed: d.status === 'failed' ? (d.last_error ?? t('Could not sync')) : null,
     };
   }
 
@@ -290,14 +292,14 @@ export class TransactionsListComponent implements OnInit {
     forkJoin(rows.map((r) => this.ledger.updateTransaction(r.id, { category_id: categoryId }))).subscribe({
       next: () => {
         this.bulkBusy.set(false);
-        this.toast.show(`Category set on ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'}`);
+        this.toast.show(t('Category set on {0} {1}', rows.length, rows.length === 1 ? 'transaction' : 'transactions'));
         this.selected.set(new Set());
         this.selecting.set(false);
         this.search(true);
       },
       error: () => {
         this.bulkBusy.set(false);
-        this.toast.error('Could not update every transaction.');
+        this.toast.error(t('Could not update every transaction.'));
       },
     });
   }
@@ -305,7 +307,7 @@ export class TransactionsListComponent implements OnInit {
   async bulkTag(): Promise<void> {
     const rows = this.selectedRows();
     if (!rows.length || this.bulkBusy()) return;
-    const tag = await this.confirm.askText({ header: 'Add a tag', message: `To ${rows.length} selected`, placeholder: 'trip' });
+    const tag = await this.confirm.askText({ header: t('Add a tag'), message: t('To {0} selected', rows.length), placeholder: 'trip' });
     const clean = (tag ?? '').trim().replace(/^#/, '');
     if (!clean) return;
     this.bulkBusy.set(true);
@@ -318,14 +320,14 @@ export class TransactionsListComponent implements OnInit {
     ).subscribe({
       next: () => {
         this.bulkBusy.set(false);
-        this.toast.show(`Tagged ${rows.length} ${rows.length === 1 ? 'transaction' : 'transactions'} #${clean}`);
+        this.toast.show(t('Tagged {0} {1} #{2}', rows.length, rows.length === 1 ? 'transaction' : 'transactions', clean));
         this.selected.set(new Set());
         this.selecting.set(false);
         this.search(true);
       },
       error: () => {
         this.bulkBusy.set(false);
-        this.toast.error('Could not tag every transaction.');
+        this.toast.error(t('Could not tag every transaction.'));
       },
     });
   }
@@ -376,7 +378,7 @@ export class TransactionsListComponent implements OnInit {
         },
         error: (err) => {
           this.loadingMore.set(false);
-          this.error.set(apiErrorMessage(err, 'Could not load more transactions.'));
+          this.error.set(apiErrorMessage(err, t('Could not load more transactions.')));
         },
       });
   }
@@ -408,7 +410,7 @@ export class TransactionsListComponent implements OnInit {
         this.totals.set(null);
         this.hasMore.set(false);
         this.loading.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not load transactions.'));
+        this.error.set(apiErrorMessage(err, t('Could not load transactions.')));
       },
     });
   }
@@ -427,9 +429,9 @@ export class TransactionsListComponent implements OnInit {
 
   async removeWaiting(id: string): Promise<void> {
     const ok = await this.confirm.ask({
-      header: 'Delete this unsent entry?',
-      message: 'It has not reached the server, so it cannot be recovered.',
-      confirmText: 'Delete',
+      header: t('Delete this unsent entry?'),
+      message: t('It has not reached the server, so it cannot be recovered.'),
+      confirmText: t('Delete'),
       destructive: true,
     });
     if (ok) this.offline.remove(id).subscribe(() => this.loadWaiting());
@@ -438,9 +440,9 @@ export class TransactionsListComponent implements OnInit {
   exportCsv(): void {
     this.ledger.exportCsv().subscribe({
       next: (blob) => {
-        saveTextFile(blob, 'transactions.csv').catch(() => this.error.set('Could not export your transactions.'));
+        saveTextFile(blob, 'transactions.csv').catch(() => this.error.set(t('Could not export your transactions.')));
       },
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not export your transactions.')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not export your transactions.'))),
     });
   }
 
@@ -464,15 +466,15 @@ export class TransactionsListComponent implements OnInit {
 
   async quickTag(id: string, tags: string | null | undefined): Promise<void> {
     const next = await this.confirm.askText({
-      header: 'Tags',
-      message: 'Separate tags with commas',
+      header: t('Tags'),
+      message: t('Separate tags with commas'),
       value: tags ?? '',
-      placeholder: 'trip, office',
+      placeholder: t('trip, office'),
     });
     if (next === null) return;
     this.ledger.updateTransaction(id, { tags: next }).subscribe({
       next: () => this.search(true),
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not save the tags.')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not save the tags.'))),
     });
   }
 
@@ -494,8 +496,8 @@ export class TransactionsListComponent implements OnInit {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000);
-    if (diff === 0) return 'Today';
-    if (diff === 1) return 'Yesterday';
-    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    if (diff === 0) return t('Today');
+    if (diff === 1) return t('Yesterday');
+    return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   }
 }

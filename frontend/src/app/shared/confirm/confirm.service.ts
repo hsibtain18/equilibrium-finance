@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { AlertController } from '@ionic/angular/standalone';
+import { t } from '../../core/i18n/t';
 
 export interface ConfirmOptions {
   header: string;
@@ -14,13 +15,13 @@ export interface ConfirmOptions {
 export class ConfirmService {
   private readonly alerts = inject(AlertController);
 
-  async ask({ header, message, confirmText = 'Confirm', destructive = false }: ConfirmOptions): Promise<boolean> {
+  async ask({ header, message, confirmText = t('Confirm'), destructive = false }: ConfirmOptions): Promise<boolean> {
     const alert = await this.alerts.create({
       header,
       message,
       cssClass: 'eq-alert',
       buttons: [
-        { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
+        { text: t('Cancel'), role: 'cancel', cssClass: 'eq-alert-cancel' },
         { text: confirmText, role: 'confirm', cssClass: destructive ? 'eq-alert-danger' : 'eq-alert-ok' },
       ],
     });
@@ -30,7 +31,7 @@ export class ConfirmService {
   }
 
   /** Several labelled fields at once. Resolves null on cancel. */
-  async form(header: string, fields: FormFieldSpec[], confirmText = 'Save'): Promise<Record<string, string> | null> {
+  async form(header: string, fields: FormFieldSpec[], confirmText = t('Save')): Promise<Record<string, string> | null> {
     const alert = await this.alerts.create({
       header,
       cssClass: 'eq-alert',
@@ -42,7 +43,7 @@ export class ConfirmService {
         attributes: { 'aria-label': f.label, ...(f.type === 'number' ? { inputmode: 'decimal' } : {}) },
       })),
       buttons: [
-        { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
+        { text: t('Cancel'), role: 'cancel', cssClass: 'eq-alert-cancel' },
         { text: confirmText, role: 'confirm', cssClass: 'eq-alert-ok' },
       ],
     });
@@ -53,14 +54,14 @@ export class ConfirmService {
   }
 
   /** Styled replacement for window.prompt(). Resolves null on cancel. */
-  async askText({ header, message, confirmText = 'Save', value = '', placeholder, type = 'text', attributes, destructive }: TextOptions): Promise<string | null> {
+  async askText({ header, message, confirmText = t('Save'), value = '', placeholder, type = 'text', attributes, destructive }: TextOptions): Promise<string | null> {
     const alert = await this.alerts.create({
       header,
       message,
       cssClass: 'eq-alert',
       inputs: [{ name: 'value', type, value, placeholder, attributes: attributes ?? (type === 'number' ? { inputmode: 'decimal', min: 0 } : type === 'password' ? { inputmode: 'numeric', maxlength: 4 } : {}) }],
       buttons: [
-        { text: 'Cancel', role: 'cancel', cssClass: 'eq-alert-cancel' },
+        { text: t('Cancel'), role: 'cancel', cssClass: 'eq-alert-cancel' },
         { text: confirmText, role: 'confirm', cssClass: destructive ? 'eq-alert-danger' : 'eq-alert-ok' },
       ],
     });

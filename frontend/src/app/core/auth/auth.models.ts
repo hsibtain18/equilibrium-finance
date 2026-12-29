@@ -1,3 +1,4 @@
+import { t } from '../i18n/t';
 export interface UserPublic {
   id: string;
   email: string;
@@ -23,9 +24,9 @@ export interface CountryOption {
 
 /** Shown when the country list has not loaded (or the API is unreachable). */
 export const FALLBACK_COUNTRIES: CountryOption[] = [
-  { code: 'PK', name: 'Pakistan', currency: 'PKR', symbol: 'Rs', flag: '🇵🇰' },
-  { code: 'AE', name: 'United Arab Emirates', currency: 'AED', symbol: 'AED', flag: '🇦🇪' },
-  { code: 'US', name: 'United States', currency: 'USD', symbol: '$', flag: '🇺🇸' },
+  { code: 'PK', name: t('Pakistan'), currency: 'PKR', symbol: 'Rs', flag: '🇵🇰' },
+  { code: 'AE', name: t('United Arab Emirates'), currency: 'AED', symbol: 'AED', flag: '🇦🇪' },
+  { code: 'US', name: t('United States'), currency: 'USD', symbol: '$', flag: '🇺🇸' },
 ];
 
 export interface TokenResponse {

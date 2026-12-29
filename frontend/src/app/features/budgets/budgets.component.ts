@@ -11,6 +11,8 @@ import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/
 import { CurrencyService } from '../../core/currency/currency.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
+import { dateLocale, t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -27,7 +29,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-budgets',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, MoneyInputDirective, MoneyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
 })
@@ -49,7 +51,7 @@ export class BudgetsComponent implements OnInit {
   readonly preview = signal(false);
 
   private readonly now = new Date();
-  readonly monthLabel = this.now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  readonly monthLabel = this.now.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' });
   private readonly daysInMonth = new Date(this.now.getFullYear(), this.now.getMonth() + 1, 0).getDate();
   readonly daysLeft = this.daysInMonth - this.now.getDate() + 1;
 
@@ -113,7 +115,7 @@ export class BudgetsComponent implements OnInit {
         this.showBudgetForm.set(false);
         this.reload();
       },
-      error: (err) => this.fail(err, 'Budget failed'),
+      error: (err) => this.fail(err, t('Budget failed')),
     });
   }
 
@@ -126,22 +128,22 @@ export class BudgetsComponent implements OnInit {
         this.showGoalForm.set(false);
         this.reload();
       },
-      error: (err) => this.fail(err, 'Savings failed'),
+      error: (err) => this.fail(err, t('Savings failed')),
     });
   }
 
   async contribute(id: string): Promise<void> {
     if (this.preview()) return;
     const amount = await this.confirm.askText({
-      header: 'Add to savings',
-      placeholder: `Amount in ${this.cur.symbol()}`,
+      header: t('Add to savings'),
+      placeholder: t('Amount in {0}', this.cur.symbol()),
       type: 'number',
-      confirmText: 'Add',
+      confirmText: t('Add'),
     });
     if (!amount || Number(amount) <= 0) return;
     this.ledger.contributeSavings(id, amount).subscribe({
       next: () => this.reload(),
-      error: (err) => this.fail(err, 'Contribute failed'),
+      error: (err) => this.fail(err, t('Contribute failed')),
     });
   }
 
@@ -152,10 +154,10 @@ export class BudgetsComponent implements OnInit {
       header: goal.name,
       cssClass: 'eq-sheet',
       buttons: [
-        { text: 'Edit name & target', data: 'edit' },
-        { text: 'Take money out', data: 'withdraw' },
-        { text: 'Delete goal', role: 'destructive', data: 'delete' },
-        { text: 'Cancel', role: 'cancel' },
+        { text: t('Edit name & target'), data: 'edit' },
+        { text: t('Take money out'), data: 'withdraw' },
+        { text: t('Delete goal'), role: 'destructive', data: 'delete' },
+        { text: t('Cancel'), role: 'cancel' },
       ],
     });
     await sheet.present();
@@ -166,46 +168,46 @@ export class BudgetsComponent implements OnInit {
   }
 
   private async editGoal(goal: SavingsPublic): Promise<void> {
-    const name = await this.confirm.askText({ header: 'Goal name', value: goal.name, confirmText: 'Next' });
+    const name = await this.confirm.askText({ header: t('Goal name'), value: goal.name, confirmText: t('Next') });
     if (!name?.trim()) return;
     const target = await this.confirm.askText({
-      header: 'Target amount',
+      header: t('Target amount'),
       value: String(Number(goal.target_amount)),
       type: 'number',
-      confirmText: 'Save',
+      confirmText: t('Save'),
     });
     if (!target || Number(target) <= 0) return;
     this.ledger.updateSavings(goal.id, { name: name.trim(), target_amount: target }).subscribe({
       next: () => this.reload(),
-      error: (err) => this.fail(err, 'Could not update goal'),
+      error: (err) => this.fail(err, t('Could not update goal')),
     });
   }
 
   private async withdraw(goal: SavingsPublic): Promise<void> {
     const amount = await this.confirm.askText({
-      header: 'Take money out',
-      placeholder: `Amount in ${this.cur.symbol()}`,
+      header: t('Take money out'),
+      placeholder: t('Amount in {0}', this.cur.symbol()),
       type: 'number',
-      confirmText: 'Withdraw',
+      confirmText: t('Withdraw'),
     });
     if (!amount || Number(amount) <= 0) return;
     this.ledger.withdrawSavings(goal.id, amount).subscribe({
       next: () => this.reload(),
-      error: (err) => this.fail(err, 'Could not withdraw'),
+      error: (err) => this.fail(err, t('Could not withdraw')),
     });
   }
 
   private async deleteGoal(goal: SavingsPublic): Promise<void> {
     const ok = await this.confirm.ask({
-      header: `Delete "${goal.name}"?`,
-      message: 'The goal is removed. Your accounts are not affected.',
-      confirmText: 'Delete',
+      header: t('Delete "{0}"?', goal.name),
+      message: t('The goal is removed. Your accounts are not affected.'),
+      confirmText: t('Delete'),
       destructive: true,
     });
     if (!ok) return;
     this.ledger.deleteSavings(goal.id).subscribe({
       next: () => this.reload(),
-      error: (err) => this.fail(err, 'Could not delete goal'),
+      error: (err) => this.fail(err, t('Could not delete goal')),
     });
   }
 
@@ -216,40 +218,40 @@ export class BudgetsComponent implements OnInit {
 
   async manageBudget(budget: BudgetPublic): Promise<void> {
     if (this.preview()) return;
-    const name = budget.category_name ?? 'Budget';
+    const name = t(budget.category_name ?? 'Budget');
     const action = await this.sheets.create({
       header: name,
       cssClass: 'eq-sheet',
       buttons: [
-        { text: 'Change limit', data: 'edit' },
-        { text: 'Remove budget', role: 'destructive', data: 'delete' },
-        { text: 'Cancel', role: 'cancel' },
+        { text: t('Change limit'), data: 'edit' },
+        { text: t('Remove budget'), role: 'destructive', data: 'delete' },
+        { text: t('Cancel'), role: 'cancel' },
       ],
     });
     await action.present();
     const { data } = await action.onDidDismiss();
     if (data === 'edit') {
       const limit = await this.confirm.askText({
-        header: `${name} limit`,
+        header: t('{0} limit', name),
         value: String(Number(budget.limit_amount)),
         type: 'number',
       });
       if (!limit || Number(limit) <= 0) return;
       this.ledger.updateBudget(budget.id, { limit_amount: limit }).subscribe({
         next: () => this.reload(),
-        error: (err) => this.fail(err, 'Could not change the limit'),
+        error: (err) => this.fail(err, t('Could not change the limit')),
       });
     } else if (data === 'delete') {
       const ok = await this.confirm.ask({
-        header: `Remove the ${name} budget?`,
-        message: 'Your expenses are not affected.',
-        confirmText: 'Remove',
+        header: t('Remove the {0} budget?', name),
+        message: t('Your expenses are not affected.'),
+        confirmText: t('Remove'),
         destructive: true,
       });
       if (!ok) return;
       this.ledger.deleteBudget(budget.id).subscribe({
         next: () => this.reload(),
-        error: (err) => this.fail(err, 'Could not remove the budget'),
+        error: (err) => this.fail(err, t('Could not remove the budget')),
       });
     }
   }

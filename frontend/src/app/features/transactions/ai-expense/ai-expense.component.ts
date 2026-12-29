@@ -21,6 +21,8 @@ import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
 import { localToday } from '../../../shared/date/local-date';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 export interface EditableDraft {
   /** Set on first save; see `client_key` on the create payloads. */
@@ -54,7 +56,7 @@ const ASK_EXAMPLES = [
 @Component({
   selector: 'app-ai-expense',
   standalone: true,
-  imports: [MoneyInputDirective, MoneyPipe, FormsModule, RouterLink, SampleBannerComponent, AiPlanComponent],
+  imports: [TPipe, MoneyInputDirective, MoneyPipe, FormsModule, RouterLink, SampleBannerComponent, AiPlanComponent],
   templateUrl: './ai-expense.component.html',
   styleUrl: './ai-expense.component.scss',
 })
@@ -105,10 +107,10 @@ export class AiExpenseComponent implements OnInit {
       },
       error: (err) => {
         if (err?.status === 0) {
-          this.error.set('AI entry needs a connection. Use Log expense to save it on this phone.');
+          this.error.set(t('AI entry needs a connection. Use Log expense to save it on this phone.'));
           return;
         }
-        this.error.set('Could not verify ledger status.');
+        this.error.set(t('Could not verify ledger status.'));
         void this.router.navigateByUrl('/home');
       },
     });
@@ -125,28 +127,28 @@ export class AiExpenseComponent implements OnInit {
 
   quotaLabel(): string {
     const q = this.quota();
-    if (!q) return 'Checking your AI queries…';
-    if (!q.enforced) return 'AI queries are not limited right now';
+    if (!q) return t('Checking your AI queries…');
+    if (!q.enforced) return t('AI queries are not limited right now');
     if (q.remaining > 0) {
-      return `${q.remaining} of ${q.limit} AI queries left (resets ${q.window_hours} h after each use)`;
+      return t('{0} of {1} AI queries left (resets {2} h after each use)', q.remaining, q.limit, q.window_hours);
     }
     const when = q.next_available_at ? this.waitLabel(q.next_available_at) : 'soon';
-    return `All ${q.limit} AI queries used. Next one ${when}`;
+    return t('All {0} AI queries used. Next one {1}', q.limit, when);
   }
 
   private waitLabel(iso: string): string {
     const minutes = Math.max(Math.ceil((new Date(iso).getTime() - Date.now()) / 60000), 1);
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    if (h && m) return `in ${h} h ${m} min`;
-    return h ? `in ${h} h` : `in ${m} min`;
+    if (h && m) return t('in {0} h {1} min', h, m);
+    return h ? t('in {0} h', h) : t('in {0} min', m);
   }
 
   statusLabel(): string {
     const status = this.ai.status();
-    if (!status) return 'Checking AI…';
-    if (status.llm_reachable) return `AI ready · ${status.model}`;
-    return "The AI model isn't responding, so AI is off.";
+    if (!status) return t('Checking AI…');
+    if (status.llm_reachable) return t('AI ready · {0}', status.model);
+    return t("The AI model isn't responding, so AI is off.");
   }
 
   categoriesFor(kind: AiDraftKind): CategoryPublic[] {
@@ -173,7 +175,7 @@ export class AiExpenseComponent implements OnInit {
       },
       error: (err) => {
         this.parsing.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not parse that text.'));
+        this.error.set(apiErrorMessage(err, t('Could not parse that text.')));
         this.refreshQuota();
       },
     });
@@ -222,17 +224,17 @@ export class AiExpenseComponent implements OnInit {
   }
 
   validationError(d: EditableDraft): string | null {
-    if (!(d.amount > 0)) return 'Amount must be more than 0.';
-    if (!d.occurred_on) return 'Pick a date.';
+    if (!(d.amount > 0)) return t('Amount must be more than 0.');
+    if (!d.occurred_on) return t('Pick a date.');
     if (d.kind === 'transfer') {
-      if (!d.account_id || !d.to_account_id) return 'Pick both accounts.';
-      if (d.account_id === d.to_account_id) return 'From and to accounts must differ.';
+      if (!d.account_id || !d.to_account_id) return t('Pick both accounts.');
+      if (d.account_id === d.to_account_id) return t('From and to accounts must differ.');
       return null;
     }
     if (d.kind === 'iou') {
-      return d.person_name.trim() ? null : 'Who is it with?';
+      return d.person_name.trim() ? null : t('Who is it with?');
     }
-    return d.account_id ? null : 'Pick an account.';
+    return d.account_id ? null : t('Pick an account.');
   }
 
   canConfirm(): boolean {
@@ -259,8 +261,8 @@ export class AiExpenseComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          draft.error = apiErrorMessage(e, 'Could not save this item.');
-          this.error.set('Some items were not saved. Fix them and confirm again.');
+          draft.error = apiErrorMessage(e, t('Could not save this item.'));
+          this.error.set(t('Some items were not saved. Fix them and confirm again.'));
           return;
         }
       }
@@ -369,7 +371,7 @@ export class AiExpenseComponent implements OnInit {
       error: (err) => {
         this.asking.set(false);
         this.askResult.set(null);
-        this.askError.set(apiErrorMessage(err, 'Could not answer that.'));
+        this.askError.set(apiErrorMessage(err, t('Could not answer that.')));
       },
     });
   }

@@ -1,20 +1,20 @@
 <button type="button" class="items-toggle" [attr.aria-expanded]="itemsOpen()" (click)="itemsOpen.set(!itemsOpen())">
   <span class="material-symbols-outlined">receipt_long</span>
-  {{ itemsOpen() ? 'Hide items' : 'Split by items' }}
+  {{ itemsOpen() ? ('Hide items' | t) : ('Split by items' | t) }}
 </button>
 
 @if (itemsOpen()) {
   <div class="items-panel">
-    <p class="hint">Enter what was ordered and tick who had it. Nobody ticked means everyone shares it.</p>
+    <p class="hint">{{ 'Enter what was ordered and tick who had it. Nobody ticked means everyone shares it.' | t }}</p>
     @for (item of items(); track $index; let i = $index) {
       <div class="item">
         <div class="item-top">
           <input
             class="item-name"
-            placeholder="Item"
+            [placeholder]="'Item' | t"
             [value]="item.name"
             (input)="editItem(i, { name: $any($event.target).value })"
-            [attr.aria-label]="'Item ' + (i + 1) + ' name'"
+            [attr.aria-label]="'Item {0}{1} name' | t: i : 1"
           />
           <input
             class="item-price"
@@ -23,9 +23,9 @@
             [ngModel]="item.price"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="editItem(i, { price: $event })"
-            [attr.aria-label]="'Item ' + (i + 1) + ' price'"
+            [attr.aria-label]="'Item {0}{1} price' | t: i : 1"
           />
-          <button type="button" class="item-x" (click)="removeItem(i)" aria-label="Remove item">
+          <button type="button" class="item-x" (click)="removeItem(i)" [attr.aria-label]="'Remove item' | t">
             <span class="material-symbols-outlined">close</span>
           </button>
         </div>
@@ -44,15 +44,15 @@
       </div>
     }
     <button type="button" class="item-add" (click)="addItem()">
-      <span class="material-symbols-outlined">add</span> Add item
+      <span class="material-symbols-outlined">add</span> {{ 'Add item' | t }}
     </button>
     <label class="item-extra">
-      <span>Tax &amp; tip (shared in proportion)</span>
+      <span>{{ 'Tax & tip (shared in proportion)' | t }}</span>
       <input appMoney placeholder="0.00" [ngModel]="extra()" [ngModelOptions]="{ standalone: true }" (ngModelChange)="extra.set($event)" />
     </label>
     <div class="item-foot">
-      <strong>Total {{ cur.format(itemsTotal()) }}</strong>
-      <button type="button" class="eq-cta-primary" [disabled]="itemsTotal() <= 0" (click)="applyItems()">Use this split</button>
+      <strong>{{ 'Total {0}' | t: cur.format(itemsTotal()) }}</strong>
+      <button type="button" class="eq-cta-primary" [disabled]="itemsTotal() <= 0" (click)="applyItems()">{{ 'Use this split' | t }}</button>
     </div>
   </div>
 }

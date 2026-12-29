@@ -178,18 +178,18 @@ form.off {
   padding: 0.9rem;
   display: grid;
   gap: 0.6rem;
-  border-left: 4px solid var(--eq-primary, #3b5bdb);
+  border-inline-start: 4px solid var(--eq-primary, #3b5bdb);
 
   &[data-kind='income'] {
-    border-left-color: var(--eq-secondary, #2f6f4e);
+    border-inline-start-color: var(--eq-secondary, #2f6f4e);
   }
 
   &[data-kind='transfer'] {
-    border-left-color: var(--eq-primary);
+    border-inline-start-color: var(--eq-primary);
   }
 
   &[data-kind='iou'] {
-    border-left-color: var(--eq-warn);
+    border-inline-start-color: var(--eq-warn);
   }
 
   &.saved {

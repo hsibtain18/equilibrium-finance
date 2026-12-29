@@ -15,11 +15,13 @@ import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { TransactionActionsService } from '../../../shared/transactions/transaction-actions.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../../shared/money/money-input.directive';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-transaction-detail',
   standalone: true,
-  imports: [AvatarComponent, MoneyInputDirective, MoneyPipe, SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
+  imports: [TPipe, AvatarComponent, MoneyInputDirective, MoneyPipe, SkeletonComponent, DatePipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, TitleCasePipe],
   templateUrl: './transaction-detail.component.html',
   styleUrl: './transaction-detail.component.scss',
 })
@@ -52,8 +54,8 @@ export class TransactionDetailComponent implements OnInit {
 
   readonly canEdit = computed(() => this.txn()?.can_edit !== false);
   readonly title = computed(() => {
-    const t = this.txn();
-    return t?.merchant || t?.note || t?.category_name || (t?.txn_type === 'transfer' ? 'Transfer' : 'Transaction');
+    const row = this.txn();
+    return row?.merchant || row?.note || (row?.category_name && t(row.category_name)) || (row?.txn_type === 'transfer' ? t('Transfer') : t('Transaction'));
   });
   readonly tags = computed(() =>
     (this.txn()?.tags ?? '')
@@ -85,7 +87,7 @@ export class TransactionDetailComponent implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = params.get('id');
       if (!id) {
-        this.error.set('Missing transaction id');
+        this.error.set(t('Missing transaction id'));
         return;
       }
       this.txn.set(null);
@@ -120,7 +122,7 @@ export class TransactionDetailComponent implements OnInit {
         if (txn.txn_type === 'transfer') this.loadAccounts();
         if (txn.can_edit !== false) this.loadEdits(id);
       },
-      error: () => this.error.set('Transaction not found'),
+      error: () => this.error.set(t('Transaction not found')),
     });
     this.ledger.listSplits(id).subscribe({
       next: (lines) => this.splits.set(lines),
@@ -158,14 +160,14 @@ export class TransactionDetailComponent implements OnInit {
   owing(line: SplitLine): string {
     const open = line.iou_status === 'open';
     if (this.canEdit()) {
-      if (line.is_you) return 'Your share';
-      if (open) return line.iou_direction === 'i_owe' ? 'You owe' : 'Owes you';
+      if (line.is_you) return t('Your share');
+      if (open) return line.iou_direction === 'i_owe' ? t('You owe') : t('Owes you');
     } else {
-      if (line.is_owner) return 'Paid the bill';
-      if (open && line.iou_direction === 'i_owe') return line.is_you ? 'You get back' : 'Gets back';
-      if (open) return line.is_you ? 'You owe' : 'Owes';
+      if (line.is_owner) return t('Paid the bill');
+      if (open && line.iou_direction === 'i_owe') return line.is_you ? t('You get back') : t('Gets back');
+      if (open) return line.is_you ? t('You owe') : t('Owes');
     }
-    return line.iou_status === 'settled' ? 'Settled' : 'Paid';
+    return line.iou_status === 'settled' ? t('Settled') : t('Paid');
   }
 
   paidBy(line: SplitLine): number {
@@ -184,7 +186,7 @@ export class TransactionDetailComponent implements OnInit {
         this.receiptBlob.set(blob);
         if (blob.type.startsWith('image/')) this.receiptImage.set(URL.createObjectURL(blob));
       },
-      error: (err) => this.error.set(apiErrorMessage(err, 'Could not load the receipt')),
+      error: (err) => this.error.set(apiErrorMessage(err, t('Could not load the receipt'))),
     });
   }
 
@@ -200,7 +202,7 @@ export class TransactionDetailComponent implements OnInit {
     const path = this.txn()?.receipt_url;
     if (!blob || !path) return;
     const extension = path.slice(path.lastIndexOf('.'));
-    saveBinaryFile(blob, `receipt${extension}`).catch(() => this.error.set('Could not save the receipt'));
+    saveBinaryFile(blob, `receipt${extension}`).catch(() => this.error.set(t('Could not save the receipt')));
   }
 
   save(): void {
@@ -227,7 +229,7 @@ export class TransactionDetailComponent implements OnInit {
           this.txn.set(txn);
           this.saving.set(false);
           this.editing.set(false);
-          this.message.set('Saved');
+          this.message.set(t('Saved'));
           this.load(txn.id);
         },
         error: (err) => {
@@ -236,7 +238,7 @@ export class TransactionDetailComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not save'));
+          this.error.set(apiErrorMessage(err, t('Could not save')));
         },
       });
   }
@@ -250,7 +252,7 @@ export class TransactionDetailComponent implements OnInit {
       if (outcome.deleted.length) {
         void this.router.navigate(['/transactions']);
       } else {
-        this.error.set(outcome.failed[0]?.reason ?? 'Could not delete');
+        this.error.set(outcome.failed[0]?.reason ?? t('Could not delete'));
       }
     });
   }
@@ -264,7 +266,7 @@ export class TransactionDetailComponent implements OnInit {
     this.ledger.uploadReceipt(current.id, file).subscribe({
       next: (txn) => {
         this.txn.set(txn);
-        this.message.set('Receipt uploaded');
+        this.message.set(t('Receipt uploaded'));
         this.load(txn.id);
       },
       error: (err) => {
@@ -272,7 +274,7 @@ export class TransactionDetailComponent implements OnInit {
           this.preview.set(true);
           return;
         }
-        this.error.set(apiErrorMessage(err, 'Receipt upload failed'));
+        this.error.set(apiErrorMessage(err, t('Receipt upload failed')));
       },
     });
     input.value = '';

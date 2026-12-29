@@ -2,15 +2,16 @@ import { Component, computed, input } from '@angular/core';
 
 import { SplitPerson } from '../../core/api/ledger.models';
 import { AvatarComponent } from './avatar.component';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /** Small overlapping photos of the friends an expense is split with. */
 @Component({
   selector: 'app-avatar-stack',
   standalone: true,
-  imports: [AvatarComponent],
+  imports: [TPipe, AvatarComponent],
   template: `
     @if (people().length) {
-      <span class="stack" role="img" [attr.aria-label]="'Split with ' + names()">
+      <span class="stack" role="img" [attr.aria-label]="'Split with {0}' | t: names()">
         @for (p of shown(); track $index) {
           <span class="face"><app-avatar [name]="p.name" [url]="p.avatar_url" /></span>
         }
@@ -24,7 +25,7 @@ import { AvatarComponent } from './avatar.component';
     .stack {
       display: inline-flex;
       vertical-align: middle;
-      margin-right: 0.3rem;
+      margin-inline-end: 0.3rem;
     }
 
     .face {
@@ -42,7 +43,7 @@ import { AvatarComponent } from './avatar.component';
     }
 
     .face + .face {
-      margin-left: -6px;
+      margin-inline-start: -6px;
     }
   `,
 })

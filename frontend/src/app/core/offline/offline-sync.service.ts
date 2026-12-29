@@ -13,6 +13,7 @@ import {
   listLocalDrafts,
   markLocalDraftFailed,
 } from './offline-db';
+import { t } from '../i18n/t';
 
 const RETRY_EVERY_MS = 30_000;
 
@@ -187,7 +188,7 @@ export class OfflineSyncService {
         const message =
           (err as { error?: { detail?: string } })?.error?.detail ||
           (err as Error)?.message ||
-          'Sync failed';
+          t('Sync failed');
         await markLocalDraftFailed(draft.id, String(message));
       }
     }
@@ -216,7 +217,7 @@ export class OfflineSyncService {
           })
           .subscribe(done);
       } else {
-        reject({ status: 400, error: { detail: 'This entry cannot be sent by this version of the app.' } });
+        reject({ status: 400, error: { detail: t('This entry cannot be sent by this version of the app.') } });
       }
     });
   }

@@ -4,12 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { CurrencyService } from '../../../../core/currency/currency.service';
 import { MoneyInputDirective } from '../../../../shared/money/money-input.directive';
 import { ExpenseSplit, round2 } from '../expense-split';
+import { TPipe } from '../../../../core/i18n/t.pipe';
 
 /** Split a restaurant bill by items: who had what, with tax and tip shared in proportion. */
 @Component({
   selector: 'app-split-items',
   standalone: true,
-  imports: [FormsModule, MoneyInputDirective],
+  imports: [TPipe, FormsModule, MoneyInputDirective],
   templateUrl: './split-items.component.html',
   styleUrl: './split-items.component.scss',
 })

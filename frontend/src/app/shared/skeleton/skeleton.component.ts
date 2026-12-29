@@ -1,4 +1,5 @@
 import { Component, computed, input } from '@angular/core';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Grey placeholder shapes shown while a screen loads, so the layout does not jump and the
@@ -7,8 +8,9 @@ import { Component, computed, input } from '@angular/core';
 @Component({
   selector: 'app-skeleton',
   standalone: true,
+  imports: [TPipe],
   template: `
-    <div class="sk" role="status" aria-label="Loading" aria-busy="true">
+    <div class="sk" role="status" [attr.aria-label]="'Loading' | t" aria-busy="true">
       @for (i of items(); track i) {
         @switch (variant()) {
           @case ('card') {

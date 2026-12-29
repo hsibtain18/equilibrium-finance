@@ -5,11 +5,13 @@ import { FALLBACK_COUNTRIES, CountryOption } from '../../../core/auth/auth.model
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { ThemeService } from '../../../core/theme/theme.service';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 /** Shown once, after Google sign-in creates an account. Country fixes the currency. */
 @Component({
   selector: 'app-setup',
   standalone: true,
+  imports: [TPipe],
   templateUrl: './setup.component.html',
   styleUrl: './setup.component.scss',
 })

@@ -1,9 +1,9 @@
 <section class="page">
   <header class="topbar">
-    <a routerLink="/home" class="icon-btn" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/home" class="icon-btn" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h1>AI assistant</h1>
+    <h1>{{ 'AI assistant' | t }}</h1>
   </header>
 
   @if (preview()) {
@@ -11,10 +11,10 @@
   }
 
   <div class="type-pills">
-    <a routerLink="/expenses/new">Expense</a>
-    <button type="button" class="plan-tab" [class.active]="tab() === 'plan'" (click)="tab.set('plan')">Plan</button>
-    <button type="button" [class.active]="tab() === 'log'" (click)="tab.set('log')">AI log</button>
-    <button type="button" class="ask-tab" [class.active]="tab() === 'ask'" (click)="tab.set('ask')">Ask</button>
+    <a routerLink="/expenses/new">{{ 'Expense' | t }}</a>
+    <button type="button" class="plan-tab" [class.active]="tab() === 'plan'" (click)="tab.set('plan')">{{ 'Plan' | t }}</button>
+    <button type="button" [class.active]="tab() === 'log'" (click)="tab.set('log')">{{ 'AI log' | t }}</button>
+    <button type="button" class="ask-tab" [class.active]="tab() === 'ask'" (click)="tab.set('ask')">{{ 'Ask' | t }}</button>
   </div>
 
   <p class="status" [class.ok]="ai.reachable()" [class.warn]="ai.status() && !ai.reachable()">
@@ -39,7 +39,7 @@
     @if (step() === 'compose') {
       <form class="stack" [class.off]="!ai.reachable()" (ngSubmit)="parse()">
         <article class="eq-card field-card">
-          <p class="eq-label">Describe what happened</p>
+          <p class="eq-label">{{ 'Describe what happened' | t }}</p>
           <textarea
             name="text"
             [(ngModel)]="text"
@@ -49,18 +49,17 @@
             [placeholder]="placeholderExample"
           ></textarea>
           <p class="hint">
-            Expenses, income, transfers, splits and IOUs, in English or Roman Urdu. Several items per line are fine.
-            Nothing is saved until you confirm.
+            {{ 'Expenses, income, transfers, splits and IOUs, in English or Roman Urdu. Several items per line are fine. Nothing is saved until you confirm.' | t }}
           </p>
         </article>
         <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || quotaBlocked() || parsing() || text.trim().length < 3">
-          {{ parsing() ? 'Reading…' : 'Make drafts' }}
+          {{ parsing() ? ('Reading…' | t) : ('Make drafts' | t) }}
         </button>
       </form>
     } @else {
       @if (parseMeta(); as meta) {
         <p class="hint">
-          {{ drafts().length }} draft{{ drafts().length === 1 ? '' : 's' }} · {{ meta.source }}
+          {{ '{0} draft{1} · {2}' | t: drafts().length : (drafts().length === 1 ? '' : 's') : meta.source }}
           @if (meta.model) {
             · {{ meta.model }}
           }
@@ -70,11 +69,11 @@
       @for (d of drafts(); track $index; let i = $index) {
         <article class="eq-card draft" [class.saved]="d.saved" [attr.data-kind]="d.kind">
           <header class="draft-head">
-            <select [(ngModel)]="d.kind" [name]="'kind' + i" [disabled]="d.saved" aria-label="Kind">
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-              <option value="transfer">Transfer</option>
-              <option value="iou">IOU</option>
+            <select [(ngModel)]="d.kind" [name]="'kind' + i" [disabled]="d.saved" [attr.aria-label]="'Kind' | t">
+              <option value="expense">{{ 'Expense' | t }}</option>
+              <option value="income">{{ 'Income' | t }}</option>
+              <option value="transfer">{{ 'Transfer' | t }}</option>
+              <option value="iou">{{ 'IOU' | t }}</option>
             </select>
             <div class="amount-row">
               <span>{{ cur.symbol() }}</span>
@@ -84,13 +83,13 @@
                 [(ngModel)]="d.amount"
                 [name]="'amount' + i"
                 [disabled]="d.saved"
-                aria-label="Amount"
+                [attr.aria-label]="'Amount' | t"
               />
             </div>
             @if (d.saved) {
-              <span class="material-symbols-outlined ok" aria-label="Saved">check_circle</span>
+              <span class="material-symbols-outlined ok" [attr.aria-label]="'Saved' | t">check_circle</span>
             } @else {
-              <button type="button" class="icon-btn small" (click)="removeDraft(i)" aria-label="Remove draft">
+              <button type="button" class="icon-btn small" (click)="removeDraft(i)" [attr.aria-label]="'Remove draft' | t">
                 <span class="material-symbols-outlined">close</span>
               </button>
             }
@@ -99,15 +98,15 @@
           <div class="grid">
             @if (d.kind === 'expense' || d.kind === 'income') {
               <label>
-                <span class="eq-label">{{ d.kind === 'income' ? 'Source' : 'Merchant' }}</span>
-                <input [(ngModel)]="d.merchant" [name]="'merchant' + i" [disabled]="d.saved" placeholder="Optional" />
+                <span class="eq-label">{{ d.kind === 'income' ? ('Source' | t) : ('Merchant' | t) }}</span>
+                <input [(ngModel)]="d.merchant" [name]="'merchant' + i" [disabled]="d.saved" [placeholder]="'Optional' | t" />
               </label>
               <label>
-                <span class="eq-label">Category</span>
+                <span class="eq-label">{{ 'Category' | t }}</span>
                 <select [(ngModel)]="d.category_id" [name]="'category' + i" [disabled]="d.saved">
-                  <option value="">Uncategorized</option>
+                  <option value="">{{ 'Uncategorized' | t }}</option>
                   @for (c of categoriesFor(d.kind); track c.id) {
-                    <option [value]="c.id">{{ c.name }}</option>
+                    <option [value]="c.id">{{ c.name | t }}</option>
                   }
                 </select>
               </label>
@@ -115,9 +114,9 @@
 
             @if (d.kind !== 'iou') {
               <label>
-                <span class="eq-label">{{ d.kind === 'transfer' ? 'From' : 'Account' }}</span>
+                <span class="eq-label">{{ d.kind === 'transfer' ? ('From' | t) : ('Account' | t) }}</span>
                 <select [(ngModel)]="d.account_id" [name]="'account' + i" [disabled]="d.saved">
-                  <option value="">Choose…</option>
+                  <option value="">{{ 'Choose…' | t }}</option>
                   @for (a of accounts(); track a.id) {
                     <option [value]="a.id">{{ a.name }}</option>
                   }
@@ -127,9 +126,9 @@
 
             @if (d.kind === 'transfer') {
               <label>
-                <span class="eq-label">To</span>
+                <span class="eq-label">{{ 'To' | t }}</span>
                 <select [(ngModel)]="d.to_account_id" [name]="'to' + i" [disabled]="d.saved">
-                  <option value="">Choose…</option>
+                  <option value="">{{ 'Choose…' | t }}</option>
                   @for (a of accounts(); track a.id) {
                     <option [value]="a.id">{{ a.name }}</option>
                   }
@@ -139,7 +138,7 @@
 
             @if (d.kind === 'iou') {
               <label>
-                <span class="eq-label">Person</span>
+                <span class="eq-label">{{ 'Person' | t }}</span>
                 <input
                   [(ngModel)]="d.person_name"
                   (ngModelChange)="onPersonNameChange(d)"
@@ -148,43 +147,43 @@
                 />
               </label>
               <label>
-                <span class="eq-label">Direction</span>
+                <span class="eq-label">{{ 'Direction' | t }}</span>
                 <select [(ngModel)]="d.iou_direction" [name]="'dir' + i" [disabled]="d.saved">
-                  <option value="they_owe">They owe me</option>
-                  <option value="i_owe">I owe them</option>
+                  <option value="they_owe">{{ 'They owe me' | t }}</option>
+                  <option value="i_owe">{{ 'I owe them' | t }}</option>
                 </select>
               </label>
             }
 
             <label>
-              <span class="eq-label">Date</span>
+              <span class="eq-label">{{ 'Date' | t }}</span>
               <input type="date" [(ngModel)]="d.occurred_on" [name]="'date' + i" [disabled]="d.saved" />
             </label>
             <label>
-              <span class="eq-label">Note</span>
-              <input [(ngModel)]="d.note" [name]="'note' + i" [disabled]="d.saved" placeholder="Optional" />
+              <span class="eq-label">{{ 'Note' | t }}</span>
+              <input [(ngModel)]="d.note" [name]="'note' + i" [disabled]="d.saved" [placeholder]="'Optional' | t" />
             </label>
           </div>
 
           @if (d.kind === 'expense' && d.split_with.length) {
             <div class="split">
-              <p class="eq-label">Split equally with you +</p>
+              <p class="eq-label">{{ 'Split equally with you +' | t }}</p>
               <div class="chips">
                 @for (p of d.split_with; track $index; let j = $index) {
                   <span class="chip" [class.new]="!p.person_id">
-                    {{ p.name }}{{ p.person_id ? '' : ' (new)' }}
+                    {{ p.name }}{{ p.person_id ? '' : (' (new)' | t) }}
                     @if (!d.saved) {
-                      <button type="button" (click)="removeSplitPerson(d, j)" [attr.aria-label]="'Remove ' + p.name">×</button>
+                      <button type="button" (click)="removeSplitPerson(d, j)" [attr.aria-label]="'Remove {0}' | t: p.name">×</button>
                     }
                   </span>
                 }
               </div>
-              <p class="hint">Your share {{ myShare(d) | money }}; the rest is recorded as owed to you.</p>
+              <p class="hint">{{ 'Your share {0}; the rest is recorded as owed to you.' | t: (myShare(d) | money) }}</p>
             </div>
           }
 
           @if (d.memory_applied) {
-            <p class="hint memory">Used your saved choice for this merchant.</p>
+            <p class="hint memory">{{ 'Used your saved choice for this merchant.' | t }}</p>
           }
           @for (w of d.warnings; track w) {
             @if (!w.startsWith('Used')) {
@@ -202,17 +201,17 @@
 
       <div class="actions">
         <button type="button" class="eq-cta-secondary" (click)="backToCompose()" [disabled]="submitting()">
-          Edit text
+          {{ 'Edit text' | t }}
         </button>
         <button type="button" class="eq-cta-primary" (click)="confirmAll()" [disabled]="submitting() || !canConfirm() || preview()">
-          {{ submitting() ? 'Saving…' : 'Confirm ' + pendingCount() }}
+          {{ submitting() ? ('Saving…' | t) : ('Confirm {0}' | t: pendingCount()) }}
         </button>
       </div>
     }
   } @else {
     <form class="stack" [class.off]="!ai.reachable()" (ngSubmit)="ask()">
       <article class="eq-card field-card">
-        <p class="eq-label">Ask about your money</p>
+        <p class="eq-label">{{ 'Ask about your money' | t }}</p>
         <input name="question" [(ngModel)]="question" maxlength="300" [attr.disabled]="ai.reachable() ? null : ''" placeholder="How much did I spend on food this month?" />
         <div class="chips">
           @for (q of askExamples; track q) {
@@ -221,7 +220,7 @@
         </div>
       </article>
       <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || asking() || question.trim().length < 3">
-        {{ asking() ? 'Checking…' : 'Ask' }}
+        {{ asking() ? ('Checking…' | t) : ('Ask' | t) }}
       </button>
     </form>
 
@@ -245,7 +244,7 @@
           </ul>
         }
         <p class="hint">
-          Numbers come straight from your ledger
+          {{ 'Numbers come straight from your ledger' | t }}
           @if (r.date_from) {
             · {{ r.date_from }} → {{ r.date_to }}
           }

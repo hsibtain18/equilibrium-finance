@@ -9,11 +9,13 @@ import { SampleBannerComponent, isSampleLock } from '../../shared/sample-banner/
 import { apiErrorMessage } from '../../core/api/api-status.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
+import { t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [AvatarComponent, EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
+  imports: [TPipe, AvatarComponent, EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })
@@ -55,7 +57,7 @@ export class GroupsComponent implements OnInit {
       },
       error: () => {
         this.loading.set(false);
-        this.error.set('Could not load trips.');
+        this.error.set(t('Could not load trips.'));
       },
     });
   }
@@ -89,7 +91,7 @@ export class GroupsComponent implements OnInit {
         },
         error: (err) => {
           if (isSampleLock(err)) this.preview.set(true);
-          this.error.set(apiErrorMessage(err, 'Could not create group'));
+          this.error.set(apiErrorMessage(err, t('Could not create group')));
         },
       });
   }

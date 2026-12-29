@@ -2,13 +2,13 @@
   <header class="topbar">
     <div class="brand">
       <div class="logo"><span class="material-symbols-outlined">account_balance</span></div>
-      <h1>Accounts</h1>
+      <h1>{{ 'Accounts' | t }}</h1>
     </div>
     <div class="top-actions">
-      <a routerLink="/settings" class="icon-btn" aria-label="Notifications">
+      <a routerLink="/settings" class="icon-btn" [attr.aria-label]="'Notifications' | t">
         <span class="material-symbols-outlined">notifications</span>
       </a>
-      <a routerLink="/settings" class="avatar" aria-label="Profile">
+      <a routerLink="/settings" class="avatar" [attr.aria-label]="'Profile' | t">
         @if (auth.currentUser()?.avatar_url; as photo) {
           <img [src]="photo" alt="" referrerpolicy="no-referrer" />
         } @else {
@@ -18,7 +18,7 @@
     </div>
   </header>
 
-  <p class="trust">We never move money without your confirmation.</p>
+  <p class="trust">{{ 'We never move money without your confirmation.' | t }}</p>
 
   @if (loading()) {
     <app-skeleton variant="card" [count]="1" />
@@ -28,38 +28,38 @@
   } @else {
     <article class="eq-card total">
       <div class="total-head">
-        <p class="eq-label">Total liquid balances</p>
-        <span class="eq-pill safe">Manual · {{ cur.code() }}</span>
+        <p class="eq-label">{{ 'Total liquid balances' | t }}</p>
+        <span class="eq-pill safe">{{ 'Manual · {0}' | t: cur.code() }}</span>
       </div>
       <p class="big">{{ totalLiquid() | money }}</p>
-      <p class="muted">Net available today across wallets & banks</p>
+      <p class="muted">{{ 'Net available today across wallets & banks' | t }}</p>
       <div class="split">
         <div>
-          <p class="muted">Liquid assets</p>
+          <p class="muted">{{ 'Liquid assets' | t }}</p>
           <p class="pos">{{ liquidAssets() | money }}</p>
         </div>
         <div>
-          <p class="muted">Liabilities</p>
+          <p class="muted">{{ 'Liabilities' | t }}</p>
           <p [class.neg]="liabilities() !== 0">{{ liabilities() | money }}</p>
         </div>
       </div>
       <a routerLink="/accounts/new" class="eq-cta-primary full">
         <span class="material-symbols-outlined">add</span>
-        Link new account
+        {{ 'Link new account' | t }}
       </a>
     </article>
 
     <div class="block-head">
-      <h2>Connected accounts <span class="count">{{ accounts().length }}</span></h2>
-      <a routerLink="/transfers/new" class="sync">Transfer</a>
+      <h2>{{ 'Connected accounts' | t }} <span class="count">{{ accounts().length }}</span></h2>
+      <a routerLink="/transfers/new" class="sync">{{ 'Transfer' | t }}</a>
     </div>
 
     @if (!accounts().length) {
       <app-empty-state
         icon="account_balance_wallet"
-        title="No accounts yet"
-        body="Add a bank, wallet or cash account to start tracking."
-        actionLabel="Add an account"
+        [title]="'No accounts yet' | t"
+        [body]="'Add a bank, wallet or cash account to start tracking.' | t"
+        [actionLabel]="'Add an account' | t"
         actionLink="/accounts/new"
       />
     }
@@ -80,7 +80,7 @@
               </p>
               <span class="eq-pill safe">{{ account.currency_code }}</span>
             </div>
-            <button type="button" class="row-menu" (click)="manage(account)" [attr.aria-label]="'Edit or delete ' + account.name"><span class="material-symbols-outlined">more_vert</span></button>
+            <button type="button" class="row-menu" (click)="manage(account)" [attr.aria-label]="'Edit or delete {0}' | t: account.name"><span class="material-symbols-outlined">more_vert</span></button>
           </div>
         </li>
       }

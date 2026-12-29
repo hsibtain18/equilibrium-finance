@@ -1,10 +1,10 @@
 <section class="auth-screen">
   <header class="auth-top">
-    <a routerLink="/auth/login" class="back" aria-label="Back to sign in">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/auth/login" class="back" [attr.aria-label]="'Back to sign in' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
-    <h2>Create account</h2>
-    <div class="spacer"></div>
+    <h2>{{ 'Create account' | t }}</h2>
+    <app-language-picker />
   </header>
 
   <div class="flare flare-a"></div>
@@ -12,14 +12,14 @@
 
   <div class="hero">
     <img class="logo" src="logo.svg" width="64" height="64" alt="" />
-    <h1>Join USplit</h1>
-    <p>Set up your personal ledger. You can invite friends and shared trips later.</p>
+    <h1>{{ 'Join USplit' | t }}</h1>
+    <p>{{ 'Set up your personal ledger. You can invite friends and shared trips later.' | t }}</p>
   </div>
 
   <form class="card" [formGroup]="form" (ngSubmit)="submit()">
     <div class="field">
-      <span>Country</span>
-      <div class="country-pills" role="radiogroup" aria-label="Country">
+      <span>{{ 'Country' | t }}</span>
+      <div class="country-pills" role="radiogroup" [attr.aria-label]="'Country' | t">
         @for (c of countries(); track c.code) {
           <button
             type="button"
@@ -30,26 +30,26 @@
             (click)="pickCountry(c.code)"
           >
             <span class="flag">{{ c.flag }}</span>
-            <strong>{{ c.name }}</strong>
+            <strong>{{ c.name | t }}</strong>
             <small>{{ c.currency }}</small>
           </button>
         }
       </div>
       <small class="country-note">
-        Your whole ledger uses one currency. It is set by your country and cannot be mixed.
+        {{ 'Your whole ledger uses one currency. It is set by your country and cannot be mixed.' | t }}
       </small>
     </div>
 
     <label class="field">
-      <span>Full name</span>
+      <span>{{ 'Full name' | t }}</span>
       <div class="input-shell">
         <span class="material-symbols-outlined">badge</span>
-        <input formControlName="fullName" type="text" autocomplete="name" placeholder="Your name" />
+        <input formControlName="fullName" type="text" autocomplete="name" [placeholder]="'Your name' | t" />
       </div>
     </label>
 
     <label class="field">
-      <span>Email address</span>
+      <span>{{ 'Email address' | t }}</span>
       <div class="input-shell">
         <span class="material-symbols-outlined">alternate_email</span>
         <input formControlName="email" type="email" autocomplete="email" placeholder="name@example.com" />
@@ -57,16 +57,16 @@
     </label>
 
     <label class="field">
-      <span>Password</span>
+      <span>{{ 'Password' | t }}</span>
       <div class="input-shell">
         <span class="material-symbols-outlined">lock</span>
         <input
           formControlName="password"
           [type]="showPassword() ? 'text' : 'password'"
           autocomplete="new-password"
-          placeholder="At least 10 characters"
+          [placeholder]="'At least 10 characters' | t"
         />
-        <button type="button" class="icon-btn" (click)="togglePassword()" aria-label="Toggle password">
+        <button type="button" class="icon-btn" (click)="togglePassword()" [attr.aria-label]="'Toggle password' | t">
           <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
         </button>
       </div>
@@ -77,8 +77,8 @@
     }
 
     <button class="cta" type="submit" [disabled]="submitting()">
-      <span>{{ submitting() ? 'Creating…' : 'Create account' }}</span>
-      <span class="material-symbols-outlined">arrow_forward</span>
+      <span>{{ submitting() ? ('Creating…' | t) : ('Create account' | t) }}</span>
+      <span class="material-symbols-outlined flip">arrow_forward</span>
     </button>
   </form>
 
@@ -90,7 +90,7 @@
   />
 
   <p class="switch">
-    Already have an account?
-    <a routerLink="/auth/login">Sign in</a>
+    {{ 'Already have an account?' | t }}
+    <a routerLink="/auth/login">{{ 'Sign in' | t }}</a>
   </p>
 </section>

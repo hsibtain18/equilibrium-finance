@@ -1,11 +1,11 @@
 <section class="page">
   <header>
-    <a routerLink="/accounts" class="back" aria-label="Back">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/accounts" class="back" [attr.aria-label]="'Back' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
     <div>
-      <h1>Transfer</h1>
-      <p class="sub">Move money between your own accounts</p>
+      <h1>{{ 'Transfer' | t }}</h1>
+      <p class="sub">{{ 'Move money between your own accounts' | t }}</p>
     </div>
   </header>
 
@@ -15,7 +15,7 @@
 
   <form [formGroup]="form" (ngSubmit)="submit()">
     <div class="eq-card amount">
-      <label for="transfer-amount">Amount</label>
+      <label for="transfer-amount">{{ 'Amount' | t }}</label>
       <div class="amount-row">
         <span class="cur">{{ cur.symbol() }}</span>
         <input id="transfer-amount" appMoney appMoneyCalc formControlName="amount" placeholder="0.00"
@@ -26,18 +26,18 @@
     <div class="eq-card fields">
       <div class="route">
         <label class="field">
-          <span>From</span>
+          <span>{{ 'From' | t }}</span>
           <select formControlName="from_account_id">
             @for (account of accounts(); track account.id) {
               <option [value]="account.id">{{ account.name }}</option>
             }
           </select>
         </label>
-        <button type="button" class="swap" aria-label="Swap accounts" (click)="swap()">
+        <button type="button" class="swap" [attr.aria-label]="'Swap accounts' | t" (click)="swap()">
           <span class="material-symbols-outlined">swap_horiz</span>
         </button>
         <label class="field">
-          <span>To</span>
+          <span>{{ 'To' | t }}</span>
           <select formControlName="to_account_id">
             @for (account of accounts(); track account.id) {
               <option [value]="account.id">{{ account.name }}</option>
@@ -48,12 +48,12 @@
 
       <div class="row">
         <label class="field">
-          <span>Date</span>
+          <span>{{ 'Date' | t }}</span>
           <input formControlName="occurred_on" type="date" />
         </label>
         <label class="field">
-          <span>Note</span>
-          <input formControlName="note" placeholder="Optional" />
+          <span>{{ 'Note' | t }}</span>
+          <input formControlName="note" [placeholder]="'Optional' | t" />
         </label>
       </div>
     </div>
@@ -64,7 +64,7 @@
 
     <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
       <span class="material-symbols-outlined">sync_alt</span>
-      {{ submitting() ? 'Moving…' : 'Transfer' }}
+      {{ submitting() ? ('Moving…' | t) : ('Transfer' | t) }}
     </button>
   </form>
 </section>

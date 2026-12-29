@@ -4,6 +4,7 @@ import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'r
 
 import { CategoryMatch } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 /**
  * Suggests a category for the merchant being typed. The match is applied straight
@@ -13,6 +14,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 @Component({
   selector: 'app-smart-match',
   standalone: true,
+  imports: [TPipe],
   templateUrl: './smart-match.component.html',
   styleUrl: './smart-match.component.scss',
 })

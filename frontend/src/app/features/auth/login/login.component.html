@@ -3,8 +3,8 @@
     <div class="brand-chip" aria-hidden="true">
       <span class="material-symbols-outlined">person</span>
     </div>
-    <h2>Sign In</h2>
-    <div class="spacer"></div>
+    <h2>{{ 'Sign In' | t }}</h2>
+    <app-language-picker />
   </header>
 
   <div class="flare flare-a"></div>
@@ -12,13 +12,13 @@
 
   <div class="hero">
     <img class="logo" src="logo.svg" width="64" height="64" alt="" />
-    <h1>Welcome back</h1>
-    <p>Log in to your USplit account to track expenses, budgets, and shared balances.</p>
+    <h1>{{ 'Welcome back' | t }}</h1>
+    <p>{{ 'Log in to your USplit account to track expenses, budgets, and shared balances.' | t }}</p>
   </div>
 
   <form class="card" [formGroup]="form" (ngSubmit)="submit()">
     <label class="field">
-      <span>Email address</span>
+      <span>{{ 'Email address' | t }}</span>
       <div class="input-shell">
         <span class="material-symbols-outlined">alternate_email</span>
         <input formControlName="email" type="email" autocomplete="email" placeholder="name@example.com" />
@@ -27,8 +27,8 @@
 
     <label class="field">
       <span class="row">
-        Password
-        <a class="linkish" routerLink="/auth/forgot" [queryParams]="{ email: form.controls.email.value || null }">Forgot password?</a>
+        {{ 'Password' | t }}
+        <a class="linkish" routerLink="/auth/forgot" [queryParams]="{ email: form.controls.email.value || null }">{{ 'Forgot password?' | t }}</a>
       </span>
       <div class="input-shell">
         <span class="material-symbols-outlined">lock</span>
@@ -38,7 +38,7 @@
           autocomplete="current-password"
           placeholder="••••••••••••"
         />
-        <button type="button" class="icon-btn" (click)="togglePassword()" aria-label="Toggle password">
+        <button type="button" class="icon-btn" (click)="togglePassword()" [attr.aria-label]="'Toggle password' | t">
           <span class="material-symbols-outlined">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
         </button>
       </div>
@@ -46,11 +46,11 @@
 
     <label class="remember">
       <input type="checkbox" formControlName="remember" />
-      Keep me signed in
+      {{ 'Keep me signed in' | t }}
     </label>
 
     @if (slow() && submitting()) {
-      <p class="hint" role="status">The server is waking up. This can take up to a minute the first time.</p>
+      <p class="hint" role="status">{{ 'The server is waking up. This can take up to a minute the first time.' | t }}</p>
     }
 
     @if (error()) {
@@ -58,8 +58,8 @@
     }
 
     <button class="cta" type="submit" [disabled]="submitting()">
-      <span>{{ submitting() ? 'Signing in… (can take a few seconds)' : 'Sign In' }}</span>
-      <span class="material-symbols-outlined">arrow_forward</span>
+      <span>{{ submitting() ? ('Signing in… (can take a few seconds)' | t) : ('Sign In' | t) }}</span>
+      <span class="material-symbols-outlined flip">arrow_forward</span>
     </button>
   </form>
 
@@ -70,7 +70,7 @@
   />
 
   <p class="switch">
-    New here?
-    <a routerLink="/auth/register">Create an account</a>
+    {{ 'New here?' | t }}
+    <a routerLink="/auth/register">{{ 'Create an account' | t }}</a>
   </p>
 </section>

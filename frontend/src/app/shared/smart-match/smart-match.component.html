@@ -2,13 +2,13 @@
   <div class="smart" role="status" [class.applied]="categoryId() === m.category_id">
     <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
     <span class="copy">
-      <strong>Smart match · {{ m.category_name }}</strong>
+      <strong>{{ 'Smart match · {0}' | t: (m.category_name | t) }}</strong>
       <small>{{ m.detail }}</small>
     </span>
     @if (categoryId() !== m.category_id) {
-      <button type="button" (click)="use()">Use</button>
+      <button type="button" (click)="use()">{{ 'Use' | t }}</button>
     } @else {
-      <span class="material-symbols-outlined done" aria-label="Applied">check</span>
+      <span class="material-symbols-outlined done" [attr.aria-label]="'Applied' | t">check</span>
     }
   </div>
 }

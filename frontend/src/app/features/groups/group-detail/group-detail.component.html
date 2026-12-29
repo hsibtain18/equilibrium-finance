@@ -1,23 +1,23 @@
 <section class="page">
   <header class="topbar">
-    <a routerLink="/groups" class="icon-btn" aria-label="Back to trips">
-      <span class="material-symbols-outlined">arrow_back</span>
+    <a routerLink="/groups" class="icon-btn" [attr.aria-label]="'Back to trips' | t">
+      <span class="material-symbols-outlined flip">arrow_back</span>
     </a>
     <div class="title">
-      <h1>{{ detail()?.name || 'Trip' }}</h1>
+      <h1>{{ detail()?.name || ('Trip' | t) }}</h1>
       @if (detail(); as g) {
         <p class="muted">
           <span class="cap">{{ g.group_type }}</span> · {{ g.members.length }}
-          {{ g.members.length === 1 ? 'member' : 'members' }}
+          {{ g.members.length === 1 ? ('member' | t) : ('members' | t) }}
         </p>
       }
     </div>
     @if (detail(); as g) {
-      <span class="status" [class.active]="g.status === 'active'"><span class="dot"></span>{{ g.status }}</span>
+      <span class="status" [class.active]="g.status === 'active'"><span class="dot"></span>{{ (g.status === 'active' ? 'Active' : g.status) | t }}</span>
     }
     @if (detail(); as g) {
       @if (isOwner(g)) {
-        <button type="button" class="row-menu" (click)="manage(g)" [attr.aria-label]="'Edit or delete ' + g.name"><span class="material-symbols-outlined">more_vert</span></button>
+        <button type="button" class="row-menu" (click)="manage(g)" [attr.aria-label]="'Edit or delete {0}' | t: g.name"><span class="material-symbols-outlined">more_vert</span></button>
       }
     }
   </header>
@@ -36,21 +36,20 @@
   @if (detail(); as g) {
     @if (g.pool; as p) {
       @if (p.expense_count) {
-        <section class="eq-card pool" aria-label="Trip pool">
-          <p class="eq-label">Trip pool</p>
+        <section class="eq-card pool" [attr.aria-label]="'Trip pool' | t">
+          <p class="eq-label">{{ 'Trip pool' | t }}</p>
           <p class="total">{{ amountNumber(p.total_spent) | money }}</p>
           <p class="muted">
-            {{ p.expense_count }} {{ p.expense_count === 1 ? 'expense' : 'expenses' }} ·
-            {{ amountNumber(p.average_per_member) | money }} per person on average
+            {{ '{0} {1} · {2} per person on average' | t: p.expense_count : (p.expense_count === 1 ? ('expense' | t) : ('expenses' | t)) : (amountNumber(p.average_per_member) | money) }}
           </p>
 
           <div class="tiles">
             <div class="tile">
-              <span class="muted">Your share</span>
+              <span class="muted">{{ 'Your share' | t }}</span>
               <strong>{{ amountNumber(p.your_share) | money }}</strong>
             </div>
             <div class="tile">
-              <span class="muted">You paid</span>
+              <span class="muted">{{ 'You paid' | t }}</span>
               <strong>{{ amountNumber(p.you_paid) | money }}</strong>
             </div>
           </div>
@@ -58,8 +57,7 @@
           @if (poolNet(p); as net) {
             <p class="net" [class.owed]="net > 0" [class.owe]="net < 0">
               <span class="material-symbols-outlined">{{ net > 0 ? 'call_received' : 'call_made' }}</span>
-              {{ net > 0 ? 'You are owed' : 'You owe' }}
-              {{ Math.abs(net) | money }} overall
+              {{ '{0} {1} overall' | t: (net > 0 ? ('You are owed' | t) : ('You owe' | t)) : (Math.abs(net) | money) }}
             </p>
           }
 
@@ -76,7 +74,7 @@
                     <span [style.width.%]="sharePct(m.share, p.total_spent)"></span>
                   </span>
                   @if (amountNumber(m.paid)) {
-                    <span class="muted">Paid {{ amountNumber(m.paid) | money }}</span>
+                    <span class="muted">{{ 'Paid {0}' | t: (amountNumber(m.paid) | money) }}</span>
                   }
                 </span>
               </li>
@@ -88,9 +86,9 @@
 
     <section class="eq-card expenses">
       <div class="card-head">
-        <h2>Expenses</h2>
+        <h2>{{ 'Expenses' | t }}</h2>
         <a class="add-btn" routerLink="/expenses/new" [queryParams]="{ group: g.id }">
-          <span class="material-symbols-outlined">add</span> Add expense
+          <span class="material-symbols-outlined">add</span> {{ 'Add expense' | t }}
         </a>
       </div>
       <ul class="rows">
@@ -106,14 +104,14 @@
             </a>
           </li>
         } @empty {
-          <li class="empty">No expenses on this trip yet.</li>
+          <li class="empty">{{ 'No expenses on this trip yet.' | t }}</li>
         }
       </ul>
     </section>
 
     <section class="eq-card balances">
       <div class="card-head">
-        <h2>Who owes whom</h2>
+        <h2>{{ 'Who owes whom' | t }}</h2>
       </div>
       <ul class="rows">
         @for (b of g.balances; track b.display_name + (b.person_id || b.user_id || '')) {
@@ -122,7 +120,7 @@
             <span class="body">
               <span class="name">{{ b.display_name }}</span>
               <span class="muted">
-                {{ amountNumber(b.net_amount) > 0 ? 'Is owed' : amountNumber(b.net_amount) < 0 ? 'Owes' : 'Settled' }}
+                {{ amountNumber(b.net_amount) > 0 ? ('Is owed' | t) : amountNumber(b.net_amount) < 0 ? ('Owes' | t) : ('Settled' | t) }}
               </span>
             </span>
             <span class="amt" [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
@@ -130,18 +128,18 @@
             </span>
           </li>
         } @empty {
-          <li class="empty">No split balances yet. Add a group expense.</li>
+          <li class="empty">{{ 'No split balances yet. Add a group expense.' | t }}</li>
         }
       </ul>
       @if (payments(g.balances); as plan) {
         @if (plan.length && g.status !== 'settled') {
           <div class="plan">
-            <p class="eq-label">To settle up</p>
+            <p class="eq-label">{{ 'To settle up' | t }}</p>
             <ul>
               @for (p of plan; track $index) {
                 <li>
                   <span class="who">{{ p.from }}</span>
-                  <span class="material-symbols-outlined">arrow_right_alt</span>
+                  <span class="material-symbols-outlined flip">arrow_right_alt</span>
                   <span class="who">{{ p.to }}</span>
                   <span class="amt">{{ p.amount | money }}</span>
                 </li>
@@ -153,23 +151,23 @@
       @if (g.status !== 'settled' && g.balances.length) {
         <button class="eq-cta-primary" type="button" [disabled]="settling() || preview()" (click)="settle()">
           <span class="material-symbols-outlined">check_circle</span>
-          Settle trip
+          {{ 'Settle trip' | t }}
         </button>
       }
     </section>
 
     <section class="eq-card members">
       <div class="card-head">
-        <h2>Members</h2>
+        <h2>{{ 'Members' | t }}</h2>
         @if (isOwner(g) && !preview()) {
-          <button type="button" class="add-member" (click)="addMember(g)">Add member</button>
+          <button type="button" class="add-member" (click)="addMember(g)">{{ 'Add member' | t }}</button>
         }
       </div>
       <div class="chips">
         @for (m of g.members; track m.id) {
           <span class="chip">
             <span class="avatar sm"><app-avatar [name]="m.display_name || 'Member'" [url]="m.avatar_url" /></span>
-            {{ m.display_name || 'Member' }}
+            {{ m.display_name || ('Member' | t) }}
             @if (m.role !== 'member') {
               <span class="role">{{ m.role }}</span>
             }

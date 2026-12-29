@@ -12,11 +12,13 @@ import { amountWidthCh } from '../../../shared/money/money-format';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { localToday } from '../../../shared/date/local-date';
+import { t } from '../../../core/i18n/t';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 @Component({
   selector: 'app-transfer-create',
   standalone: true,
-  imports: [MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, MoneyInputDirective, ReactiveFormsModule, RouterLink, SampleBannerComponent],
   templateUrl: './transfer-create.component.html',
   styleUrl: './transfer-create.component.scss',
 })
@@ -107,7 +109,7 @@ export class TransferCreateComponent implements OnInit {
             this.preview.set(true);
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not transfer.'));
+          this.error.set(apiErrorMessage(err, t('Could not transfer.')));
         },
       });
   }
@@ -116,12 +118,12 @@ export class TransferCreateComponent implements OnInit {
     this.offline.enqueueTransfer(body).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.show('Saved on this phone. It syncs when you are online.');
+        this.toast.show(t('Saved on this phone. It syncs when you are online.'));
         void this.router.navigateByUrl('/transactions');
       },
       error: () => {
         this.submitting.set(false);
-        this.error.set("You're offline and this couldn't be saved on the phone. Try again.");
+        this.error.set(t("You're offline and this couldn't be saved on the phone. Try again."));
       },
     });
   }

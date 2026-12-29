@@ -3,15 +3,15 @@
     <div class="brand">
       <img class="logo" src="logo.svg" alt="" />
       <div>
-        <h1>Home</h1>
+        <h1>{{ 'Home' | t }}</h1>
         <p>USplit {{ country.code }}</p>
       </div>
     </div>
     <div class="top-actions">
-      <a routerLink="/settings" class="icon-btn" aria-label="Notifications">
+      <a routerLink="/settings" class="icon-btn" [attr.aria-label]="'Notifications' | t">
         <span class="material-symbols-outlined">notifications</span>
       </a>
-      <a routerLink="/settings" class="avatar" aria-label="Profile">
+      <a routerLink="/settings" class="avatar" [attr.aria-label]="'Profile' | t">
         @if (user()?.avatar_url; as photo) {
           <img [src]="photo" alt="" referrerpolicy="no-referrer" />
         } @else {
@@ -38,10 +38,10 @@
       </div>
     </div>
     <div class="quick">
-      <button type="button" class="icon-btn" (click)="toggleHide()" [attr.aria-label]="hideBalances() ? 'Show balances' : 'Hide balances'" [attr.aria-pressed]="hideBalances()">
+      <button type="button" class="icon-btn" (click)="toggleHide()" [attr.aria-label]="hideBalances() ? ('Show balances' | t) : ('Hide balances' | t)" [attr.aria-pressed]="hideBalances()">
         <span class="material-symbols-outlined">{{ hideBalances() ? 'visibility_off' : 'visibility' }}</span>
       </button>
-      <a routerLink="/friends" class="icon-btn" aria-label="Friends">
+      <a routerLink="/friends" class="icon-btn" [attr.aria-label]="'Friends' | t">
         <span class="material-symbols-outlined">group</span>
       </a>
     </div>
@@ -55,17 +55,17 @@
   }
 
   @if (showTutorial()) {
-    <div class="overlay sheet" role="dialog" aria-label="Quick tour">
+    <div class="overlay sheet" role="dialog" [attr.aria-label]="'Quick tour' | t">
       <article class="tutorial eq-card">
-        <p class="eq-label">Tutorial {{ tutorialStep() + 1 }} / {{ tutorialSteps.length }}</p>
+        <p class="eq-label">{{ 'Tutorial {0} / {1}' | t: (tutorialStep() + 1) : tutorialSteps.length }}</p>
         <h3>{{ tutorialSteps[tutorialStep()].title }}</h3>
         <p>{{ tutorialSteps[tutorialStep()].body }}</p>
         <div class="tutorial-actions">
           <button type="button" class="eq-cta-secondary" [disabled]="busy()" (click)="finishTutorial()">
-            Skip
+            {{ 'Skip' | t }}
           </button>
           <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="nextTutorial()">
-            {{ tutorialStep() === tutorialSteps.length - 1 ? 'Get started' : 'Next' }}
+            {{ tutorialStep() === tutorialSteps.length - 1 ? ('Get started' | t) : ('Next' | t) }}
           </button>
         </div>
       </article>
@@ -75,14 +75,13 @@
   @if (showEmpty()) {
     <article class="empty eq-card">
       <span class="material-symbols-outlined hero-ico">travel_explore</span>
-      <h3>Let's add your first account</h3>
+      <h3>{{ 'Let\'s add your first account' | t }}</h3>
       <p>
-        A cash wallet or bank account is all it takes to start. Just looking around? Try
-        {{ sampleBlurb.place }} sample data ({{ sampleBlurb.sample }}) instead.
+        {{ 'A cash wallet or bank account is all it takes to start. Just looking around? Try {0} sample data ({1}) instead.' | t: sampleBlurb.place : sampleBlurb.sample }}
       </p>
-      <a routerLink="/accounts/new" class="eq-cta-primary">Add your first account</a>
+      <a routerLink="/accounts/new" class="eq-cta-primary">{{ 'Add your first account' | t }}</a>
       <button type="button" class="eq-cta-secondary" [disabled]="busy()" (click)="populateSample()">
-        Explore with sample data
+        {{ 'Explore with sample data' | t }}
       </button>
     </article>
   }
@@ -90,50 +89,49 @@
   @if (showDashboard() && onboarding()?.sample_data_active) {
     <div class="sample-banner">
       <div>
-        <strong>{{ sampleBlurb.place }} sample data</strong>
-        <p>This is demo content only — clear it when you start tracking real money.</p>
+        <strong>{{ '{0} sample data' | t: sampleBlurb.place }}</strong>
+        <p>{{ 'This is demo content only — clear it when you start tracking real money.' | t }}</p>
       </div>
-      <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">Clear sample</button>
+      <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">{{ 'Clear sample' | t }}</button>
     </div>
   }
 
   @if (showDashboard() && summary(); as summary) {
     <article class="hero eq-card">
       <div class="hero-top">
-        <p class="eq-label">Spendable today</p>
+        <p class="eq-label">{{ 'Spendable today' | t }}</p>
         @if (pace(); as p) {
           <span class="eq-pill" [class.safe]="p.tone === 'safe'" [class.warn]="p.tone !== 'safe'"><span class="dot"></span> {{ p.label }}</span>
         }
       </div>
       <p class="spendable">{{ masked(summary.spendable_today, summary.currency_code) }}</p>
       <p class="hero-sub">
-        Across {{ summary.accounts.length }} {{ summary.accounts.length === 1 ? 'account' : 'accounts' }} ·
-        {{ summary.recent_transactions.length }} recent {{ summary.recent_transactions.length === 1 ? 'transaction' : 'transactions' }}
+        {{ 'Across {0} {1} · {2} recent {3}' | t: summary.accounts.length : (summary.accounts.length === 1 ? ('account' | t) : ('accounts' | t)) : summary.recent_transactions.length : (summary.recent_transactions.length === 1 ? ('transaction' | t) : ('transactions' | t)) }}
       </p>
       <div class="hero-actions">
         <button type="button" class="eq-cta-primary" (click)="requestAlteration('/expenses/new')">
           <span class="material-symbols-outlined">add_circle</span>
-          Log expense
+          {{ 'Log expense' | t }}
         </button>
         <button
           type="button"
           class="eq-cta-secondary"
           [disabled]="!ai.reachable()"
-          [title]="ai.reachable() ? 'Log with AI' : 'AI is off until the local model responds'"
+          [title]="ai.reachable() ? ('Log with AI' | t) : ('AI is off until the local model responds' | t)"
           (click)="requestAlteration('/expenses/ai')"
         >
           <span class="material-symbols-outlined" style="color: var(--eq-secondary)">auto_awesome</span>
-          AI text
+          {{ 'AI text' | t }}
         </button>
         <button type="button" class="eq-cta-secondary" (click)="requestAlteration('/transfers/new')">
-          <span class="material-symbols-outlined" style="color: var(--eq-secondary)">send</span>
-          Transfer
+          <span class="material-symbols-outlined flip" style="color: var(--eq-secondary)">send</span>
+          {{ 'Transfer' | t }}
         </button>
       </div>
     </article>
 
     @if (visibleNudges().length) {
-      <section class="nudges" aria-label="Insights">
+      <section class="nudges" [attr.aria-label]="'Insights' | t">
         @for (n of visibleNudges(); track n.id) {
           <article class="eq-card nudge" [attr.data-severity]="n.severity">
             <span class="material-symbols-outlined">{{ nudgeIcon(n.kind) }}</span>
@@ -141,10 +139,10 @@
               <p class="nudge-title">{{ n.title }}</p>
               <p class="nudge-body">{{ n.body }}</p>
               @if (n.action_url) {
-                <a [routerLink]="n.action_url">Open</a>
+                <a [routerLink]="n.action_url">{{ 'Open' | t }}</a>
               }
             </div>
-            <button type="button" class="nudge-close" (click)="dismissNudge(n.id)" aria-label="Dismiss">
+            <button type="button" class="nudge-close" (click)="dismissNudge(n.id)" [attr.aria-label]="'Dismiss' | t">
               <span class="material-symbols-outlined">close</span>
             </button>
           </article>
@@ -155,33 +153,33 @@
     @if (offline.localPending(); as waiting) {
       <a routerLink="/transactions" class="eq-card owe-card">
         <span class="owe-col">
-          <small>Saved on this phone</small>
-          <strong>{{ waiting }} {{ waiting === 1 ? 'entry' : 'entries' }} waiting to sync</strong>
+          <small>{{ 'Saved on this phone' | t }}</small>
+          <strong>{{ '{0} {1} waiting to sync' | t: waiting : (waiting === 1 ? ('entry' | t) : ('entries' | t)) }}</strong>
         </span>
-        <span class="material-symbols-outlined">chevron_right</span>
+        <span class="material-symbols-outlined flip">chevron_right</span>
       </a>
     }
 
     @if (hasIous()) {
-      <a routerLink="/friends" class="eq-card owe-card" aria-label="Friends and IOUs">
+      <a routerLink="/friends" class="eq-card owe-card" [attr.aria-label]="'Friends and IOUs' | t">
         <span class="owe-col">
-          <small>Owed to you</small>
+          <small>{{ 'Owed to you' | t }}</small>
           <strong class="pos">{{ masked(owed()) }}</strong>
         </span>
         <span class="owe-col">
-          <small>You owe</small>
+          <small>{{ 'You owe' | t }}</small>
           <strong class="neg">{{ masked(owing()) }}</strong>
         </span>
-        <span class="material-symbols-outlined">chevron_right</span>
+        <span class="material-symbols-outlined flip">chevron_right</span>
       </a>
     }
 
     <section class="strip">
       <div class="block-head">
-        <h3 class="eq-label">Linked balances</h3>
+        <h3 class="eq-label">{{ 'Linked balances' | t }}</h3>
         <a routerLink="/accounts" class="see-all">
-          See all ({{ summary.accounts.length }})
-          <span class="material-symbols-outlined">arrow_forward</span>
+          {{ 'See all ({0})' | t: summary.accounts.length }}
+          <span class="material-symbols-outlined flip">arrow_forward</span>
         </a>
       </div>
       <div class="scroller">
@@ -193,7 +191,7 @@
             </div>
             <p class="chip-name">{{ account.name }}</p>
             <p class="chip-amt">{{ masked(account.balance, account.currency_code) }}</p>
-            <p class="chip-meta">{{ account.account_type }}</p>
+            <p class="chip-meta">{{ account.account_type | titlecase | t }}</p>
           </article>
         }
       </div>
@@ -204,14 +202,14 @@
         <div class="budget-head">
           <div class="left">
             <span class="ico"><span class="material-symbols-outlined">calendar_month</span></span>
-            <strong>Monthly budget</strong>
+            <strong>{{ 'Monthly budget' | t }}</strong>
           </div>
-          <span class="left-amt">{{ masked(budget.left) }} left</span>
+          <span class="left-amt">{{ '{0} left' | t: masked(budget.left) }}</span>
         </div>
         <div class="bar"><span [style.width.%]="budget.pct"></span></div>
         <div class="budget-meta">
-          <span>{{ masked(budget.spent) }} spent</span>
-          <span>Limit {{ masked(budget.limit) }} ({{ budget.pct | number: '1.0-0' }}%)</span>
+          <span>{{ '{0} spent' | t: masked(budget.spent) }}</span>
+          <span>{{ 'Limit {0} ({1}%)' | t: masked(budget.limit) : (budget.pct | number: '1.0-0') }}</span>
         </div>
       </section>
     }
@@ -222,20 +220,20 @@
           <span>{{ goal.progress_pct | number: '1.0-0' }}%</span>
         </div>
         <div class="goal-copy">
-          <p class="eq-label" style="color: var(--eq-secondary)">Goal in sight</p>
+          <p class="eq-label" style="color: var(--eq-secondary)">{{ 'Goal in sight' | t }}</p>
           <strong>{{ goal.name }}</strong>
           <p class="muted">
-            {{ masked(goal.current_amount) }} of {{ masked(goal.target_amount) }}
+            {{ '{0} of {1}' | t: masked(goal.current_amount) : masked(goal.target_amount) }}
           </p>
         </div>
-        <span class="eq-pill safe">On track</span>
+        <span class="eq-pill safe">{{ 'On track' | t }}</span>
       </section>
     }
 
     <section class="txns">
       <div class="block-head">
-        <h3 class="eq-label">Recent transactions</h3>
-        <a routerLink="/transactions" class="history">History</a>
+        <h3 class="eq-label">{{ 'Recent transactions' | t }}</h3>
+        <a routerLink="/transactions" class="history">{{ 'History' | t }}</a>
       </div>
       <ul class="txn-list eq-card">
         @for (txn of summary.recent_transactions; track txn.id) {
@@ -245,10 +243,10 @@
               <span class="material-symbols-outlined">{{ txnIcon(txn.txn_type, txn.category_name) }}</span>
             </div>
             <div class="txn-body">
-              <p class="title">{{ txn.merchant || txn.note || txn.category_name || 'Transaction' }}</p>
+              <p class="title">{{ txn.merchant || txn.note || (txn.category_name | t) || ('Transaction' | t) }}</p>
               <p class="meta">
                 <app-avatar-stack [people]="txn.split_people" />
-                {{ txn.category_name || (txn.txn_type | titlecase) }} · {{ txn.account_name }}
+                {{ (txn.category_name | t) || (txn.txn_type | titlecase | t) }} · {{ txn.account_name }}
               </p>
             </div>
             <div class="txn-right">
@@ -260,7 +258,7 @@
             </a>
           </li>
         } @empty {
-          <li><p class="meta">No transactions yet.</p></li>
+          <li><p class="meta">{{ 'No transactions yet.' | t }}</p></li>
         }
       </ul>
     </section>
@@ -269,15 +267,14 @@
   @if (showClearPrompt()) {
     <div class="overlay" role="dialog" aria-modal="true">
       <article class="tutorial eq-card">
-        <h3>Clear sample data first</h3>
+        <h3>{{ 'Clear sample data first' | t }}</h3>
         <p>
-          Sample data is view-only. Clear it first, then you can add or edit transactions and
-          other ledger items.
+          {{ 'Sample data is view-only. Clear it first, then you can add or edit transactions and other ledger items.' | t }}
         </p>
         <div class="tutorial-actions">
-          <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">Cancel</button>
+          <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">{{ 'Cancel' | t }}</button>
           <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="clearSample()">
-            Clear sample data
+            {{ 'Clear sample data' | t }}
           </button>
         </div>
       </article>

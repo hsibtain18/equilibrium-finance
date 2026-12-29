@@ -10,6 +10,9 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { SocialButtonsComponent } from '../social-buttons/social-buttons.component';
+import { t } from '../../../core/i18n/t';
+import { LanguagePickerComponent } from '../../../shared/language-picker/language-picker.component';
+import { TPipe } from '../../../core/i18n/t.pipe';
 
 /** A sleeping free host can take about a minute to wake, so give sign-in room before giving up. */
 const SIGN_IN_TIMEOUT_MS = 75_000;
@@ -20,7 +23,7 @@ const DEMO = environment.demoLogin;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
+  imports: [LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })
@@ -39,10 +42,10 @@ export class LoginComponent {
 
   constructor() {
     const messages: Record<string, string> = {
-      oauth_denied: 'Google sign-in was cancelled.',
-      oauth_state: 'Google sign-in expired. Try again.',
-      oauth_failed: 'Google sign-in could not be completed.',
-      oauth_config: 'Google sign-in is not set up on the server.',
+      oauth_denied: t('Google sign-in was cancelled.'),
+      oauth_state: t('Google sign-in expired. Try again.'),
+      oauth_failed: t('Google sign-in could not be completed.'),
+      oauth_config: t('Google sign-in is not set up on the server.'),
     };
     // Watched, not read once: the Android app can return here while this screen is already open.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -101,17 +104,17 @@ export class LoginComponent {
             error: () => {
               this.submitting.set(false);
               this.auth.logout();
-              this.error.set('Signed in but session could not be verified. Try again.');
+              this.error.set(t('Signed in but session could not be verified. Try again.'));
             },
           });
         },
         error: (err) => {
           this.submitting.set(false);
           if (err?.name === 'TimeoutError') {
-            this.error.set('Sign-in timed out. The server may be waking up. Wait a moment and try again.');
+            this.error.set(t('Sign-in timed out. The server may be waking up. Wait a moment and try again.'));
             return;
           }
-          this.error.set(apiErrorMessage(err, 'Could not sign in. Check email and password.'));
+          this.error.set(apiErrorMessage(err, t('Could not sign in. Check email and password.')));
         },
       });
   }
@@ -121,7 +124,7 @@ export class LoginComponent {
       next: () => void this.router.navigateByUrl(this.landing()),
       error: () => {
         this.auth.logout();
-        this.error.set('Social sign-in could not be verified.');
+        this.error.set(t('Social sign-in could not be verified.'));
       },
     });
   }

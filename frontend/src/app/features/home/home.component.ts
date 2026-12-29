@@ -20,6 +20,8 @@ import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { formatMoney } from '../../shared/money/money-format';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
+import { dateLocale, t } from '../../core/i18n/t';
+import { TPipe } from '../../core/i18n/t.pipe';
 
 export const HOME_CACHE_PREFIX = 'eq.home.';
 
@@ -34,29 +36,29 @@ interface HomeCache {
 
 /** Local flavour for the welcome copy and sample-data blurb, per profile country. */
 const FLAVOUR: Record<string, { place: string; city: string; banks: string; trip: string; sample: string }> = {
-  PK: { place: 'Pakistan', city: 'Karachi', banks: 'HBL, JazzCash', trip: 'Murree-style', sample: 'HBL, JazzCash, Imtiaz, Murree trip' },
-  AE: { place: 'the UAE', city: 'Dubai', banks: 'Emirates NBD, Careem Pay', trip: 'Hatta-style', sample: 'Emirates NBD, Careem Pay, Spinneys, Hatta weekend' },
-  US: { place: 'the US', city: 'New York', banks: 'Chase, Venmo', trip: 'Lake Tahoe-style', sample: 'Chase, Venmo, Costco, Lake Tahoe trip' },
+  PK: { place: t('Pakistan'), city: 'Karachi', banks: 'HBL, JazzCash', trip: 'Murree-style', sample: 'HBL, JazzCash, Imtiaz, Murree trip' },
+  AE: { place: t('the UAE'), city: 'Dubai', banks: 'Emirates NBD, Careem Pay', trip: 'Hatta-style', sample: 'Emirates NBD, Careem Pay, Spinneys, Hatta weekend' },
+  US: { place: t('the US'), city: 'New York', banks: 'Chase, Venmo', trip: 'Lake Tahoe-style', sample: 'Chase, Venmo, Costco, Lake Tahoe trip' },
 };
 
 function tutorialStepsFor(country: string, currency: string) {
   const f = FLAVOUR[country] ?? FLAVOUR['PK'];
   return [
     {
-      title: 'Welcome to USplit',
-      body: `Track personal spending, shared trips, and IOUs in one ${currency} ledger, set up for ${f.place}.`,
+      title: t('Welcome to USplit'),
+      body: t('Track personal spending, shared trips, and IOUs in one {0} ledger, set up for {1}.', currency, f.place),
     },
     {
-      title: 'Accounts & expenses',
-      body: `Add ${f.banks}, cash, or credit — then log expenses, income, and transfers between your own accounts.`,
+      title: t('Accounts & expenses'),
+      body: t('Add {0}, cash, or credit — then log expenses, income, and transfers between your own accounts.', f.banks),
     },
     {
-      title: 'Friends, trips & budgets',
-      body: `Split with friends, settle IOUs, run a ${f.trip} trip ledger, and keep monthly budgets on track.`,
+      title: t('Friends, trips & budgets'),
+      body: t('Split with friends, settle IOUs, run a {0} trip ledger, and keep monthly budgets on track.', f.trip),
     },
     {
-      title: 'Try sample data',
-      body: `Start empty, or populate ${f.place} sample data to explore. Clear it anytime before you keep real transactions.`,
+      title: t('Try sample data'),
+      body: t('Start empty, or populate {0} sample data to explore. Clear it anytime before you keep real transactions.', f.place),
     },
   ];
 }
@@ -64,7 +66,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [VerifyBannerComponent, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [TPipe, VerifyBannerComponent, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -115,9 +117,9 @@ export class HomeComponent implements OnInit {
 
   readonly greeting = computed(() => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return t('Good morning');
+    if (hour < 17) return t('Good afternoon');
+    return t('Good evening');
   });
 
   readonly firstName = computed(() => {
@@ -127,7 +129,7 @@ export class HomeComponent implements OnInit {
 
   readonly dateLine = computed(() => {
     const d = new Date();
-    return d.toLocaleDateString(this.cur.info().locale, {
+    return d.toLocaleDateString(dateLocale(this.cur.info().locale), {
       weekday: 'long',
       day: 'numeric',
       month: 'short',
@@ -160,9 +162,9 @@ export class HomeComponent implements OnInit {
     const now = new Date();
     const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const elapsedPct = (now.getDate() / days) * 100;
-    if (b.spent > b.limit) return { label: 'Over budget', tone: 'bad' };
-    if (b.pct > elapsedPct + 8) return { label: 'Spending fast', tone: 'warn' };
-    return { label: 'Safe pace', tone: 'safe' };
+    if (b.spent > b.limit) return { label: t('Over budget'), tone: 'bad' };
+    if (b.pct > elapsedPct + 8) return { label: t('Spending fast'), tone: 'warn' };
+    return { label: t('Safe pace'), tone: 'safe' };
   });
 
   get country(): { code: string; city: string } {
@@ -256,7 +258,7 @@ export class HomeComponent implements OnInit {
       },
       error: () => {
         summary = null;
-        if (ob && !ob.is_empty) this.error.set('Could not load ledger summary.');
+        if (ob && !ob.is_empty) this.error.set(t('Could not load ledger summary.'));
         settle();
       },
     });
@@ -306,7 +308,7 @@ export class HomeComponent implements OnInit {
         }
       },
       error: (err) => {
-        this.error.set(apiErrorMessage(err, 'Could not load your ledger.'));
+        this.error.set(apiErrorMessage(err, t('Could not load your ledger.')));
         this.loading.set(false);
       },
     });
@@ -372,7 +374,7 @@ export class HomeComponent implements OnInit {
       },
       error: () => {
         this.busy.set(false);
-        this.error.set('Could not save tutorial progress.');
+        this.error.set(t('Could not save tutorial progress.'));
       },
     });
   }
@@ -388,16 +390,16 @@ export class HomeComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.error.set(apiErrorMessage(err, 'Could not populate sample data.'));
+        this.error.set(apiErrorMessage(err, t('Could not populate sample data.')));
       },
     });
   }
 
   async askClearSample(): Promise<void> {
     const ok = await this.confirm.ask({
-      header: 'Clear sample data?',
-      message: 'The demo accounts, transactions and friends are removed so you can start logging your own.',
-      confirmText: 'Clear',
+      header: t('Clear sample data?'),
+      message: t('The demo accounts, transactions and friends are removed so you can start logging your own.'),
+      confirmText: t('Clear'),
       destructive: true,
     });
     if (ok) this.clearSample();
@@ -414,7 +416,7 @@ export class HomeComponent implements OnInit {
       },
       error: () => {
         this.busy.set(false);
-        this.error.set('Could not clear sample data.');
+        this.error.set(t('Could not clear sample data.'));
       },
     });
   }
