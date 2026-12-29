@@ -1,0 +1,165 @@
+<article class="eq-card split-card">
+  <div class="split-head">
+    <div>
+      <h2>Split with friends</h2>
+      <p class="hint">
+        {{ split.participants() ? split.participants() + ' people included' : 'Just you, nothing to split' }}
+      </p>
+    </div>
+    @if (split.participants()) {
+      <span class="each">
+        {{ split.isCustom() ? 'Custom split' : (split.eachShare() | money) + ' each' }}
+      </span>
+    }
+  </div>
+
+  @if (split.participants()) {
+    <div class="mode-pills" role="radiogroup" aria-label="Split mode">
+      @for (mode of ['equal', 'exact', 'percent', 'shares']; track mode) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="split.splitMode() === mode"
+          [class.active]="split.splitMode() === mode"
+          (click)="split.setMode($any(mode))"
+        >
+          {{ mode }}
+        </button>
+      }
+    </div>
+
+    <app-split-items />
+
+    <div class="person-row you">
+      <span class="lead-gap" aria-hidden="true"></span>
+      <span class="who"><span class="avatar"><app-avatar [name]="auth.currentUser()?.full_name || 'You'" [url]="auth.currentUser()?.avatar_url" /></span><span class="name">You</span><em>Payer</em></span>
+      <ng-container *ngTemplateOutlet="editor; context: { key: 'me', label: 'Your share' }" />
+    </div>
+
+    @for (p of split.everyone(); track p.id) {
+      @if (split.splitWith().includes(p.id)) {
+        <div class="person-row">
+          <button type="button" class="remove" (click)="split.removePerson(p.id)" [attr.aria-label]="'Remove ' + p.display_name">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+          <span class="who"><span class="avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></span><span class="name">{{ p.display_name }}</span></span>
+          <ng-container *ngTemplateOutlet="editor; context: { key: p.id, label: p.display_name + ' share' }" />
+          <div class="payer">
+            <label class="payer-toggle">
+              <input
+                type="checkbox"
+                [checked]="split.coPayers().includes(p.id)"
+                (change)="split.togglePayer(p.id, $any($event.target).checked)"
+              />
+              Paid
+            </label>
+            @if (split.coPayers().includes(p.id)) {
+              <label class="paid-input">
+                <span>{{ cur.symbol() }}</span>
+                <input
+                  appMoney
+                  [placeholder]="split.paidHint(p.id)"
+                  [attr.aria-label]="'Amount ' + p.display_name + ' paid'"
+                  [value]="split.paidText(p.id)"
+                  (input)="split.setPaid(p.id, $any($event.target).value)"
+                />
+              </label>
+            }
+          </div>
+        </div>
+      }
+    }
+  }
+
+  @if (split.pickerOpen()) {
+    <div class="picker">
+      <label class="picker-search">
+        <span class="material-symbols-outlined">search</span>
+        <input
+          type="search"
+          placeholder="Search friends"
+          autocomplete="off"
+          [value]="split.pickerQuery()"
+          (input)="pickerQuery.set($any($event.target).value)"
+        />
+      </label>
+      <div class="picker-list" role="group" aria-label="Friends">
+        @for (p of split.pickable(); track p.id) {
+          <label class="picker-item">
+            <input
+              type="checkbox"
+              [checked]="split.pending().includes(p.id)"
+              (change)="split.togglePending(p.id, $any($event.target).checked)"
+            />
+            <span class="avatar"><app-avatar [name]="p.display_name" [url]="p.avatar_url" /></span>
+            <span class="name">{{ p.display_name }}</span>
+          </label>
+        } @empty {
+          <p class="hint">{{ split.pickerQuery() ? 'No friend matches that name.' : 'Everyone is already in the split.' }}</p>
+        }
+      </div>
+      <div class="picker-actions">
+        <button type="button" class="eq-cta-secondary" (click)="split.closePicker()">Cancel</button>
+        <button type="button" class="eq-cta-primary" [disabled]="!split.pending().length" (click)="split.addPending()">
+          Add {{ split.pending().length || '' }}
+        </button>
+      </div>
+    </div>
+  } @else if (split.peopleState() === 'loading') {
+    <p class="hint people-status" role="status">Loading your friends…</p>
+  } @else if (split.peopleState() === 'error') {
+    <p class="hint people-status" role="alert">
+      Couldn't load your friends.
+      <button type="button" class="retry" (click)="split.loadPeople()">Try again</button>
+    </p>
+  } @else if (!split.people().length) {
+    <a class="hint add-people" routerLink="/friends">Add friends to split with</a>
+  } @else {
+    <button type="button" class="eq-cta-secondary add-btn" (click)="split.openPicker()">
+      <span class="material-symbols-outlined">person_add</span>
+      {{ split.participants() ? 'Add more people' : 'Split with friends' }}
+    </button>
+  }
+
+  @if (split.participants() && split.unsettled() !== 0) {
+    <div class="unsettled" role="status">
+      <p>
+        <strong>{{ split.unsettledText() }} {{ split.unsettled() > 0 ? 'unsettled' : 'over the total' }}</strong>
+        @if (split.unlockedKeys().length) {
+          <small>Spread it over the {{ split.unlockedKeys().length }} you haven't edited.</small>
+        } @else {
+          <small>Adjust an amount so the shares add up to the total.</small>
+        }
+      </p>
+      @if (split.unlockedKeys().length) {
+        <button type="button" class="settle" (click)="split.settleRest()">
+          Settle {{ split.unlockedKeys().length }} remaining
+        </button>
+      }
+    </div>
+  }
+</article>
+
+<ng-template #editor let-key="key" let-label="label">
+  <span class="share-cell">
+    <label class="share-edit" [class.edited]="split.locked().includes(key)">
+      @if (split.isMoney()) {
+        <span>{{ cur.symbol() }}</span>
+      }
+      <input
+        appMoney
+        [appMoneyDecimals]="split.inputDecimals()"
+        placeholder="0"
+        [attr.aria-label]="label"
+        [value]="split.inputText(key)"
+        (input)="split.editAmount(key, $any($event.target).value)"
+      />
+      @if (!split.isMoney()) {
+        <span>{{ split.unit() }}</span>
+      }
+    </label>
+    @if (!split.isMoney()) {
+      <small class="money">{{ split.amounts()[key] | money }}</small>
+    }
+  </span>
+</ng-template>

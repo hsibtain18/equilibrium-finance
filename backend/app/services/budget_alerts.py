@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.models.audit import AppNotification
 from app.models.budget import Budget
 from app.models.category import Category
+from app.services.budgets import category_spend
 
 WARN_PCT = 80
 OVER_PCT = 100
@@ -31,8 +32,6 @@ def check_budget_alert(db: Session, user_id: UUID, category_id: UUID | None, occ
     )
     if budget is None or Decimal(budget.limit_amount) <= 0:
         return
-
-    from app.services.budgets import category_spend  # local import: budgets imports this module's callers
 
     spent = category_spend(db, user_id, category_id, occurred_on.year, occurred_on.month)
     limit = Decimal(budget.limit_amount)

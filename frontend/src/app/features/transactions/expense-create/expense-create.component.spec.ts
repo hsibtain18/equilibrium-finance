@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
@@ -8,6 +9,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { LocalOfflineDraft } from '../../../core/offline/offline-db';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
 import { ExpenseCreateComponent } from './expense-create.component';
+import { SplitItemsComponent } from './split-items/split-items.component';
 
 describe('ExpenseCreateComponent split', () => {
   let fixture: ComponentFixture<ExpenseCreateComponent>;
@@ -69,24 +71,24 @@ describe('ExpenseCreateComponent split', () => {
     c = fixture.componentInstance;
     fixture.detectChanges();
     c.form.patchValue({ amount: 7000 });
-    friends.forEach((id) => c.togglePending(id, true));
-    c.addPending();
+    friends.forEach((id) => c.split.togglePending(id, true));
+    c.split.addPending();
   });
 
   it('shows an error with retry (not an empty list) when friends fail to load', () => {
     ledger.listPeople.and.returnValue(throwError(() => new Error('boom')));
-    c.loadPeople();
-    expect(c.peopleState()).toBe('error');
+    c.split.loadPeople();
+    expect(c.split.peopleState()).toBe('error');
     ledger.listPeople.and.returnValue(of([]));
-    c.loadPeople();
-    expect(c.peopleState()).toBe('ready');
+    c.split.loadPeople();
+    expect(c.split.peopleState()).toBe('ready');
   });
 
   it('starts equal with nothing unsettled', () => {
-    expect(c.keys().length).toBe(7);
-    expect(c.amounts()['me']).toBe(1000);
-    expect(c.unsettled()).toBe(0);
-    expect(c.isCustom()).toBeFalse();
+    expect(c.split.keys().length).toBe(7);
+    expect(c.split.amounts()['me']).toBe(1000);
+    expect(c.split.unsettled()).toBe(0);
+    expect(c.split.isCustom()).toBeFalse();
   });
 
   it('starts with an empty amount, not 0', () => {
@@ -95,39 +97,39 @@ describe('ExpenseCreateComponent split', () => {
   });
 
   it('keeps everyone else\'s amount when a person is removed, leaving it unsettled and blocking save', () => {
-    expect(c.splitIncomplete()).toBeFalse();
-    c.removePerson('p1');
-    expect(c.keys().length).toBe(6);
-    expect(c.unsettled()).toBe(1000);
-    expect(c.splitIncomplete()).toBeTrue();
-    c.settleRest();
-    expect(c.unsettled()).toBe(0);
-    expect(c.splitIncomplete()).toBeFalse();
+    expect(c.split.splitIncomplete()).toBeFalse();
+    c.split.removePerson('p1');
+    expect(c.split.keys().length).toBe(6);
+    expect(c.split.unsettled()).toBe(1000);
+    expect(c.split.splitIncomplete()).toBeTrue();
+    c.split.settleRest();
+    expect(c.split.unsettled()).toBe(0);
+    expect(c.split.splitIncomplete()).toBeFalse();
   });
 
   it('filters the friend picker by name and hides people already added', () => {
-    c.openPicker();
-    expect(c.pickable().some((p) => p.id === 'p1')).toBeFalse();
-    c.pickerQuery.set('zzz');
-    expect(c.pickable().length).toBe(0);
+    c.split.openPicker();
+    expect(c.split.pickable().some((p) => p.id === 'p1')).toBeFalse();
+    c.split.pickerQuery.set('zzz');
+    expect(c.split.pickable().length).toBe(0);
   });
 
   it('shows the difference as unsettled as soon as one amount is lowered', () => {
-    c.editAmount('p1', '500');
-    expect(c.unsettled()).toBe(500);
-    expect(c.isCustom()).toBeTrue();
+    c.split.editAmount('p1', '500');
+    expect(c.split.unsettled()).toBe(500);
+    expect(c.split.isCustom()).toBeTrue();
   });
 
   it('settles the rest without touching the edited amounts', () => {
-    c.editAmount('p1', '500');
-    c.editAmount('p2', '1500');
-    expect(c.unsettled()).toBe(0);
-    c.editAmount('p3', '0');
-    expect(c.unsettled()).toBe(1000);
+    c.split.editAmount('p1', '500');
+    c.split.editAmount('p2', '1500');
+    expect(c.split.unsettled()).toBe(0);
+    c.split.editAmount('p3', '0');
+    expect(c.split.unsettled()).toBe(1000);
 
-    c.settleRest();
+    c.split.settleRest();
 
-    const a = c.amounts();
+    const a = c.split.amounts();
     expect(a['p1']).toBe(500);
     expect(a['p2']).toBe(1500);
     expect(a['p3']).toBe(0);
@@ -135,16 +137,16 @@ describe('ExpenseCreateComponent split', () => {
     expect(a['me']).toBe(1250);
     expect(a['p4']).toBe(1250);
     expect(a['p6']).toBe(1250);
-    expect(c.unsettled()).toBe(0);
+    expect(c.split.unsettled()).toBe(0);
   });
 
   it('refuses to save while the split does not add up, then saves exact amounts', () => {
-    c.editAmount('p1', '500');
+    c.split.editAmount('p1', '500');
     c.submit();
     expect(ledger.createRichExpense).not.toHaveBeenCalled();
     expect(c.error()).toContain('does not add up');
 
-    c.settleRest();
+    c.split.settleRest();
     c.submit();
     const call = ledger.createRichExpense.calls.mostRecent().args[0];
     expect(call.split_mode).toBe('exact');
@@ -154,9 +156,9 @@ describe('ExpenseCreateComponent split', () => {
   });
 
   it('sends the cash a co-payer actually handed over, and leaves it out when blank', () => {
-    c.togglePayer('p1', true);
-    c.setPaid('p1', '800');
-    c.togglePayer('p2', true);
+    c.split.togglePayer('p1', true);
+    c.split.setPaid('p1', '800');
+    c.split.togglePayer('p2', true);
     c.submit();
     const call = ledger.createRichExpense.calls.mostRecent().args[0];
     expect(call.splits?.find((x) => x.person_id === 'p1')?.paid_amount).toBe(800);
@@ -165,13 +167,13 @@ describe('ExpenseCreateComponent split', () => {
   });
 
   it('percent mode: edits percents, settles the rest to 100, saves percent lines', () => {
-    c.setMode('percent');
-    c.editAmount('p1', '40');
-    expect(c.unsettled()).toBeCloseTo(-25.71, 1); // 40 + 6 × 14.29 = 125.71
-    c.settleRest();
-    expect(c.values()['p1']).toBe(40);
-    expect(c.unsettled()).toBe(0);
-    expect(c.amounts()['p1']).toBe(2800);
+    c.split.setMode('percent');
+    c.split.editAmount('p1', '40');
+    expect(c.split.unsettled()).toBeCloseTo(-25.71, 1); // 40 + 6 × 14.29 = 125.71
+    c.split.settleRest();
+    expect(c.split.values()['p1']).toBe(40);
+    expect(c.split.unsettled()).toBe(0);
+    expect(c.split.amounts()['p1']).toBe(2800);
     c.submit();
     const call = ledger.createRichExpense.calls.mostRecent().args[0];
     expect(call.split_mode).toBe('percent');
@@ -179,12 +181,12 @@ describe('ExpenseCreateComponent split', () => {
   });
 
   it('shares mode: amounts follow share counts and never go unsettled', () => {
-    c.setMode('shares');
-    c.editAmount('p1', '2');
-    expect(c.unsettled()).toBe(0);
-    expect(c.amounts()['p1']).toBe(1750); // 2 of 8 shares
-    expect(c.amounts()['me']).toBe(875);
-    c.editAmount('p2', '0');
+    c.split.setMode('shares');
+    c.split.editAmount('p1', '2');
+    expect(c.split.unsettled()).toBe(0);
+    expect(c.split.amounts()['p1']).toBe(1750); // 2 of 8 shares
+    expect(c.split.amounts()['me']).toBe(875);
+    c.split.editAmount('p2', '0');
     c.submit();
     const call = ledger.createRichExpense.calls.mostRecent().args[0];
     expect(call.split_mode).toBe('shares');
@@ -192,11 +194,29 @@ describe('ExpenseCreateComponent split', () => {
     expect(call.splits?.find((x) => x.person_id === 'p1')?.shares).toBe(2);
   });
 
+  it('works out the split from the items, with tax and tip in proportion', () => {
+    ['p3', 'p4', 'p5', 'p6'].forEach((id) => c.split.removePerson(id));
+    fixture.detectChanges();
+    const items: SplitItemsComponent = fixture.debugElement.query(By.directive(SplitItemsComponent)).componentInstance;
+    items.editItem(0, { name: 'Steak', price: 600 });
+    items.toggleItemPerson(0, 'p1');
+    items.addItem();
+    items.editItem(1, { name: 'Water', price: 300 }); // nobody ticked: shared by all three
+    items.extra.set(90);
+    items.applyItems();
+
+    expect(c.form.controls.amount.value).toBe(990);
+    expect(c.split.amounts()).toEqual({ me: 110, p1: 770, p2: 110 });
+    expect(c.split.splitIncomplete()).toBeFalse();
+    c.submit();
+    expect(ledger.createRichExpense.calls.mostRecent().args[0].split_mode).toBe('exact');
+  });
+
   it('resets to an equal split when Equal is picked', () => {
-    c.editAmount('p1', '500');
-    c.setMode('equal');
-    expect(c.isCustom()).toBeFalse();
-    expect(c.unsettled()).toBe(0);
+    c.split.editAmount('p1', '500');
+    c.split.setMode('equal');
+    expect(c.split.isCustom()).toBeFalse();
+    expect(c.split.unsettled()).toBe(0);
   });
   it('keeps a split expense on the phone when there is no connection, then syncs it later', () => {
     ledger.createRichExpense.and.returnValue(throwError(() => ({ status: 0 })));
@@ -264,8 +284,8 @@ describe('ExpenseCreateComponent split', () => {
       const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
       expect(html).toContain('Edit expense');
       expect(html).toContain('Old Friend');
-      expect(e.splitMode()).toBe('equal');
-      expect(e.paidText('gone')).toBe('20');
+      expect(e.split.splitMode()).toBe('equal');
+      expect(e.split.paidText('gone')).toBe('20');
 
       e.form.patchValue({ amount: 100 });
       e.submit();
@@ -281,9 +301,9 @@ describe('ExpenseCreateComponent split', () => {
 
     it('brings a custom split back as amounts and can stop splitting', () => {
       const e = edit([{ ...me, share_type: 'exact', amount: '50' }, { ...old, share_type: 'exact', amount: '30' }]);
-      expect(e.amounts()).toEqual({ me: 50, gone: 30 });
-      expect(e.splitIncomplete()).toBeFalse();
-      e.removePerson('gone');
+      expect(e.split.amounts()).toEqual({ me: 50, gone: 30 });
+      expect(e.split.splitIncomplete()).toBeFalse();
+      e.split.removePerson('gone');
       e.submit();
       expect(ledger.updateTransaction.calls.mostRecent().args[1].splits).toEqual([]);
     });
