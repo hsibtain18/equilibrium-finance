@@ -37,6 +37,8 @@ describe('translations', () => {
     await loadLanguage('ur');
     expect(t('Imtiaz Super Market')).toBe('Imtiaz Super Market');
     expect(formatMoney(-50, 'Rs')).toBe('\u2068-Rs\u00a050\u2069');
+    expect(formatMoney(50, 'Rs', true)).toBe('\u2068+Rs\u00a050\u2069');
+    expect(formatMoney(0, 'Rs', true)).toBe('\u2068Rs\u00a00\u2069');
   });
 
   it('translates sentences the server filled in, and leaves the ones it does not know', async () => {
@@ -48,6 +50,9 @@ describe('translations', () => {
     expect(fromServer("You can't add yourself")).not.toBe('');
     expect(fromServer('Something new happened')).toBe('Something new happened');
     expect(fromServer(null)).toBe('');
+    expect(fromServer('Monthly', true)).toBe('Monthly'); // the user's own note
+    expect(plain(fromServer('Transfer to Cash', true))).toBe('Cash میں منتقلی');
+    expect(t('{0} budget at {1}%', 'X', 95)).toContain('95%');
   });
 
   it('has the same texts in both languages', () => {

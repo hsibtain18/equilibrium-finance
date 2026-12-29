@@ -171,7 +171,6 @@ export const ar: Record<string, string> = {
   "{0} still open": "لا يزال {0} مفتوحًا",
   "Nothing here yet. Split a bill with {0} and it shows up here.": "لا شيء هنا بعد. قسّم فاتورة مع {0} وستظهر هنا.",
   "Social ledger": "السجل المشترك",
-  "Net {0}{1}": "الصافي {0}{1}",
   "Owed to you": "مستحق لك",
   "{0} open": "المفتوحة: {0}",
   "You owe": "عليك",
@@ -1130,5 +1129,6 @@ export const ar: Record<string, string> = {
   "{0}, {1}": "{0}، {1}",
   "{0} saved": "تم حفظ {0}",
   "Every {0}": "كل {0}",
-  "Every {0} {1}": "كل {0} {1}"
+  "Every {0} {1}": "كل {0} {1}",
+  "Net {0}": "الصافي {0}"
 };

@@ -243,7 +243,7 @@
               <span class="material-symbols-outlined">{{ txnIcon(txn.txn_type, txn.category_name) }}</span>
             </div>
             <div class="txn-body">
-              <p class="title">{{ txn.merchant || (txn.note | fromServer) || (txn.category_name | t) || ('Transaction' | t) }}</p>
+              <p class="title">{{ txn.merchant || (txn.note | fromServer: true) || (txn.category_name | t) || ('Transaction' | t) }}</p>
               <p class="meta">
                 <app-avatar-stack [people]="txn.split_people" />
                 {{ (txn.category_name | t) || (txn.txn_type | titlecase | t) }} · {{ txn.account_name }}
@@ -253,7 +253,7 @@
               <p class="amt" [class.in]="txn.txn_type === 'income'">
                 {{ hideBalances() ? '••••' : (signedAmount(txn.txn_type, txn.amount) | money: txn.currency_code) }}
               </p>
-              <p class="when">{{ txn.occurred_on | date: 'mediumDate' }}</p>
+              <p class="when">{{ txn.occurred_on | date: 'd MMM y' }}</p>
             </div>
             </a>
           </li>

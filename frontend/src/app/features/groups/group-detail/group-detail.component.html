@@ -98,7 +98,7 @@
               <span class="ico"><span class="material-symbols-outlined">receipt_long</span></span>
               <span class="body">
                 <span class="name">{{ e.merchant || e.note || e.txn_type }}</span>
-                <span class="muted">{{ e.occurred_on }}</span>
+                <span class="muted">{{ e.occurred_on | date: 'd MMM y' }}</span>
               </span>
               <span class="amt">{{ amountNumber(e.amount) | money: e.currency_code }}</span>
             </a>
@@ -124,7 +124,7 @@
               </span>
             </span>
             <span class="amt" [class.owe]="amountNumber(b.net_amount) < 0" [class.owed]="amountNumber(b.net_amount) > 0">
-              {{ amountNumber(b.net_amount) > 0 ? '+' : '' }}{{ amountNumber(b.net_amount) | money }}
+              {{ amountNumber(b.net_amount) | money: null : true }}
             </span>
           </li>
         } @empty {
@@ -138,9 +138,9 @@
             <ul>
               @for (p of plan; track $index) {
                 <li>
-                  <span class="who">{{ p.from }}</span>
+                  <span class="who">{{ p.from | t }}</span>
                   <span class="material-symbols-outlined flip">arrow_right_alt</span>
-                  <span class="who">{{ p.to }}</span>
+                  <span class="who">{{ p.to | t }}</span>
                   <span class="amt">{{ p.amount | money }}</span>
                 </li>
               }

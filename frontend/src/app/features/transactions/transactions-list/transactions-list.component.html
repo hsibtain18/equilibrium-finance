@@ -153,7 +153,7 @@
     <div class="net">
       <p class="muted">{{ 'Net flow' | t }}</p>
       <p class="net-amt" [class.neg]="netFlow() < 0">
-        @if (loading()) { — } @else { {{ netFlow() > 0 ? '+' : '' }}{{ netFlow() | money: currency() }} }
+        @if (loading()) { — } @else { {{ netFlow() | money: currency() : true }} }
       </p>
     </div>
   </article>
@@ -181,7 +181,7 @@
           @for (row of group.rows; track row.id) {
             <li>
               @if (selecting()) {
-                <label class="pick" [attr.aria-label]="'Select {0}' | t: (row.merchant || (row.note | fromServer) || (row.category_name | t) || ('transaction' | t))">
+                <label class="pick" [attr.aria-label]="'Select {0}' | t: (row.merchant || (row.note | fromServer: true) || (row.category_name | t) || ('transaction' | t))">
                   <input type="checkbox" [checked]="selected().has(row.id)" (change)="toggleRow(row.id)" />
                 </label>
               }
@@ -190,7 +190,7 @@
                   <span class="material-symbols-outlined">{{ iconFor(row) }}</span>
                 </span>
                 <span class="body">
-                  <span class="title">{{ row.merchant || (row.note | fromServer) || (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
+                  <span class="title">{{ row.merchant || (row.note | fromServer: true) || (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
                   <span class="meta">
                     <app-avatar-stack [people]="row.split_people" />
                     <span [class.in-text]="row.txn_type === 'income'">{{ (row.category_name | t) || (row.txn_type | titlecase | t) }}</span>
@@ -201,7 +201,7 @@
                   </span>
                 </span>
                 <span class="amt" [class.in]="row.txn_type === 'income'">
-                  {{ signed(row) > 0 ? '+' : '' }}{{ signed(row) | money: row.currency_code }}
+                  {{ signed(row) | money: row.currency_code : true }}
                 </span>
               </a>
               @if (!savedAt()) {

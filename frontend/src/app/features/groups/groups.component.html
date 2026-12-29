@@ -79,7 +79,7 @@
             <div class="trip-name">
               <strong>{{ g.name }}</strong>
               <span class="muted">
-                <span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'mediumDate' }}
+                <span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'd MMM y' }}
                 · <span class="material-symbols-outlined">group</span> {{ g.member_count }}
                 {{ g.member_count === 1 ? ('member' | t) : ('members' | t) }}
               </span>

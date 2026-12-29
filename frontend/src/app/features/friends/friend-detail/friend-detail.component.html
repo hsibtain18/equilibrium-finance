@@ -158,8 +158,7 @@
                 [class.pos]="e.kind === 'settlement' || e.direction === 'they_owe'"
                 [class.neg]="e.kind !== 'settlement' && e.direction === 'i_owe'"
               >
-                {{ e.kind === 'settlement' ? (sign(e) > 0 ? '+' : '-') : e.direction === 'they_owe' ? '+' : '-'
-                }}{{ num(e.amount) | money }}
+                {{ num(e.amount) * (e.kind === 'settlement' ? (sign(e) > 0 ? 1 : -1) : e.direction === 'they_owe' ? 1 : -1) | money: null : true }}
               </p>
               @if (e.kind === 'iou') {
                 <button type="button" class="row-menu" (click)="manageIou(e)" [attr.aria-label]="'Edit or delete {0}' | t: e.title"><span class="material-symbols-outlined">more_vert</span></button>

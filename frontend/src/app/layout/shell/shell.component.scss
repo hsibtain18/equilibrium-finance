@@ -88,6 +88,7 @@ ion-tab-button.tab-selected {
 .shell-fab {
   position: fixed;
   left: 50%;
+  right: auto;
   bottom: calc(28px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   margin: 0;

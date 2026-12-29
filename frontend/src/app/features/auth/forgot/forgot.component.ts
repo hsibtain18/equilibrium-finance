@@ -73,6 +73,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
     form {
       display: grid;
       gap: 0.85rem;
+      padding: 1rem;
       text-align: start;
     }
     label {

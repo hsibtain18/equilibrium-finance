@@ -77,7 +77,7 @@ def monthly_report(db: Session, user_id: UUID, year: int, month: int, currency: 
         items.append(
             CategorySpend(
                 category_id=cid,
-                name=names.get(cid, "Uncategorised"),
+                name=names.get(cid, "Uncategorized"),
                 amount=amount,
                 previous_amount=prev,
                 share_pct=float(amount / spent * 100) if spent > 0 else 0.0,
@@ -129,7 +129,7 @@ def range_report(db: Session, user_id: UUID, date_from: date, date_to: date, cur
     categories = [
         RangeCategory(
             category_id=cid,
-            name=names.get(cid, "Uncategorised"),
+            name=names.get(cid, "Uncategorized"),
             amount=amount,
             share_pct=float(amount / spent * 100) if spent > 0 else 0.0,
         )

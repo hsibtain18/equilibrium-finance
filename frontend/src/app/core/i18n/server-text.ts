@@ -60,10 +60,14 @@ const SENTENCES = [
 
 let compiled: { text: string; pattern: RegExp }[] | null = null;
 
-/** Text that came from the server, in the app's language. Unknown sentences stay in English. */
-export function fromServer(text: string | null | undefined): string {
+/**
+ * Text that came from the server, in the app's language. Unknown sentences stay in English.
+ * A note may be the user's own words, so with `note` only the server's "Transfer to …" is translated.
+ */
+export function fromServer(text: string | null | undefined, note = false): string {
   if (!text) return '';
   if (!isRtl()) return text;
+  if (note) return text.startsWith('Transfer to ') ? t('Transfer to {0}', text.slice(12)) : text;
   const whole = t(text);
   if (whole !== text) return whole;
   compiled ??= SENTENCES.map((s) => ({

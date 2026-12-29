@@ -539,6 +539,11 @@ html[data-theme='dark'] {
   transform: scaleX(-1);
 }
 
+/* The currency stays in front of the number being typed. */
+[dir='rtl'] :is(.amount-row, .paid-input, .share-edit) {
+  direction: ltr;
+}
+
 /* Email addresses, links and passwords are always written left to right. */
 [dir='rtl'] input:is([type='email'], [type='password'], [type='url']) {
   direction: ltr;

@@ -56,7 +56,7 @@ export class TransactionDetailComponent implements OnInit {
   readonly canEdit = computed(() => this.txn()?.can_edit !== false);
   readonly title = computed(() => {
     const row = this.txn();
-    return row?.merchant || fromServer(row?.note) || (row?.category_name && t(row.category_name)) || (row?.txn_type === 'transfer' ? t('Transfer') : t('Transaction'));
+    return row?.merchant || fromServer(row?.note, true) || (row?.category_name && t(row.category_name)) || (row?.txn_type === 'transfer' ? t('Transfer') : t('Transaction'));
   });
   readonly tags = computed(() =>
     (this.txn()?.tags ?? '')

@@ -16,6 +16,9 @@ import { TPipe } from '../../core/i18n/t.pipe';
     </select>
   `,
   styles: `
+    :host {
+      justify-self: end;
+    }
     select {
       min-height: 40px;
       padding: 0 0.75rem;

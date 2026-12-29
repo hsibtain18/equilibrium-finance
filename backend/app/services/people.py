@@ -82,11 +82,14 @@ def create_iou(db: Session, user_id: UUID, payload: IouCreate) -> Iou:
         status="open",
     )
     db.add(iou)
+    owed = f"{user_currency(db, user_id)} {amount}"
     db.add(
         AppNotification(
             user_id=user_id,
             title="IOU recorded",
-            body=f"{person.display_name}: {payload.direction.replace('_', ' ')} {user_currency(db, user_id)} {amount}",
+            body=f"{person.display_name} owes you {owed}"
+            if payload.direction == "they_owe"
+            else f"You owe {person.display_name} {owed}",
             kind="iou",
         )
     )

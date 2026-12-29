@@ -22,12 +22,12 @@ export function formatAmount(value: number): string {
   });
 }
 
-/** "Rs 1,200", "-Rs 50.25", "$1,200". The symbol is joined with a no-break space so it never wraps alone. */
-export function formatMoney(value: number | string | null | undefined, symbol: string): string {
+/** "Rs 1,200", "-Rs 50.25", "$1,200", or "+Rs 1,200" with `plus`. The symbol is joined with a no-break space so it never wraps alone. */
+export function formatMoney(value: number | string | null | undefined, symbol: string, plus = false): string {
   const n = Number(value ?? 0);
   const safe = Number.isFinite(n) ? n : 0;
   const text = formatAmount(safe);
-  const sign = safe < 0 && Math.round(Math.abs(safe) * 100) > 0 ? '-' : '';
+  const sign = safe < 0 && Math.round(Math.abs(safe) * 100) > 0 ? '-' : plus && safe > 0 ? '+' : '';
   return isolate(symbol === '$' ? `${sign}$${text}` : `${sign}${symbol}\u00a0${text}`);
 }
 

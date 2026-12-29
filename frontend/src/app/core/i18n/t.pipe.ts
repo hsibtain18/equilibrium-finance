@@ -14,7 +14,7 @@ export class TPipe implements PipeTransform {
 /** `{{ notification.title | fromServer }}` */
 @Pipe({ name: 'fromServer', standalone: true })
 export class FromServerPipe implements PipeTransform {
-  transform(text: string | null | undefined): string {
-    return fromServer(text);
+  transform(text: string | null | undefined, note = false): string {
+    return fromServer(text, note);
   }
 }

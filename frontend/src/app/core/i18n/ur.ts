@@ -171,7 +171,6 @@ export const ur: Record<string, string> = {
   "{0} still open": "{0} اب بھی باقی",
   "Nothing here yet. Split a bill with {0} and it shows up here.": "ابھی یہاں کچھ نہیں۔ {0} کے ساتھ بل تقسیم کریں تو یہاں نظر آئے گا۔",
   "Social ledger": "مشترکہ کھاتہ",
-  "Net {0}{1}": "خالص {0}{1}",
   "Owed to you": "آپ کو ملنے ہیں",
   "{0} open": "{0} باقی",
   "You owe": "آپ نے دینے ہیں",
@@ -1130,5 +1129,6 @@ export const ur: Record<string, string> = {
   "{0}, {1}": "{0}، {1}",
   "{0} saved": "{0} محفوظ",
   "Every {0}": "ہر {0}",
-  "Every {0} {1}": "ہر {0} {1}"
+  "Every {0} {1}": "ہر {0} {1}",
+  "Net {0}": "خالص {0}"
 };

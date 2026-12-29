@@ -498,6 +498,6 @@ export class TransactionsListComponent implements OnInit {
     const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000);
     if (diff === 0) return t('Today');
     if (diff === 1) return t('Yesterday');
-    return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(dateLocale('en-GB'), { day: 'numeric', month: 'short', year: 'numeric' });
   }
 }

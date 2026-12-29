@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -18,7 +19,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
 @Component({
   selector: 'app-group-detail',
   standalone: true,
-  imports: [TPipe, AvatarComponent, MoneyPipe, RouterLink, SampleBannerComponent],
+  imports: [TPipe, AvatarComponent, DatePipe, MoneyPipe, RouterLink, SampleBannerComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
