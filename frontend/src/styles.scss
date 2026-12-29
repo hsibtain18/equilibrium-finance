@@ -540,7 +540,7 @@ html[data-theme='dark'] {
 }
 
 /* The currency stays in front of the number being typed. */
-[dir='rtl'] :is(.amount-row, .paid-input, .share-edit) {
+[dir='rtl'] :is(.amount-row, app-quick-add .amount, .paid-input, .share-edit) {
   direction: ltr;
 }
 

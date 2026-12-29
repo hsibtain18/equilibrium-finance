@@ -96,6 +96,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
       color: var(--eq-error);
     }
     .link {
+      justify-self: center;
       border: 0;
       background: transparent;
       color: var(--eq-primary);
