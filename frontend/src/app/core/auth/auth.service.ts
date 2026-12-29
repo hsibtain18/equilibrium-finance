@@ -15,6 +15,7 @@ import {
 } from 'rxjs';
 
 import { API_BASE_URL } from '../api/api-config';
+import { SecureStore } from '../native/secure-store';
 import { clearAllLocalDrafts, clearLocalDraftsForUser } from '../offline/offline-db';
 import { clearSaved } from '../offline/saved-copy';
 import { CurrencyService } from '../currency/currency.service';
@@ -26,8 +27,8 @@ import {
   UserPublic,
 } from './auth.models';
 
-const ACCESS_KEY = 'eq_access_token';
-const REFRESH_KEY = 'eq_refresh_token';
+const ACCESS_KEY = 'eq_access_token' as const;
+const REFRESH_KEY = 'eq_refresh_token' as const;
 const USER_ID_KEY = 'eq_user_id';
 
 @Injectable({ providedIn: 'root' })
@@ -35,8 +36,9 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly currency = inject(CurrencyService);
+  private readonly store = inject(SecureStore);
 
-  private readonly accessToken = signal<string | null>(localStorage.getItem(ACCESS_KEY));
+  private readonly accessToken = signal<string | null>(this.store.get(ACCESS_KEY));
   private readonly userSignal = signal<UserPublic | null>(null);
   private refreshInFlight: Observable<TokenResponse> | null = null;
 
@@ -142,7 +144,7 @@ export class AuthService {
   }
 
   refreshSession(): Observable<TokenResponse> {
-    const refresh = localStorage.getItem(REFRESH_KEY);
+    const refresh = this.store.get(REFRESH_KEY);
     if (!refresh) {
       return throwError(() => new Error('No refresh token'));
     }
@@ -179,7 +181,7 @@ export class AuthService {
    * expired session cannot lose them.
    */
   logout({ discardUnsent = false } = {}): void {
-    const refresh = localStorage.getItem(REFRESH_KEY);
+    const refresh = this.store.get(REFRESH_KEY);
     const access = this.accessToken();
     const userId = this.getUserId();
 
@@ -196,8 +198,8 @@ export class AuthService {
       );
       wipe$.subscribe({
         complete: () => {
-          localStorage.removeItem(ACCESS_KEY);
-          localStorage.removeItem(REFRESH_KEY);
+          this.store.remove(ACCESS_KEY);
+          this.store.remove(REFRESH_KEY);
           localStorage.removeItem(USER_ID_KEY);
           clearSaved();
           Object.keys(sessionStorage)
@@ -234,7 +236,7 @@ export class AuthService {
   }
 
   getRefreshToken(): string | null {
-    return localStorage.getItem(REFRESH_KEY);
+    return this.store.get(REFRESH_KEY);
   }
 
   getUserId(): string | null {
@@ -252,8 +254,8 @@ export class AuthService {
   }
 
   private persistTokens(tokens: TokenResponse): void {
-    localStorage.setItem(ACCESS_KEY, tokens.access_token);
-    localStorage.setItem(REFRESH_KEY, tokens.refresh_token);
+    this.store.set(ACCESS_KEY, tokens.access_token);
+    this.store.set(REFRESH_KEY, tokens.refresh_token);
     this.accessToken.set(tokens.access_token);
     const sub = this.readJwtSub(tokens.access_token);
     if (sub) localStorage.setItem(USER_ID_KEY, sub);

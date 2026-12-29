@@ -55,6 +55,7 @@ export class SettingsComponent implements OnInit {
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly editing = signal(false);
+  readonly fingerprintReady = signal(false);
   /** An export, clear or delete is running. */
   readonly working = signal(false);
   readonly onboarding = signal<OnboardingStatus | null>(null);
@@ -87,6 +88,7 @@ export class SettingsComponent implements OnInit {
   ngOnInit(): void {
     this.reload();
     this.offline.startAutoSync();
+    void this.lock.canUseBiometrics().then((ready) => this.fingerprintReady.set(ready));
   }
 
   reload(): void {
@@ -294,8 +296,9 @@ export class SettingsComponent implements OnInit {
     if (this.lock.enabled()) {
       const pin = await this.confirm.askText({ header: 'Enter your PIN to turn the lock off', type: 'password', confirmText: 'Turn off' });
       if (pin === null) return;
-      if (!(await this.lock.verify(pin))) {
-        this.error.set('That PIN is not right');
+      const result = await this.lock.tryPin(pin);
+      if (result !== 'ok') {
+        this.error.set(result === 'wait' ? 'Too many wrong PINs. Try again later.' : 'That PIN is not right');
         return;
       }
       this.lock.clear();
@@ -316,6 +319,14 @@ export class SettingsComponent implements OnInit {
     }
     await this.lock.setPin(first);
     this.message.set('App lock is on. It locks after 30 seconds in the background.');
+  }
+
+  async toggleFingerprint(): Promise<void> {
+    this.error.set(null);
+    const on = !this.lock.biometric();
+    const done = await this.lock.setBiometric(on, 'Confirm your fingerprint', 'Cancel');
+    if (done) this.message.set(on ? 'You can now unlock with your fingerprint' : 'Fingerprint unlock is off');
+    else this.error.set('Your fingerprint was not confirmed');
   }
 
   async logout(): Promise<void> {

@@ -1,7 +1,7 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 
 import { AuthService } from '../../core/auth/auth.service';
-import { LockService } from '../../core/lock/lock.service';
+import { LockService, MAX_TRIES } from '../../core/lock/lock.service';
 
 const PIN_LENGTH = 4;
 
@@ -18,19 +18,25 @@ const PIN_LENGTH = 4;
           <span [class.on]="i < pin().length"></span>
         }
       </div>
-      <p class="msg" role="status">{{ wrong() ? 'Wrong PIN, try again' : '' }}</p>
+      <p class="msg" role="status">{{ message() }}</p>
       <div class="pad">
         @for (d of keys; track d) {
-          <button type="button" (click)="press(d)">{{ d }}</button>
+          <button type="button" [disabled]="waiting() > 0" (click)="press(d)">{{ d }}</button>
         }
         <button type="button" class="ghost" (click)="signOut()" aria-label="Forgot PIN, sign out">
           <span class="material-symbols-outlined">logout</span>
         </button>
-        <button type="button" (click)="press('0')">0</button>
+        <button type="button" [disabled]="waiting() > 0" (click)="press('0')">0</button>
         <button type="button" class="ghost" (click)="back()" aria-label="Delete">
           <span class="material-symbols-outlined">backspace</span>
         </button>
       </div>
+      @if (lock.biometric()) {
+        <button type="button" class="bio" (click)="useFingerprint()">
+          <span class="material-symbols-outlined" aria-hidden="true">fingerprint</span>
+          Use fingerprint
+        </button>
+      }
       <p class="hint">Forgot it? Sign out and sign back in.</p>
     </div>
   `,
@@ -62,18 +68,47 @@ const PIN_LENGTH = 4;
     }
     .pad button:active { filter: brightness(1.2); }
     .pad .ghost { background: transparent; font-size: 20px; }
+    .pad button:disabled { opacity: 0.4; cursor: default; }
+    .bio {
+      display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; margin-top: 0.5rem; padding: 0 1rem;
+      border: 0; background: transparent; color: var(--eq-primary); font: inherit; font-weight: 600; cursor: pointer;
+    }
     .hint { margin: 0.5rem 0 0; font-size: 12px; color: var(--eq-on-surface-variant); }
     @media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
   `,
 })
-export class LockScreenComponent {
-  private readonly lock = inject(LockService);
+export class LockScreenComponent implements OnInit, OnDestroy {
+  protected readonly lock = inject(LockService);
   private readonly auth = inject(AuthService);
 
   readonly pin = signal('');
   readonly wrong = signal(false);
   readonly slots = Array.from({ length: PIN_LENGTH }, (_, i) => i);
   readonly keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+  private readonly now = signal(Date.now());
+  private readonly clock = setInterval(() => this.now.set(Date.now()), 1000);
+  /** Seconds until another PIN may be tried. */
+  readonly waiting = computed(() => Math.max(0, Math.ceil((this.lock.waitUntil() - this.now()) / 1000)));
+
+  readonly message = computed(() => {
+    const wait = this.waiting();
+    if (wait > 0) {
+      const time = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}`;
+      return `Too many wrong PINs. Try again in ${time}`;
+    }
+    if (!this.wrong()) return '';
+    const left = MAX_TRIES - this.lock.fails();
+    return left <= 5 ? `Wrong PIN. ${left} more and you will be signed out` : 'Wrong PIN, try again';
+  });
+
+  ngOnInit(): void {
+    void this.useFingerprint();
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.clock);
+  }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
@@ -82,7 +117,7 @@ export class LockScreenComponent {
   }
 
   press(digit: string): void {
-    if (this.pin().length >= PIN_LENGTH) return;
+    if (this.pin().length >= PIN_LENGTH || this.waiting() > 0) return;
     this.wrong.set(false);
     this.pin.update((p) => p + digit);
     if (this.pin().length === PIN_LENGTH) void this.submit();
@@ -92,15 +127,19 @@ export class LockScreenComponent {
     this.pin.update((p) => p.slice(0, -1));
   }
 
+  useFingerprint(): Promise<void> {
+    return this.lock.unlockWithBiometrics('Unlock USplit', 'Use PIN');
+  }
+
   signOut(): void {
     this.auth.logout();
   }
 
   private async submit(): Promise<void> {
-    const ok = await this.lock.unlock(this.pin());
-    if (!ok) {
-      this.wrong.set(true);
-      this.pin.set('');
-    }
+    const result = await this.lock.unlock(this.pin());
+    if (result === 'ok') return;
+    this.now.set(Date.now());
+    this.wrong.set(true);
+    this.pin.set('');
   }
 }

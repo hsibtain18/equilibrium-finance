@@ -177,6 +177,20 @@
         <span class="item-text">App lock <small>{{ lock.enabled() ? 'On — PIN needed after 30s away' : 'Off — ask for a PIN when you come back' }}</small></span>
         <span class="material-symbols-outlined chev">chevron_right</span>
       </button>
+      @if (lock.enabled() && fingerprintReady()) {
+        <div class="item">
+          <span class="ico"><span class="material-symbols-outlined">fingerprint</span></span>
+          <span class="item-text">Fingerprint unlock <small>The PIN still works</small></span>
+          <input
+            type="checkbox"
+            class="switch"
+            role="switch"
+            aria-label="Fingerprint unlock"
+            [checked]="lock.biometric()"
+            (click)="$event.preventDefault(); toggleFingerprint()"
+          />
+        </div>
+      }
     </div>
 
     <div class="danger">
