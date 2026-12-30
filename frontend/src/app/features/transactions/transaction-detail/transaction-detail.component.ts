@@ -1,4 +1,6 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
+import { ToastService } from '../../../shared/toast/toast.service';
+import { FEATURES } from '../../../core/features';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -27,6 +29,8 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './transaction-detail.component.scss',
 })
 export class TransactionDetailComponent implements OnInit {
+  readonly receiptUpload = FEATURES.receiptUpload;
+  private readonly soonToast = inject(ToastService);
   protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -279,6 +283,10 @@ export class TransactionDetailComponent implements OnInit {
       },
     });
     input.value = '';
+  }
+
+  receiptSoon(): void {
+    this.soonToast.show(t('Receipt upload is coming soon.'), { kind: 'info' });
   }
 }
 

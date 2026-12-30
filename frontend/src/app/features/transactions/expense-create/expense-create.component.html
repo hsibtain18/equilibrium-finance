@@ -136,14 +136,22 @@
           <span class="eq-label">{{ 'Notes & tags' | t }}</span>
           <input formControlName="note" [placeholder]="'Note' | t" [attr.aria-label]="'Note' | t" />
           <input formControlName="tags" [placeholder]="'tags,comma,separated' | t" [attr.aria-label]="'Tags' | t" />
-          @if (!hasUploadedReceipt()) {
+          @if (receiptUpload && !hasUploadedReceipt()) {
             <input formControlName="receipt_url" [placeholder]="'Receipt URL (optional)' | t" [attr.aria-label]="'Receipt URL' | t" />
           }
+          @if (receiptUpload) {
           <label class="file-pick">
             <span class="material-symbols-outlined">attach_file</span>
             <span>{{ receiptFile()?.name || (hasUploadedReceipt() ? ('Replace the receipt' | t) : ('Attach receipt image/PDF' | t)) }}</span>
             <input type="file" accept="image/*,.pdf" (change)="onReceiptPicked($event)" />
           </label>
+          } @else {
+          <button type="button" class="file-pick soon" (click)="receiptSoon()">
+            <span class="material-symbols-outlined">attach_file</span>
+            <span>{{ 'Attach receipt image/PDF' | t }}</span>
+            <span class="soon-tag">{{ 'Coming soon' | t }}</span>
+          </button>
+          }
         </div>
       </article>
 

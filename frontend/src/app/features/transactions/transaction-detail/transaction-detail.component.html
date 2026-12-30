@@ -159,7 +159,13 @@
         } @else {
           <p class="hint">{{ 'No receipt yet.' | t }}</p>
         }
-        @if (canEdit()) {
+        @if (canEdit() && !receiptUpload) {
+          <button type="button" class="upload soon" (click)="receiptSoon()">
+            <span class="material-symbols-outlined">upload_file</span>
+            {{ 'Upload receipt' | t }}
+            <span class="soon-tag">{{ 'Coming soon' | t }}</span>
+          </button>
+        } @else if (canEdit()) {
           <label class="upload">
             <span class="material-symbols-outlined">upload_file</span>
             {{ 'Upload receipt' | t }}

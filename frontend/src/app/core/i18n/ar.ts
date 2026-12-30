@@ -1130,5 +1130,7 @@ export const ar: Record<string, string> = {
   "Every {0} {1}": "كل {0} {1}",
   "Net {0}": "الصافي {0}",
   "{0} over": "تجاوز بمقدار {0}",
-  "You have spent {0} of {1} {2} on {3} this month ({4}%).": "أنفقت {0} من {1} {2} على {3} هذا الشهر ({4}%)."
+  "You have spent {0} of {1} {2} on {3} this month ({4}%).": "أنفقت {0} من {1} {2} على {3} هذا الشهر ({4}%).",
+  "Coming soon": "قريبًا",
+  "Receipt upload is coming soon.": "رفع الإيصالات قريبًا."
 };

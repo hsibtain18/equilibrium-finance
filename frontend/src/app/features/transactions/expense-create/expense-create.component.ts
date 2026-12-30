@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { FEATURES } from '../../../core/features';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -49,6 +50,8 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './expense-create.component.scss',
 })
 export class ExpenseCreateComponent implements OnInit {
+  readonly receiptUpload = FEATURES.receiptUpload;
+  private readonly soonToast = inject(ToastService);
   protected readonly cur = inject(CurrencyService);
   readonly split = inject(ExpenseSplit);
   private readonly fb = inject(FormBuilder);
@@ -339,5 +342,9 @@ export class ExpenseCreateComponent implements OnInit {
         this.error.set(t("You're offline and this couldn't be saved on the phone. Try again."));
       },
     });
+  }
+
+  receiptSoon(): void {
+    this.soonToast.show(t('Receipt upload is coming soon.'), { kind: 'info' });
   }
 }

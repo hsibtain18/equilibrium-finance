@@ -578,3 +578,23 @@ html[data-theme='dark'] {
   unicode-bidi: plaintext;
   text-align: right;
 }
+
+/* A button for something that is not available yet: it still answers when tapped. */
+.soon {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  opacity: 0.75;
+}
+
+.soon-tag {
+  margin-inline-start: auto;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--eq-warn) 18%, transparent);
+  color: var(--eq-warn);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
