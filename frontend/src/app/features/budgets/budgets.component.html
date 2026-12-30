@@ -7,7 +7,7 @@
         <p class="muted">{{ monthLabel }}</p>
       </div>
     </div>
-    <button type="button" class="pill-btn" (click)="showBudgetForm.set(!showBudgetForm())" [attr.aria-expanded]="showBudgetForm()">
+    <button type="button" class="pill-btn" (click)="toggleForm(showBudgetForm)" [attr.aria-expanded]="showBudgetForm()">
       <span class="material-symbols-outlined">tune</span>
       {{ 'Adjust caps' | t }}
     </button>
@@ -130,7 +130,7 @@
   <section class="goals">
     <div class="section-head">
       <h2>{{ 'Savings goals' | t }}</h2>
-      <button type="button" class="text-btn" (click)="showGoalForm.set(!showGoalForm())">
+      <button type="button" class="text-btn" (click)="toggleForm(showGoalForm)">
         <span class="material-symbols-outlined">add</span> {{ 'New goal' | t }}
       </button>
     </div>

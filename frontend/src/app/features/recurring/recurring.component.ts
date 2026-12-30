@@ -1,5 +1,5 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, WritableSignal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { AccountPublic, CategoryPublic, RecurringPublic } from '../../core/api/ledger.models';
@@ -152,5 +152,11 @@ export class RecurringComponent implements OnInit {
         this.error.set(apiErrorMessage(err, t('Run due failed')));
       },
     });
+  }
+
+  /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
+  toggleForm(form: WritableSignal<boolean>): void {
+    if (!form() && this.preview()) return void this.sampleLock.explain();
+    form.update((open) => !open);
   }
 }

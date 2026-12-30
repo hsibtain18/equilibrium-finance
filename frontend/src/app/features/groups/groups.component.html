@@ -19,7 +19,7 @@
         {{ 'Past ({0})' | t: pastGroups().length }}
       </button>
     </div>
-    <button type="button" class="new-btn" [class.on]="showForm()" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+    <button type="button" class="new-btn" [class.on]="showForm()" (click)="toggleForm(showForm)" [attr.aria-expanded]="showForm()">
       <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
       {{ showForm() ? ('Close' | t) : ('New trip' | t) }}
     </button>
@@ -102,7 +102,7 @@
             [title]="tab() === 'active' ? ('No active trips' | t) : ('No past trips yet' | t)"
             [body]="tab() === 'active' ? ('Start one to split costs with friends.' | t) : ''"
             [actionLabel]="tab() === 'active' && !showForm() ? ('Create a trip' | t) : ''"
-            (action)="showForm.set(true)"
+            (action)="toggleForm(showForm)"
           />
         </li>
       }

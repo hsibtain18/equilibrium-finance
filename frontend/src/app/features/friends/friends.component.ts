@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, WritableSignal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -206,7 +206,14 @@ export class FriendsComponent implements OnInit {
   }
 
   focusIou(): void {
+    if (this.preview()) return void this.sampleLock.explain();
     this.showIouForm.set(true);
     setTimeout(() => document.getElementById('iou-form')?.scrollIntoView({ block: 'nearest' }));
+  }
+
+  /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
+  toggleForm(form: WritableSignal<boolean>): void {
+    if (!form() && this.preview()) return void this.sampleLock.explain();
+    form.update((open) => !open);
   }
 }

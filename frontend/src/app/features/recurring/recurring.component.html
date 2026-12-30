@@ -29,7 +29,7 @@
   <section class="rules">
     <div class="section-head">
       <h2 class="eq-label">{{ 'Your rules ({0})' | t: rules().length }}</h2>
-      <button type="button" class="add-toggle" (click)="showForm.set(!showForm())" [attr.aria-expanded]="showForm()">
+      <button type="button" class="add-toggle" (click)="toggleForm(showForm)" [attr.aria-expanded]="showForm()">
         <span class="material-symbols-outlined">{{ showForm() ? 'close' : 'add' }}</span>
         {{ showForm() ? ('Close' | t) : ('New recurring' | t) }}
       </button>

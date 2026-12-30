@@ -198,7 +198,7 @@
   <section class="side-col">
     <div class="section-head">
       <h2 class="eq-label">{{ 'People' | t }}</h2>
-      <button type="button" class="text-btn" (click)="showPersonForm.set(!showPersonForm())">
+      <button type="button" class="text-btn" (click)="toggleForm(showPersonForm)">
         <span class="material-symbols-outlined">add</span> {{ 'Add person' | t }}
       </button>
     </div>

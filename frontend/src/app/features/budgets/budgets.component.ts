@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, WritableSignal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ActionSheetController } from '@ionic/angular/standalone';
@@ -277,5 +277,11 @@ export class BudgetsComponent implements OnInit {
   openBudgetForm(): void {
     if (this.preview()) return void this.sampleLock.explain();
     this.showBudgetForm.set(true);
+  }
+
+  /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
+  toggleForm(form: WritableSignal<boolean>): void {
+    if (!form() && this.preview()) return void this.sampleLock.explain();
+    form.update((open) => !open);
   }
 }
