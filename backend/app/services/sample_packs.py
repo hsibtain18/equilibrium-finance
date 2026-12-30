@@ -18,6 +18,11 @@ def D(value: str) -> Decimal:
     return Decimal(value)
 
 
+def _spend(account: str, category: str, note: str, merchant: str | None, *when: tuple[int, str]):
+    """The same kind of expense on several days, one row for each."""
+    return tuple(("expense", account, category, D(amount), days, note, merchant) for days, amount in when)
+
+
 @dataclass(frozen=True)
 class Friend:
     name: str
@@ -68,6 +73,26 @@ class SamplePack:
     )
 
 
+# The rest of the month: (account, category, note, merchant, (days ago, amount), ...)
+PK_MONTH = (
+    *_spend("HBL Current", "Bills", "House rent", "Landlord", (27, "45000.00")),
+    *_spend("HBL Current", "Bills", "Internet", "Nayatel", (22, "4500.00")),
+    *_spend("JazzCash", "Bills", "Gas bill", "SSGC", (18, "1850.00")),
+    *_spend("JazzCash", "Bills", "Mobile package", "Jazz", (12, "1500.00")),
+    *_spend("SadaPay", "Shopping", "Groceries", "Imtiaz", (27, "6450.00"), (20, "3980.00"), (13, "5120.00"), (7, "2760.00")),
+    *_spend("Cash", "Shopping", "Fruit and vegetables", None, (24, "850.00"), (17, "720.00"), (10, "940.00"), (5, "680.00")),
+    *_spend("Meezan Credit", "Shopping", "Clothes", "Khaadi", (15, "7900.00")),
+    *_spend("HBL Current", "Food", "Lunch", "Savour Foods", (26, "1150.00"), (19, "890.00"), (11, "1320.00"), (4, "760.00")),
+    *_spend("Cash", "Food", "Chai and snacks", None, (29, "220.00"), (23, "180.00"), (16, "260.00"), (9, "200.00"), (2, "240.00")),
+    *_spend("SadaPay", "Food", "Food delivery", "Foodpanda", (21, "1650.00"), (14, "1280.00"), (6, "1490.00")),
+    *_spend("Cash", "Transport", "Rickshaw", None, (25, "300.00"), (18, "250.00"), (10, "350.00"), (4, "280.00")),
+    *_spend("JazzCash", "Transport", "Ride", "Careem", (28, "520.00"), (20, "430.00"), (8, "610.00")),
+    *_spend("HBL Current", "Transport", "Petrol", "PSO", (22, "1200.00"), (9, "1100.00")),
+    *_spend("Cash", "Health", "Medicines", "D.Watson", (19, "1350.00")),
+    *_spend("HBL Current", "Health", "Doctor visit", "Shifa Hospital", (8, "2500.00")),
+)
+
+
 PAKISTAN = SamplePack(
     country="PK",
     currency="PKR",
@@ -90,6 +115,7 @@ PAKISTAN = SamplePack(
         ("expense", "Meezan Credit", "Shopping", D("4500.00"), 4, "Online order", "Daraz"),
         ("expense", "HBL Current", "Food", D("980.00"), 0, "Coffee + brunch", "Second Cup"),
         ("expense", "JazzCash", "Transport", D("180.00"), 0, "Careem top-up", "Careem"),
+        *PK_MONTH,
     ),
     atm=D("5000.00"),
     friends=(
@@ -121,6 +147,24 @@ PAKISTAN = SamplePack(
     ),
 )
 
+# The rest of the month: (account, category, note, merchant, (days ago, amount), ...)
+AE_MONTH = (
+    *_spend("Emirates NBD Current", "Bills", "Rent", "Landlord", (27, "6500.00")),
+    *_spend("Emirates NBD Current", "Bills", "Home internet", "du", (22, "389.00")),
+    *_spend("Mashreq Neo", "Shopping", "Groceries", "Carrefour", (27, "312.00"), (20, "186.00"), (13, "247.00"), (7, "158.00")),
+    *_spend("Cash", "Shopping", "Corner shop", None, (24, "32.00"), (17, "28.00"), (10, "41.00"), (5, "24.00")),
+    *_spend("ADCB Credit Card", "Shopping", "Clothes", "Max", (15, "420.00")),
+    *_spend("Emirates NBD Current", "Food", "Lunch", "Operation Falafel", (26, "48.00"), (19, "39.00"), (11, "56.00"), (4, "42.00")),
+    *_spend("Cash", "Food", "Karak and snacks", None, (29, "12.00"), (23, "9.00"), (16, "15.00"), (9, "11.00"), (2, "10.00")),
+    *_spend("Careem Pay", "Food", "Food delivery", "Talabat", (21, "92.00"), (14, "74.00"), (6, "83.00")),
+    *_spend("Cash", "Transport", "Nol top-up", "RTA Nol", (25, "20.00"), (18, "25.00"), (10, "20.00"), (4, "15.00")),
+    *_spend("Careem Pay", "Transport", "Ride", "Careem", (28, "34.00"), (20, "29.00"), (8, "41.00")),
+    *_spend("Emirates NBD Current", "Transport", "Petrol", "ENOC", (22, "95.00"), (9, "88.00")),
+    *_spend("Mashreq Neo", "Health", "Pharmacy", "Life Pharmacy", (19, "76.00")),
+    *_spend("Emirates NBD Current", "Health", "Doctor visit", "Aster Clinic", (8, "220.00")),
+)
+
+
 UAE = SamplePack(
     country="AE",
     currency="AED",
@@ -144,6 +188,7 @@ UAE = SamplePack(
         ("expense", "Emirates NBD Current", "Food", D("62.00"), 0, "Coffee + brunch", "Costa Coffee"),
         ("expense", "Careem Pay", "Transport", D("35.00"), 0, "Careem ride", "Careem"),
         ("expense", "Emirates NBD Current", "Bills", D("295.00"), 6, "Mobile plan", "Etisalat"),
+        *AE_MONTH,
     ),
     atm=D("1000.00"),
     friends=(
@@ -175,6 +220,25 @@ UAE = SamplePack(
     ),
 )
 
+# The rest of the month: (account, category, note, merchant, (days ago, amount), ...)
+US_MONTH = (
+    *_spend("Chase Checking", "Bills", "Rent", "Landlord", (27, "1650.00")),
+    *_spend("Chase Checking", "Bills", "Internet", "Spectrum", (22, "65.00")),
+    *_spend("Chase Checking", "Bills", "Gas bill", "National Grid", (18, "48.20")),
+    *_spend("Chase Checking", "Shopping", "Groceries", "Trader Joe's", (27, "112.35"), (20, "68.90"), (13, "94.15"), (7, "57.60")),
+    *_spend("Cash", "Shopping", "Corner store", None, (24, "9.50"), (17, "7.25"), (10, "11.00"), (5, "6.75")),
+    *_spend("Chase Sapphire", "Shopping", "Household things", "Target", (15, "86.45")),
+    *_spend("Chase Sapphire", "Food", "Lunch", "Sweetgreen", (26, "16.40"), (19, "14.95"), (11, "18.20"), (4, "15.60")),
+    *_spend("Cash", "Food", "Coffee", None, (29, "5.00"), (23, "4.50"), (16, "6.00"), (9, "5.25"), (2, "4.75")),
+    *_spend("Chase Sapphire", "Food", "Food delivery", "DoorDash", (21, "34.80"), (14, "28.50"), (6, "31.20")),
+    *_spend("Cash", "Transport", "Bus fare", None, (25, "6.00"), (18, "6.00"), (10, "6.00"), (4, "6.00")),
+    *_spend("Venmo", "Transport", "Ride", "Lyft", (28, "18.40"), (8, "21.75")),
+    *_spend("Chase Checking", "Transport", "Gas", "Shell", (22, "42.00"), (9, "38.50")),
+    *_spend("Chase Sapphire", "Health", "Pharmacy", "CVS", (19, "23.80")),
+    *_spend("Chase Checking", "Health", "Doctor co-pay", "City Clinic", (8, "40.00")),
+)
+
+
 USA = SamplePack(
     country="US",
     currency="USD",
@@ -198,6 +262,8 @@ USA = SamplePack(
         ("expense", "Chase Checking", "Food", D("14.80"), 0, "Coffee + bagel", "Dunkin'"),
         ("expense", "Venmo", "Transport", D("22.00"), 0, "Lyft ride", "Lyft"),
         ("expense", "Chase Checking", "Bills", D("85.00"), 6, "Phone plan", "Verizon"),
+        ("income", "Chase Checking", "Salary", D("3800.00"), 19, "Paycheck", "Employer"),
+        *US_MONTH,
     ),
     atm=D("100.00"),
     friends=(
@@ -222,7 +288,7 @@ USA = SamplePack(
     i_owe=("Jake Miller", D("15.00"), "Lyft share"),
     trip="Lake Tahoe trip",
     trip_members=("Emily Carter", "Jake Miller"),
-    budgets=(("Food", D("600.00")), ("Transport", D("200.00"))),
+    budgets=(("Food", D("600.00")), ("Transport", D("300.00"))),
     goals=(
         ("Emergency fund", D("15000.00"), D("4500.00")),
         ("Vacation fund", D("3000.00"), D("1200.00")),

@@ -3,6 +3,7 @@
 from datetime import date
 
 from app.services.ai_samples import render_samples
+from app.services.sample_packs import PACKS
 from app.services.merchant_directory import DIRECTORY
 from tests.helpers import client, create_account, register_and_login
 
@@ -165,3 +166,19 @@ def test_ai_samples_use_local_names_and_amounts() -> None:
     assert "Skardu" in pk["trip"].text and "Hatta" in ae["trip"].text and "Lake Tahoe" in us["trip"].text
     assert "Khaadi" not in ae["question-month"].text and "Khaadi" not in us["question-month"].text
     assert "AED" in ae["paid-by-friend"].note and "$" in us["paid-by-friend"].note and "Rs" in pk["paid-by-friend"].note
+
+
+def test_sample_data_covers_a_month_and_stays_within_income() -> None:
+    for code, pack in PACKS.items():
+        expenses = [row for row in pack.transactions if row[0] == "expense"]
+        assert {row[4] for row in expenses} >= {0, 27}, code
+        assert max(row[4] for row in pack.transactions) <= 29, code
+        assert len(expenses) >= 40, code
+        income = sum(row[3] for row in pack.transactions if row[0] == "income")
+        spent = sum(row[3] for row in expenses) + sum(bill.total for bill in pack.bills)
+        assert spent < income, code
+        for category, limit in pack.budgets:
+            used = sum(row[3] for row in expenses if row[2] == category)
+            used += sum(bill.total for bill in pack.bills if bill.category == category)
+            assert used < limit, (code, category, used)
+
