@@ -710,7 +710,7 @@ export class LedgerService {
   readStatement(
     file: File,
     accountId: string,
-    options: { password?: string; columns?: Record<string, number>; day_first?: boolean } = {},
+    options: { password?: string; columns?: Partial<Record<string, number>>; day_first?: boolean } = {},
   ): Observable<HttpEvent<StatementPreview>> {
     const form = new FormData();
     form.append('file', file, file.name);

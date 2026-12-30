@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -86,10 +86,17 @@ export class StatementImportComponent implements OnInit, OnDestroy {
     { id: 'amount', label: t('Amount, if debit and credit share one column') },
     { id: 'balance', label: t('Balance') },
   ];
-  readonly chosen = signal<Record<string, number>>({});
+  readonly chosen = signal<Partial<Record<string, number>>>({});
   readonly columnsReady = computed(() => {
     const c = this.chosen();
     return c['date'] !== undefined && (c['amount'] ?? c['debit'] ?? c['credit']) !== undefined;
+  });
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Each stage starts at the top, however far down the list the person was. */
+  private readonly toTop = effect(() => {
+    this.screen();
+    setTimeout(() => this.host.nativeElement.querySelector('header')?.scrollIntoView({ block: 'center' }));
   });
 
   private file: File | null = null;
@@ -151,7 +158,7 @@ export class StatementImportComponent implements OnInit, OnDestroy {
     this.read(Object.keys(this.chosen()).length ? this.chosen() : undefined);
   }
 
-  private read(columns?: Record<string, number>): void {
+  private read(columns?: Partial<Record<string, number>>): void {
     if (!this.file) return;
     this.error.set(null);
     this.percent.set(0);
@@ -184,7 +191,7 @@ export class StatementImportComponent implements OnInit, OnDestroy {
       });
   }
 
-  private async askPassword(message: string, columns?: Record<string, number>): Promise<void> {
+  private async askPassword(message: string, columns?: Partial<Record<string, number>>): Promise<void> {
     this.screen.set('pick');
     const typed = await this.confirm.askText({
       header: t('This statement is locked'),
@@ -260,7 +267,8 @@ export class StatementImportComponent implements OnInit, OnDestroy {
   }
 
   keepAll(on: boolean): void {
-    this.rows.update((rows) => rows.map((r) => ({ ...r, keep: on && !r.duplicate })));
+    const onlyDuplicates = this.duplicates() === this.rows().length;
+    this.rows.update((rows) => rows.map((r) => ({ ...r, keep: on && (onlyDuplicates || !r.duplicate) })));
   }
 
   save(): void {

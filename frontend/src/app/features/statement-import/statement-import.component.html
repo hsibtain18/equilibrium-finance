@@ -167,7 +167,7 @@
                     <small class="flag">{{ 'Money in or out?' | t }}</small>
                   }
                 </span>
-                <span class="amt" [class.in]="row.direction === 'in'">{{ row.direction === 'in' ? '+' : '−' }}{{ row.amount | money: account()?.currency_code }}</span>
+                <span class="amt" dir="ltr" [class.in]="row.direction === 'in'">{{ row.direction === 'in' ? '+' : '−' }}{{ row.amount | money: account()?.currency_code }}</span>
               </button>
             </div>
             @if (editing() === row.id) {
