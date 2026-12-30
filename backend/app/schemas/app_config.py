@@ -65,3 +65,12 @@ class GoogleConfigStatus(BaseModel):
     client_id_source: str
     client_secret_source: str
     redirect_uri: str
+
+
+class PlanLimitsIn(BaseModel):
+    enabled: bool
+
+
+class PlanLimitsStatus(BaseModel):
+    enabled: bool
+    source: str  # "saved" by the admin, or the server's "default"

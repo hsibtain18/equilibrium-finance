@@ -15,6 +15,7 @@ const NONE: PlanCounts = { trips: null, recurring: null, budgets: null, goals: n
 
 function status(trips: number, plan: 'free' | 'plus' = 'free'): PlanStatus {
   return {
+    enabled: true,
     plan,
     limits: plan === 'free' ? FREE : NONE,
     free: FREE,
@@ -73,6 +74,15 @@ describe('PlanService', () => {
     ledger.getPlan.and.returnValue(of(status(1)));
     expect(await plan.allows('trips')).toBeTrue();
     expect(confirm.ask).not.toHaveBeenCalled();
+  });
+
+  it('does not mention Plus while the limits are switched off', async () => {
+    const plan = setup(true);
+    ledger.getPlan.and.returnValue(of({ ...status(0), enabled: false, limits: NONE }));
+    await plan.refresh();
+    await plan.explain('All 3 AI queries used.');
+    expect(confirm.ask.calls.mostRecent().args[0].message).toBe('All 3 AI queries used.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('does not limit a Plus account', async () => {

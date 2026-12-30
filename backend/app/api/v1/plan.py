@@ -16,6 +16,7 @@ def get_plan(db: Session = Depends(get_db), current_user: User = Depends(get_cur
     free = PlanCounts(**plan.FREE_LIMITS, report_months=plan.FREE_REPORT_MONTHS)
     limits = free if plan.limits_apply(db, current_user.id) else PlanCounts()
     return PlanPublic(
+        enabled=plan.enabled(db),
         plan=plan.plan_of(db, current_user.id),
         limits=limits,
         free=free,

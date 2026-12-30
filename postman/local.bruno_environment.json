@@ -163,6 +163,13 @@
       "secret": false
     },
     {
+      "name": "budget_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
       "name": "rule_id",
       "value": "",
       "type": "text",

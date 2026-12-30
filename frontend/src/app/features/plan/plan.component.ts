@@ -26,6 +26,7 @@ interface PlanRow {
       </header>
 
       @if (plan.status(); as s) {
+        @if (s.enabled) {
         <p class="current" role="status">
           <span class="material-symbols-outlined">workspace_premium</span>
           {{ s.plan === 'plus' ? ('You are on USplit Plus.' | t) : ('You are on the free plan.' | t) }}
@@ -57,6 +58,9 @@ interface PlanRow {
         }
         <p class="note">{{ "Reaching a limit never removes anything you've saved." | t }}</p>
         <p class="note">{{ 'Always free: expenses and splitting, friends, settling up, WhatsApp messages, app lock, data export and account deletion.' | t }}</p>
+        } @else {
+          <p class="note">{{ 'There are no plan limits right now.' | t }}</p>
+        }
       } @else {
         <p class="note">{{ "Plan details aren't available right now." | t }}</p>
       }

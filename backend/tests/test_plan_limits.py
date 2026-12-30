@@ -6,9 +6,11 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy import delete
 
 from app.core.config import get_settings, settings
 from app.db.session import SessionLocal
+from app.models.app_config import AppConfig
 from app.services import ai_quota, plan
 from app.services.ai_plan import preview_actions, parse_plan
 from app.services.reminders import reset_reminder_cooldowns_for_tests
@@ -16,6 +18,12 @@ from app.models.user import User
 from tests.helpers import client, create_account, create_category, register_and_login
 
 API = "/api/v1"
+
+
+@pytest.fixture(autouse=True)
+def _limits_on():
+    with patch.object(settings, "plan_limits_enforce", True):
+        yield
 
 
 def _plus(user: dict) -> None:
@@ -216,3 +224,29 @@ def test_limits_can_be_switched_off() -> None:
     with patch.object(settings, "plan_limits_enforce", False):
         assert [_trip(headers, n).status_code for n in "ABC"] == [201, 201, 201]
         assert client.get(f"{API}/plan", headers=headers).json()["limits"]["trips"] is None
+
+
+def test_admin_switches_the_limits_without_a_redeploy(monkeypatch) -> None:
+    headers = register_and_login()["headers"]
+    monkeypatch.setenv("ADMIN_API_KEY", "test-admin-key")
+    get_settings.cache_clear()
+    admin = {"X-Admin-Key": "test-admin-key"}
+    url = f"{API}/admin/config/plan-limits"
+    try:
+        with patch.object(settings, "plan_limits_enforce", False):  # the shipped default
+            assert client.get(url, headers=admin).json() == {"enabled": False, "source": "default"}
+            assert [_trip(headers, n).status_code for n in "ABC"] == [201, 201, 201]
+
+            on = client.put(url, headers=admin, json={"enabled": True})
+            assert on.json() == {"enabled": True, "source": "saved"}, on.text
+            assert client.get(f"{API}/plan", headers=headers).json()["enabled"] is True
+            assert _trip(headers, "D").status_code == 402
+
+            assert client.put(url, headers=admin, json={"enabled": False}).status_code == 200
+            assert _trip(headers, "D").status_code == 201
+            assert client.put(url, json={"enabled": True}).status_code == 401
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(AppConfig).where(AppConfig.key == plan.LIMITS_KEY))
+            db.commit()
+        get_settings.cache_clear()

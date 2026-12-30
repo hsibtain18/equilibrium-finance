@@ -23,6 +23,7 @@ class PlanUsed(BaseModel):
 
 
 class PlanPublic(BaseModel):
+    enabled: bool  # limits switched on for everyone
     plan: str
     limits: PlanCounts  # what applies to this account
     free: PlanCounts  # the free plan, for comparing

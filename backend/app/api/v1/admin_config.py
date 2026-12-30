@@ -19,8 +19,10 @@ from app.schemas.app_config import (
     GoogleConfigIn,
     GoogleConfigStatus,
     KnownConfigKey,
+    PlanLimitsIn,
+    PlanLimitsStatus,
 )
-from app.services import config_store, oauth_google, social
+from app.services import config_store, oauth_google, plan, social
 from app.services.auth import AuthError
 
 router = APIRouter(prefix="/admin/config", tags=["admin-config"], dependencies=[Depends(require_admin_key)])
@@ -84,6 +86,28 @@ def clear_google(db: Session = Depends(get_db)) -> Response:
         except AuthError:
             pass
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _limits_status(db: Session) -> PlanLimitsStatus:
+    source = "default" if plan.saved_switch(db) is None else "saved"
+    return PlanLimitsStatus(enabled=plan.enabled(db), source=source)
+
+
+@router.get("/plan-limits", response_model=PlanLimitsStatus)
+def plan_limits_status(db: Session = Depends(get_db)) -> PlanLimitsStatus:
+    """Whether the free plan limits (trips, budgets, reports and so on) are switched on."""
+    return _limits_status(db)
+
+
+@router.put("/plan-limits", response_model=PlanLimitsStatus)
+def save_plan_limits(payload: PlanLimitsIn, db: Session = Depends(get_db)) -> PlanLimitsStatus:
+    """Switch the free plan limits on or off for everyone, from the next request. No redeploy needed.
+
+    Send `enabled` true to switch on, false to switch off. Nothing saved is removed either way.
+    The daily AI allowance is separate and stays on.
+    """
+    plan.set_enabled(db, payload.enabled)
+    return _limits_status(db)
 
 
 @router.post("", response_model=ConfigPublic, status_code=status.HTTP_201_CREATED)

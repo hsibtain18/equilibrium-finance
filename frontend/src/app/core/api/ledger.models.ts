@@ -551,6 +551,8 @@ export type PlanKind = 'trips' | 'recurring' | 'budgets' | 'goals' | 'reminders'
 export type PlanCounts = Record<PlanKind | 'report_months', number | null>;
 
 export interface PlanStatus {
+  /** Whether the free plan limits are switched on at all. */
+  enabled: boolean;
   plan: 'free' | 'plus';
   limits: PlanCounts;
   free: PlanCounts;

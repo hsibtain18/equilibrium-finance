@@ -1182,5 +1182,7 @@ export const ar: Record<string, string> = {
   "The free plan shows the last {0} months.": "تعرض الخطة المجانية آخر {0} أشهر.",
   "{0} of {1} free reminders used this month.": "استُخدم {0} من {1} تذكيرات مجانية هذا الشهر.",
   "Free plan: {0} of {1} used.": "الخطة المجانية: استُخدم {0} من {1}.",
-  "{0}.": "{0}."
+  "{0}.": "{0}.",
+  "There are no plan limits right now.": "لا توجد حدود للخطة حاليًا.",
+  "OK": "حسنًا"
 };

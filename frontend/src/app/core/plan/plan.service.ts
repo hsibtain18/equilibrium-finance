@@ -78,12 +78,14 @@ export class PlanService {
   }
 
   private async ask(message: string): Promise<void> {
-    const plus = this.status()?.plan === 'plus';
+    const status = this.status();
+    // Plus is only mentioned while there is a free plan to move up from (the AI allowance always applies).
+    const offer = !status || (status.enabled && status.plan !== 'plus');
     const see = await this.confirm.ask({
-      header: plus ? t('Limit reached') : t('Free limit reached'),
-      message: plus ? message : `${message} ${t('USplit Plus, with higher limits, is coming soon.')}`,
-      confirmText: t('See plans'),
+      header: offer ? t('Free limit reached') : t('Limit reached'),
+      message: offer ? `${message} ${t('USplit Plus, with higher limits, is coming soon.')}` : message,
+      confirmText: offer ? t('See plans') : t('OK'),
     });
-    if (see) await this.router.navigateByUrl('/plan');
+    if (see && offer) await this.router.navigateByUrl('/plan');
   }
 }

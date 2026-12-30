@@ -18,10 +18,12 @@ from app.models.group import ExpenseGroup
 from app.models.plan_usage import PlanUsage
 from app.models.recurring import RecurringRule
 from app.models.user import User
+from app.services import config_store
 from app.services.auth import AuthError
 
 FREE = "free"
 PLUS = "plus"
+LIMITS_KEY = "plan.limits_enabled"  # saved by the admin
 
 FREE_LIMITS = {
     "trips": 2,  # active ones the person created
@@ -54,8 +56,23 @@ def plan_of(db: Session, user_id: UUID) -> str:
     return db.scalar(select(User.plan).where(User.id == user_id)) or FREE
 
 
+def saved_switch(db: Session) -> bool | None:
+    value = config_store.get_config_value(db, LIMITS_KEY)
+    return None if value is None else value.strip().lower() == "true"
+
+
+def enabled(db: Session) -> bool:
+    """Whether the free plan limits are switched on at all."""
+    saved = saved_switch(db)
+    return settings.plan_limits_enforce if saved is None else saved
+
+
+def set_enabled(db: Session, on: bool) -> None:
+    config_store.upsert_config(db, LIMITS_KEY, "true" if on else "false", False, "Free plan limits on or off")
+
+
 def limits_apply(db: Session, user_id: UUID) -> bool:
-    return settings.plan_limits_enforce and plan_of(db, user_id) != PLUS
+    return enabled(db) and plan_of(db, user_id) != PLUS
 
 
 def used(db: Session, user_id: UUID, kind: str, *, year: int | None = None, month: int | None = None) -> int:

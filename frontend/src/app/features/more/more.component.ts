@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { PlanService } from '../../core/plan/plan.service';
 
 interface MoreItem {
   path: string;
@@ -19,7 +20,7 @@ interface MoreItem {
     <section class="page">
       <header class="topbar"><h1>{{ 'More' | t }}</h1></header>
       <ul class="list eq-card">
-        @for (item of items; track item.path) {
+        @for (item of items(); track item.path) {
           <li>
             <a class="row" [routerLink]="item.path">
               <span class="ico"><span class="material-symbols-outlined">{{ item.icon }}</span></span>
@@ -89,8 +90,10 @@ interface MoreItem {
     }
   `,
 })
-export class MoreComponent {
-  readonly items: MoreItem[] = [
+export class MoreComponent implements OnInit {
+  private readonly plan = inject(PlanService);
+
+  private readonly all: MoreItem[] = [
     { path: '/transactions', icon: 'receipt_long', title: t('Transactions'), hint: t('Search, filter and export') },
     { path: '/budgets', icon: 'donut_large', title: t('Budgets & goals'), hint: t('Monthly limits and savings goals') },
     { path: '/reports', icon: 'insights', title: t('Reports'), hint: t('Where your money went, month by month') },
@@ -100,4 +103,11 @@ export class MoreComponent {
     { path: '/settings', icon: 'settings', title: t('Settings'), hint: t('Profile, country, notifications') },
     { path: '/categories/new', icon: 'category', title: t('Categories'), hint: t('Add, rename or delete') },
   ];
+
+  /** Plans are only worth showing while the free plan has limits. */
+  readonly items = computed(() => this.all.filter((item) => item.path !== '/plan' || this.plan.status()?.enabled));
+
+  ngOnInit(): void {
+    this.plan.load();
+  }
 }

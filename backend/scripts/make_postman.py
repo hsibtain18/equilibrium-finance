@@ -25,7 +25,7 @@ API = "/api/v1"
 FOLDER_ORDER = [
     "health", "auth", "onboarding", "accounts", "categories", "transactions", "transfers",
     "people", "friends", "ious", "groups", "budgets", "savings", "recurring", "reports",
-    "home", "merchants", "ai", "platform", "settings", "receipts", "social",
+    "home", "merchants", "ai", "plan", "platform", "settings", "receipts", "social",
     "admin-config", "admin-data",
 ]
 
@@ -58,6 +58,7 @@ ENV_VARS: list[tuple[str, str, bool]] = [
     ("group_id", "", False),
     ("iou_id", "", False),
     ("goal_id", "", False),
+    ("budget_id", "", False),
     ("rule_id", "", False),
     ("request_id", "", False),
     ("notif_id", "", False),
@@ -103,6 +104,23 @@ BODIES: dict[tuple[str, str], object] = {
         "email": "{{reset_email}}", "delete_account": False, "reload_sample": False,
     },
     ("post", "/admin/data/purge-test-accounts"): {"prefix": "qa", "dry_run": True},
+    ("post", "/admin/data/set-plan"): {"email": "{{reset_email}}", "plan": "plus"},
+    ("put", "/admin/config/plan-limits"): {"enabled": True},
+    ("post", "/auth/email/verify"): {"code": "paste-the-emailed-code"},
+    ("post", "/auth/password/forgot"): {"email": "{{reset_email}}"},
+    ("post", "/auth/password/reset"): {
+        "email": "{{reset_email}}", "code": "paste-the-emailed-code", "new_password": "choose-a-new-password",
+    },
+    # Typed by hand on purpose: these two must not work on the demo login by just pressing Send.
+    ("post", "/me/clear-data"): {"password": "type-your-password-to-confirm"},
+    ("post", "/me/delete"): {"password": "type-your-password-to-confirm"},
+    ("patch", "/accounts/{account_id}"): {"name": "Cash wallet"},
+    ("patch", "/categories/{category_id}"): {"name": "Dining out"},
+    ("patch", "/budgets/{budget_id}"): {"limit_amount": "12000"},
+    ("patch", "/groups/{group_id}"): {"name": "Renamed trip"},
+    ("post", "/groups/{group_id}/members"): {"person_ids": ["{{person_id}}"]},
+    ("patch", "/people/{person_id}"): {"phone": "+923001234567"},
+    ("patch", "/ious/{iou_id}"): {"note": "Updated note"},
     ("post", "/accounts"): {"name": "Cash", "account_type": "cash", "opening_balance": "50000"},
     ("post", "/categories"): {"name": "Eating out", "kind": "expense", "icon": "restaurant"},
     ("post", "/transactions"): {
@@ -176,6 +194,7 @@ CAPTURE_ID = {
     "/groups": "group_id",
     "/ious": "iou_id",
     "/savings": "goal_id",
+    "/budgets": "budget_id",
     "/recurring": "rule_id",
 }
 
@@ -188,12 +207,15 @@ CAPTURE_FIRST = {
     "/groups": "group_id",
     "/ious": "iou_id",
     "/savings": "goal_id",
+    "/budgets": "budget_id",
     "/recurring": "rule_id",
     "/notifications": "notif_id",
     "/ai/memory": "memory_id",
 }
 
 DESTRUCTIVE = {
+    ("post", "/me/clear-data"),
+    ("post", "/me/delete"),
     ("post", "/admin/data/reset-user"),
     ("post", "/admin/data/purge-test-accounts"),
     ("post", "/onboarding/reset-first-login"),
