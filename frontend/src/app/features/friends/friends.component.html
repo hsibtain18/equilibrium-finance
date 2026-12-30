@@ -34,7 +34,7 @@
         <p class="muted">{{ 'Owed to you' | t }}</p>
         <span class="sum-ico pos"><span class="material-symbols-outlined">south_west</span></span>
       </div>
-      <p [class.pos]="owedToYou() > 0">{{ owedToYou() | money: null : true }}</p>
+      <p class="sum-amt" [class.pos]="owedToYou() > 0">{{ owedToYou() | money: null : true }}</p>
       <p class="muted">{{ '{0} open' | t: theyOweCount() }}</p>
     </article>
     <article class="eq-card">
@@ -42,7 +42,7 @@
         <p class="muted">{{ 'You owe' | t }}</p>
         <span class="sum-ico"><span class="material-symbols-outlined">north_east</span></span>
       </div>
-      <p [class.neg]="youOwe() > 0">{{ -youOwe() | money }}</p>
+      <p class="sum-amt" [class.neg]="youOwe() > 0">{{ -youOwe() | money }}</p>
       <p class="muted">{{ '{0} open' | t: iOweCount() }}</p>
     </article>
   </div>
@@ -69,6 +69,45 @@
   </div>
 
   <section class="ledger-col">
+    @if (showIouForm()) {
+      <form id="iou-form" class="eq-card form" [formGroup]="iouForm" (ngSubmit)="addIou()">
+        <div class="form-head">
+          <h3>{{ 'Record IOU' | t }}</h3>
+          <button type="button" class="icon-btn" (click)="showIouForm.set(false)" [attr.aria-label]="'Close' | t">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+        <label class="field">
+          <span>{{ 'Person' | t }}</span>
+          <select formControlName="person_id">
+            <option value="" disabled>{{ 'Choose a person' | t }}</option>
+            @for (p of people(); track p.id) {
+              <option [value]="p.id">{{ p.display_name }}</option>
+            }
+          </select>
+        </label>
+        <div class="seg" role="radiogroup" [attr.aria-label]="'Direction' | t">
+          <label [class.on]="iouForm.controls.direction.value === 'they_owe'">
+            <input type="radio" formControlName="direction" value="they_owe" /> {{ 'They owe me' | t }}
+          </label>
+          <label [class.on]="iouForm.controls.direction.value === 'i_owe'">
+            <input type="radio" formControlName="direction" value="i_owe" /> {{ 'I owe them' | t }}
+          </label>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>{{ 'Amount ({0})' | t: cur.symbol() }}</span>
+            <input appMoney formControlName="amount" placeholder="0.00" />
+          </label>
+          <label class="field">
+            <span>{{ 'Note' | t }}</span>
+            <input formControlName="note" [placeholder]="'e.g. Dinner' | t" />
+          </label>
+        </div>
+        <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Save IOU' | t }}</button>
+      </form>
+    }
+
     <div class="chips" role="tablist" [attr.aria-label]="'Filter IOUs' | t">
       <button type="button" role="tab" class="chip" [class.active]="filter() === 'all'" (click)="filter.set('all')">
         {{ 'All ({0})' | t: (ious().length + friendDebts().length) }}
@@ -158,45 +197,6 @@
   </section>
 
   <section class="side-col">
-    @if (showIouForm()) {
-      <form id="iou-form" class="eq-card form" [formGroup]="iouForm" (ngSubmit)="addIou()">
-        <div class="form-head">
-          <h3>{{ 'Record IOU' | t }}</h3>
-          <button type="button" class="icon-btn" (click)="showIouForm.set(false)" [attr.aria-label]="'Close' | t">
-            <span class="material-symbols-outlined">close</span>
-          </button>
-        </div>
-        <label class="field">
-          <span>{{ 'Person' | t }}</span>
-          <select formControlName="person_id">
-            <option value="" disabled>{{ 'Choose a person' | t }}</option>
-            @for (p of people(); track p.id) {
-              <option [value]="p.id">{{ p.display_name }}</option>
-            }
-          </select>
-        </label>
-        <div class="seg" role="radiogroup" [attr.aria-label]="'Direction' | t">
-          <label [class.on]="iouForm.controls.direction.value === 'they_owe'">
-            <input type="radio" formControlName="direction" value="they_owe" /> {{ 'They owe me' | t }}
-          </label>
-          <label [class.on]="iouForm.controls.direction.value === 'i_owe'">
-            <input type="radio" formControlName="direction" value="i_owe" /> {{ 'I owe them' | t }}
-          </label>
-        </div>
-        <div class="two">
-          <label class="field">
-            <span>{{ 'Amount ({0})' | t: cur.symbol() }}</span>
-            <input appMoney formControlName="amount" placeholder="0.00" />
-          </label>
-          <label class="field">
-            <span>{{ 'Note' | t }}</span>
-            <input formControlName="note" [placeholder]="'e.g. Dinner' | t" />
-          </label>
-        </div>
-        <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Save IOU' | t }}</button>
-      </form>
-    }
-
     <div class="section-head">
       <h2 class="eq-label">{{ 'People' | t }}</h2>
       <button type="button" class="text-btn" (click)="showPersonForm.set(!showPersonForm())">

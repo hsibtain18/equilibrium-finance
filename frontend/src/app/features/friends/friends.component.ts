@@ -206,6 +206,6 @@ export class FriendsComponent implements OnInit {
 
   focusIou(): void {
     this.showIouForm.set(true);
-    setTimeout(() => document.getElementById('iou-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    setTimeout(() => document.getElementById('iou-form')?.scrollIntoView({ block: 'nearest' }));
   }
 }

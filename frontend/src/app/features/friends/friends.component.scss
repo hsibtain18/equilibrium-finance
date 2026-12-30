@@ -95,21 +95,28 @@ h1 {
 }
 
 .sum-ico.pos {
+  margin: 0;
   background: color-mix(in srgb, var(--eq-secondary-container) 22%, transparent);
   color: var(--eq-secondary);
+}
+
+.sum-amt {
+  margin: 0.25rem 0;
+  font-size: clamp(14px, 4.4vw, 22px);
+  font-weight: 700;
 }
 
 .pos {
   margin: 0.25rem 0;
   color: var(--eq-secondary);
-  font-size: clamp(16px, 5vw, 22px);
+  font-size: clamp(14px, 4.4vw, 22px);
   font-weight: 700;
 }
 
 .neg {
   margin: 0.25rem 0;
   color: var(--eq-error);
-  font-size: clamp(16px, 5vw, 22px);
+  font-size: clamp(14px, 4.4vw, 22px);
   font-weight: 700;
 }
 

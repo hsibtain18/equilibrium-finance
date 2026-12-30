@@ -63,7 +63,7 @@
             </div>
             <div>
               <p class="muted">{{ 'You owe them' | t }}</p>
-              <p class="neg small">{{ iOwe() + extraOwed() | money }}</p>
+              <p class="small" [class.neg]="iOwe() + extraOwed() > 0">{{ iOwe() + extraOwed() | money }}</p>
             </div>
           </div>
 
