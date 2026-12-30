@@ -5,6 +5,7 @@ import { isRtl, t } from './t';
  * The first match wins, so the more specific one comes first. Checked by scripts/check-i18n.mjs.
  */
 const SENTENCES = [
+  'You have spent {0} of {1} {2} on {3} this month ({4}%).',
   '{0} budget exceeded',
   '{0} budget at {1}%',
   'Spent {0} of {1} ({2} over).',

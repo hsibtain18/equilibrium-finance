@@ -50,6 +50,7 @@ describe('translations', () => {
     expect(plain(fromServer('Sara added “Lunch (late)” for PKR 900.00. Your share: PKR 450.00.'))).toContain('PKR 450.00');
     expect(fromServer("You can't add yourself")).not.toBe('');
     expect(fromServer('Something new happened')).toBe('Something new happened');
+    expect(plain(fromServer('You have spent 5,925 of 6,000 PKR on Food this month (99%).'))).not.toContain('this month');
     expect(fromServer(null)).toBe('');
     expect(fromServer('Monthly', true)).toBe('Monthly'); // the user's own note
     expect(plain(fromServer('Transfer to Cash', true))).toBe('Cash میں منتقلی');
