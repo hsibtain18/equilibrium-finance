@@ -96,6 +96,7 @@ export class MoreComponent {
     { path: '/reports', icon: 'insights', title: t('Reports'), hint: t('Where your money went, month by month') },
     { path: '/groups', icon: 'luggage', title: t('Trips & groups'), hint: t('Shared ledgers and settling up') },
     { path: '/recurring', icon: 'event_repeat', title: t('Recurring'), hint: t('Bills and income on a schedule') },
+    { path: '/plan', icon: 'workspace_premium', title: t('Plans'), hint: t('What the free plan includes') },
     { path: '/settings', icon: 'settings', title: t('Settings'), hint: t('Profile, country, notifications') },
     { path: '/categories/new', icon: 'category', title: t('Categories'), hint: t('Add, rename or delete') },
   ];

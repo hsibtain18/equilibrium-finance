@@ -11,12 +11,14 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
 import { localToday } from '../../shared/date/local-date';
 import { dateLocale, t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { PlanService, limitMessage } from '../../core/plan/plan.service';
+import { PlanHintComponent } from '../../shared/plan-hint/plan-hint.component';
 
 /** Where the month went: totals, month-over-month change and a per-category breakdown. */
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [TPipe, MoneyPipe, EmptyStateComponent, SkeletonComponent],
+  imports: [TPipe, MoneyPipe, EmptyStateComponent, SkeletonComponent, PlanHintComponent],
   template: `
     <section class="page">
       <header class="topbar">
@@ -41,6 +43,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
           </button>
         }
       </div>
+
+      <app-plan-hint kind="reports" />
 
       @if (span() === 'custom') {
         <div class="custom">
@@ -194,6 +198,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 export class ReportsComponent implements OnInit {
   protected readonly cur = inject(CurrencyService);
   private readonly ledger = inject(LedgerService);
+  private readonly plan = inject(PlanService);
 
   private readonly today = new Date();
   readonly year = signal(this.today.getFullYear());
@@ -234,17 +239,26 @@ export class ReportsComponent implements OnInit {
 
 
   ngOnInit(): void {
+    this.plan.load();
     this.load();
   }
 
   shift(delta: number): void {
     const d = new Date(this.year(), this.month() - 1 + delta, 1);
+    const months = this.plan.limit('report_months');
+    if (months !== null && d < new Date(this.today.getFullYear(), this.today.getMonth() - months + 1, 1)) {
+      return void this.plan.explain(limitMessage('reports', months));
+    }
     this.year.set(d.getFullYear());
     this.month.set(d.getMonth() + 1);
     this.load();
   }
 
   pick(span: 'month' | '3' | '6' | '12' | 'custom'): void {
+    const months = this.plan.limit('report_months');
+    if (months !== null && span !== 'month' && (span === 'custom' || Number(span) > months)) {
+      return void this.plan.explain(limitMessage('reports', months));
+    }
     this.span.set(span);
     if (span !== 'month' && span !== 'custom') {
       const start = new Date(this.today.getFullYear(), this.today.getMonth() - Number(span) + 1, 1);

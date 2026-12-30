@@ -101,6 +101,9 @@
                 </button>
               }
             </div>
+            @if (h.person.linked_user_id && !preview()) {
+              <app-plan-hint kind="reminders" />
+            }
             @if (reminder(); as r) {
               <pre class="reminder-text" [attr.aria-label]="'Reminder message' | t">{{ r.text }}</pre>
             }

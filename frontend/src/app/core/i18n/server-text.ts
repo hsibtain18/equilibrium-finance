@@ -55,6 +55,13 @@ const SENTENCES = [
   'Only {0} is open. Enter that or less.',
   'A plan can have at most {0} steps.',
   "{0} has already been paid, so the amount can't be lower.",
+  'The free plan has {0} active trips or groups at a time. Settle or delete one to add another.',
+  'The free plan has {0} active repeating payments. Pause or delete one to add another.',
+  'The free plan has {0} category budgets a month. Remove one to add another.',
+  'The free plan has {0} savings goals. Delete one to add another.',
+  'You have sent all {0} free reminders this month. WhatsApp messages are still free.',
+  'The free plan shows the last {0} months of reports. Older entries are still in Transactions.',
+  'You have used all {0} AI queries for now. The next one is available in {1}.',
 ];
 
 let compiled: { text: string; pattern: RegExp }[] | null = null;

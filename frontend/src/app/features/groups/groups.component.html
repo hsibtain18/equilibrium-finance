@@ -25,6 +25,10 @@
     </button>
   </div>
 
+  @if (!preview()) {
+    <app-plan-hint kind="trips" />
+  }
+
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }

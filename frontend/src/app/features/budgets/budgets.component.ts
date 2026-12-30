@@ -14,6 +14,8 @@ import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { dateLocale, t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { SampleLockService } from '../../core/onboarding/sample-lock.service';
+import { PlanService } from '../../core/plan/plan.service';
+import { PlanHintComponent } from '../../shared/plan-hint/plan-hint.component';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -30,7 +32,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-budgets',
   standalone: true,
-  imports: [TPipe, MoneyInputDirective, MoneyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent],
+  imports: [TPipe, MoneyInputDirective, MoneyPipe, ReactiveFormsModule, RouterLink, SampleBannerComponent, PlanHintComponent],
   templateUrl: './budgets.component.html',
   styleUrl: './budgets.component.scss',
 })
@@ -40,6 +42,7 @@ export class BudgetsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly plan = inject(PlanService);
   private readonly sheets = inject(ActionSheetController);
 
   readonly Math = Math;
@@ -99,6 +102,7 @@ export class BudgetsComponent implements OnInit {
   }
 
   reload(): void {
+    this.plan.load();
     this.ledger.listBudgets().subscribe({
       next: (b) => {
         this.budgets.set(b);
@@ -280,8 +284,13 @@ export class BudgetsComponent implements OnInit {
   }
 
   /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
-  toggleForm(form: WritableSignal<boolean>): void {
-    if (!form() && this.preview()) return void this.sampleLock.explain();
+  async toggleForm(form: WritableSignal<boolean>): Promise<void> {
+    if (!form()) {
+      if (this.preview()) return this.sampleLock.explain().then(() => undefined);
+      // The budget form also changes existing limits, so only a new goal is stopped here.
+      const goals = this.savings().length;
+      if (form === this.showGoalForm && this.plan.full('goals', goals) && !(await this.plan.allows('goals', goals))) return;
+    }
     form.update((open) => !open);
   }
 }

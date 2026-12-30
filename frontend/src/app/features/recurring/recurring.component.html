@@ -34,6 +34,9 @@
         {{ showForm() ? ('Close' | t) : ('New recurring' | t) }}
       </button>
     </div>
+    @if (!preview()) {
+      <app-plan-hint kind="recurring" [used]="running()" />
+    }
     <ul class="list">
       @for (r of rules(); track r.id) {
         <li class="eq-card rule" [class.paused]="!r.is_active">

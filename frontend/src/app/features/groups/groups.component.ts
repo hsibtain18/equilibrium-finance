@@ -12,11 +12,13 @@ import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { SampleLockService } from '../../core/onboarding/sample-lock.service';
+import { PlanService } from '../../core/plan/plan.service';
+import { PlanHintComponent } from '../../shared/plan-hint/plan-hint.component';
 
 @Component({
   selector: 'app-groups',
   standalone: true,
-  imports: [TPipe, AvatarComponent, EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent],
+  imports: [TPipe, AvatarComponent, EmptyStateComponent, ReactiveFormsModule, RouterLink, DatePipe, SampleBannerComponent, PlanHintComponent],
   templateUrl: './groups.component.html',
   styleUrl: './groups.component.scss',
 })
@@ -24,6 +26,7 @@ export class GroupsComponent implements OnInit {
   private readonly sampleLock = inject(SampleLockService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
+  private readonly plan = inject(PlanService);
 
   readonly groups = signal<GroupPublic[]>([]);
   readonly people = signal<PersonPublic[]>([]);
@@ -52,6 +55,7 @@ export class GroupsComponent implements OnInit {
   }
 
   reload(): void {
+    this.plan.load();
     this.ledger.listGroups().subscribe({
       next: (g) => {
         this.groups.set(g);
@@ -105,8 +109,11 @@ export class GroupsComponent implements OnInit {
   }
 
   /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
-  toggleForm(form: WritableSignal<boolean>): void {
-    if (!form() && this.preview()) return void this.sampleLock.explain();
+  async toggleForm(form: WritableSignal<boolean>): Promise<void> {
+    if (!form()) {
+      if (this.preview()) return this.sampleLock.explain().then(() => undefined);
+      if (this.plan.full('trips') && !(await this.plan.allows('trips'))) return;
+    }
     form.update((open) => !open);
   }
 }

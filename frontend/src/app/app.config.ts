@@ -9,6 +9,7 @@ import { verifyGateInterceptor } from './core/auth/verify-gate.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { language } from './core/i18n/t';
 import { SecureStore } from './core/native/secure-store';
+import { planLimitInterceptor } from './core/plan/plan-limit.interceptor';
 import { sampleLockInterceptor } from './core/onboarding/sample-lock.interceptor';
 import { offlineReadInterceptor } from './core/offline/offline-read.interceptor';
 import { routes } from './app.routes';
@@ -26,6 +27,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([sampleLockInterceptor, offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor, verifyGateInterceptor])),
+    provideHttpClient(withInterceptors([sampleLockInterceptor, planLimitInterceptor, offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor, verifyGateInterceptor])),
   ],
 };

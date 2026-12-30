@@ -17,6 +17,7 @@ import { CurrencyService } from '../../../core/currency/currency.service';
 import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PlanService } from '../../../core/plan/plan.service';
 
 const ICONS: Record<string, string> = {
   create_account: 'account_balance',
@@ -51,6 +52,7 @@ export class AiPlanComponent implements OnInit {
   }
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly limits = inject(PlanService);
 
   readonly quota = signal<AiQuota | null>(null);
   readonly samples = signal<SampleQuery[]>([]);
@@ -82,7 +84,12 @@ export class AiPlanComponent implements OnInit {
     return p ? JSON.stringify({ actions: p.actions, deferred: p.deferred }, null, 2) : '';
   });
 
+  private explainQuota(): void {
+    void this.limits.explain(`${this.quotaLabel()}.`);
+  }
+
   ngOnInit(): void {
+    this.limits.load();
     this.refreshQuota();
     this.ledger.getAiSamples().subscribe({ next: (s) => this.samples.set(s), error: () => this.samples.set([]) });
     this.ledger.listAccounts().subscribe({ next: (a) => this.accounts.set(a), error: () => this.accounts.set([]) });
@@ -140,7 +147,8 @@ export class AiPlanComponent implements OnInit {
 
   run(): void {
     const text = this.text.trim();
-    if (text.length < 3 || this.running() || this.blocked()) return;
+    if (text.length < 3 || this.running()) return;
+    if (this.blocked()) return this.explainQuota();
     this.running.set(true);
     this.error.set(null);
     this.applied.set(null);

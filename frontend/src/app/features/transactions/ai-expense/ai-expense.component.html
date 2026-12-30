@@ -52,7 +52,7 @@
             {{ 'Expenses, income, transfers, splits and IOUs, in English or Roman Urdu. Several items per line are fine. Nothing is saved until you confirm.' | t }}
           </p>
         </article>
-        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || quotaBlocked() || parsing() || text.trim().length < 3">
+        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || parsing() || text.trim().length < 3">
           {{ parsing() ? ('Reading…' | t) : ('Make drafts' | t) }}
         </button>
       </form>

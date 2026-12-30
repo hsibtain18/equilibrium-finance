@@ -170,6 +170,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/more/more.component').then((m) => m.MoreComponent),
       },
       {
+        path: 'plan',
+        loadComponent: () => import('./features/plan/plan.component').then((m) => m.PlanComponent),
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings.component').then((m) => m.SettingsComponent),

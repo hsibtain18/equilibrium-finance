@@ -23,6 +23,7 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 import { localToday } from '../../../shared/date/local-date';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PlanService } from '../../../core/plan/plan.service';
 import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 export interface EditableDraft {
@@ -72,6 +73,7 @@ export class AiExpenseComponent implements OnInit {
   }
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly limits = inject(PlanService);
   readonly ai = inject(AiAvailabilityService);
 
   readonly accounts = signal<AccountPublic[]>([]);
@@ -100,7 +102,12 @@ export class AiExpenseComponent implements OnInit {
     return !!q && q.enforced && q.remaining <= 0;
   });
 
+  private explainQuota(): void {
+    void this.limits.explain(`${this.quotaLabel()}.`);
+  }
+
   ngOnInit(): void {
+    this.limits.load();
     this.refreshQuota();
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
@@ -165,6 +172,7 @@ export class AiExpenseComponent implements OnInit {
   parse(): void {
     const text = this.text.trim();
     if (!this.ai.reachable() || text.length < 3 || this.parsing()) return;
+    if (this.quotaBlocked()) return this.explainQuota();
     this.parsing.set(true);
     this.error.set(null);
     this.ledger.parseExpenseText(text).subscribe({

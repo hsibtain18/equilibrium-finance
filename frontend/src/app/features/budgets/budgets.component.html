@@ -88,6 +88,9 @@
       <h2>{{ 'Category budgets' | t }}</h2>
       <span class="muted">{{ '{0} active' | t: budgets().length }}</span>
     </div>
+    @if (!preview()) {
+      <app-plan-hint kind="budgets" [used]="budgets().length" />
+    }
     <ul class="list">
       @for (b of budgets(); track b.id) {
         <li class="eq-card vault" [attr.data-status]="status(b)">
@@ -158,6 +161,9 @@
       </form>
     }
 
+    @if (!preview()) {
+      <app-plan-hint kind="goals" [used]="savings().length" />
+    }
     <ul class="list">
       @for (s of savings(); track s.id) {
         <li class="eq-card goal">

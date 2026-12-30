@@ -7,6 +7,7 @@ import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
   AiQuota,
+  PlanStatus,
   AiStatus,
   AskResponse,
   PlanAction,
@@ -700,6 +701,10 @@ export class LedgerService {
 
   deleteMerchantMemory(id: string): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/ai/memory/${id}`, { headers: this.authHeaders() });
+  }
+
+  getPlan(): Observable<PlanStatus> {
+    return this.http.get<PlanStatus>(`${API_BASE_URL}/plan`, { headers: this.authHeaders() });
   }
 
   getAiQuota(): Observable<AiQuota> {

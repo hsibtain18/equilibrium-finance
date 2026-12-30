@@ -24,7 +24,8 @@ class PlanUsed(BaseModel):
 
 class PlanPublic(BaseModel):
     plan: str
-    limits: PlanCounts
+    limits: PlanCounts  # what applies to this account
+    free: PlanCounts  # the free plan, for comparing
     used: PlanUsed
     ai_free: int
     ai_plus: int

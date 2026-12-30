@@ -544,3 +544,17 @@ export interface SampleQuery {
   note: string | null;
   example_json: Record<string, unknown>;
 }
+
+export type PlanKind = 'trips' | 'recurring' | 'budgets' | 'goals' | 'reminders';
+
+/** A null count means no limit. */
+export type PlanCounts = Record<PlanKind | 'report_months', number | null>;
+
+export interface PlanStatus {
+  plan: 'free' | 'plus';
+  limits: PlanCounts;
+  free: PlanCounts;
+  used: Record<PlanKind, number>;
+  ai_free: number;
+  ai_plus: number;
+}

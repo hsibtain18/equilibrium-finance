@@ -16,7 +16,6 @@
         [(ngModel)]="text"
         rows="4"
         maxlength="600"
-        [attr.disabled]="blocked() ? '' : null"
         [placeholder]="placeholderExample"
       ></textarea>
       <p class="hint">
@@ -28,7 +27,7 @@
         }
       }
     </article>
-    <button type="submit" class="eq-cta-primary" [disabled]="blocked() || running() || text.trim().length < 3">
+    <button type="submit" class="eq-cta-primary" [disabled]="running() || text.trim().length < 3">
       {{ running() ? ('Reading…' | t) : ('Make plan' | t) }}
     </button>
   </form>
@@ -147,7 +146,7 @@
       <p class="eq-label">{{ 'Not run: needs its own query' | t }}</p>
       @for (d of p.deferred; track d) {
         <p>{{ d }}</p>
-        <button type="button" class="chip example" [disabled]="blocked()" (click)="useDeferred(d)">
+        <button type="button" class="chip example" (click)="useDeferred(d)">
           {{ 'Use as next query' | t }}
         </button>
       }

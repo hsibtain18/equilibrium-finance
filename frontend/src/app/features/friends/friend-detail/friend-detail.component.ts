@@ -21,11 +21,13 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ShareCard, shareCard } from '../../../shared/share-card/share-card';
 import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
 import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
+import { PlanService } from '../../../core/plan/plan.service';
+import { PlanHintComponent } from '../../../shared/plan-hint/plan-hint.component';
 
 @Component({
   selector: 'app-friend-detail',
   standalone: true,
-  imports: [TPipe, FromServerPipe, AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent],
+  imports: [TPipe, FromServerPipe, AvatarComponent, MoneyPipe, SkeletonComponent, DatePipe, RouterLink, SampleBannerComponent, PlanHintComponent],
   templateUrl: './friend-detail.component.html',
   styleUrl: './friend-detail.component.scss',
 })
@@ -35,6 +37,7 @@ export class FriendDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly plan = inject(PlanService);
   private readonly router = inject(Router);
   private readonly actions = inject(ItemActionsService);
   private readonly auth = inject(AuthService);
@@ -75,6 +78,7 @@ export class FriendDetailComponent implements OnInit {
   ngOnInit(): void {
     this.id = this.route.snapshot.paramMap.get('id') ?? '';
     this.ledger.getOnboardingStatus().subscribe({ next: (ob) => this.preview.set(ob.sample_data_active) });
+    this.plan.load();
     this.load();
   }
 
@@ -249,6 +253,7 @@ export class FriendDetailComponent implements OnInit {
   async remindInApp(): Promise<void> {
     if (this.preview()) return void this.sampleLock.explain();
     if (this.busy() || this.reminding()) return;
+    if (this.plan.full('reminders') && !(await this.plan.allows('reminders'))) return;
     const name = this.history()?.person.display_name ?? 'them';
     const ok = await this.confirm.ask({
       header: t('Remind {0}?', name),
@@ -260,6 +265,7 @@ export class FriendDetailComponent implements OnInit {
     this.error.set(null);
     try {
       const sent = await firstValueFrom(this.ledger.remindPerson(this.id));
+      this.plan.load();
       this.message.set(t('Reminder sent to {0}: {1} across {2} {3}.', name, this.cur.format(Number(sent.total)), sent.count, sent.count === 1 ? 'bill' : 'bills'));
     } catch (err) {
       this.error.set(apiErrorMessage(err, t('Could not send the reminder.')));

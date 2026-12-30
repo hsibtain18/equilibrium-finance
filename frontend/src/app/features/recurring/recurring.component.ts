@@ -14,11 +14,13 @@ import { localToday } from '../../shared/date/local-date';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
 import { SampleLockService } from '../../core/onboarding/sample-lock.service';
+import { PlanService } from '../../core/plan/plan.service';
+import { PlanHintComponent } from '../../shared/plan-hint/plan-hint.component';
 
 @Component({
   selector: 'app-recurring',
   standalone: true,
-  imports: [TPipe, MoneyInputDirective, MoneyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe],
+  imports: [TPipe, MoneyInputDirective, MoneyPipe, DatePipe, ReactiveFormsModule, SampleBannerComponent, TitleCasePipe, PlanHintComponent],
   templateUrl: './recurring.component.html',
   styleUrl: './recurring.component.scss',
 })
@@ -35,6 +37,7 @@ export class RecurringComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly confirm = inject(ConfirmService);
+  private readonly plan = inject(PlanService);
 
   readonly rules = signal<RecurringPublic[]>([]);
   readonly accounts = signal<AccountPublic[]>([]);
@@ -72,6 +75,7 @@ export class RecurringComponent implements OnInit {
   }
 
   reload(): void {
+    this.plan.load();
     this.ledger.listRecurring().subscribe({
       next: (rows) => this.rules.set(rows),
       error: () => this.error.set(t('Could not load recurring rules.')),
@@ -108,6 +112,11 @@ export class RecurringComponent implements OnInit {
           this.error.set(apiErrorMessage(err, t('Could not create recurring rule.')));
         },
       });
+  }
+
+  /** Paused and finished rules don't use up the free plan's places. */
+  running(): number {
+    return this.rules().filter((r) => r.is_active).length;
   }
 
   toggleActive(rule: RecurringPublic): void {
@@ -155,8 +164,12 @@ export class RecurringComponent implements OnInit {
   }
 
   /** Opens or closes a form. On sample data it says why nothing can be added, before anything is typed. */
-  toggleForm(form: WritableSignal<boolean>): void {
-    if (!form() && this.preview()) return void this.sampleLock.explain();
+  async toggleForm(form: WritableSignal<boolean>): Promise<void> {
+    if (!form()) {
+      if (this.preview()) return this.sampleLock.explain().then(() => undefined);
+      const running = this.running();
+      if (this.plan.full('recurring', running) && !(await this.plan.allows('recurring', running))) return;
+    }
     form.update((open) => !open);
   }
 }
