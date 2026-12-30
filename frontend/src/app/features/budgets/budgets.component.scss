@@ -266,7 +266,6 @@ h2 {
 }
 
 .vault-name {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
@@ -321,16 +320,10 @@ h2 {
 }
 
 .goal {
-  flex-wrap: wrap;
   padding: 0.85rem 1rem;
 }
 
-.goal .goal-copy {
-  flex: 1 1 130px;
-}
-
 .goal-copy {
-  flex: 1;
   min-width: 0;
   display: grid;
   gap: 0.15rem;

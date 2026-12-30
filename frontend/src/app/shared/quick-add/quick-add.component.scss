@@ -216,3 +216,11 @@ header {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.repeats {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

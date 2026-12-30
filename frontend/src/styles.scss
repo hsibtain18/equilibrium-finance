@@ -235,6 +235,24 @@ a {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A name and its amount: side by side when both fit, otherwise the amount goes underneath. */
+.fit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+
+  > :first-child {
+    flex: 1 1 auto;
+  }
+
+  > :last-child {
+    margin-inline-start: auto;
+  }
+}
+
 /* Amounts line up in columns and never wrap mid-number. */
 .amt,
 .big,
@@ -553,4 +571,10 @@ html[data-theme='dark'] {
 [dir='rtl'] input:is([type='email'], [type='password'], [type='url']) {
   direction: ltr;
   text-align: end;
+}
+
+/* A name in English that is too long loses its end, not its beginning. */
+[dir='rtl'] :is(.note, .chip-name, .title, .repeat-name) {
+  unicode-bidi: plaintext;
+  text-align: right;
 }

@@ -171,7 +171,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .big { margin: 0.1rem 0; font-size: clamp(22px, 7.5vw, 30px); font-weight: 700; }
     .amt { margin: 0 0 0.5rem; font-weight: 600; }
     .amt.neg { color: var(--eq-error, #ba1a1a); }
-    .side { text-align: end; }
+    .side { margin-inline-start: auto; text-align: end; }
     .eq-label { margin: 0; }
     .delta { margin: 0; font-size: 13px; font-weight: 600; }
     .delta.up { color: var(--eq-error, #ba1a1a); }

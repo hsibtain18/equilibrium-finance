@@ -93,17 +93,19 @@
         <li class="eq-card vault" [attr.data-status]="status(b)">
           <div class="vault-top">
             <span class="ico"><span class="material-symbols-outlined">{{ iconFor(b.category_name) }}</span></span>
-            <div class="vault-name">
-              <strong>{{ b.category_name | t }}</strong>
-              @if (status(b) === 'near') {
-                <span class="tag near">{{ 'Near limit' | t }}</span>
-              } @else if (status(b) === 'over') {
-                <span class="tag over">{{ 'Over limit' | t }}</span>
-              }
-            </div>
-            <div class="vault-amt">
-              <strong>{{ b.spent_amount | money }}</strong>
-              <span class="muted">{{ 'of {0}' | t: (b.limit_amount | money) }}</span>
+            <div class="fit">
+              <div class="vault-name">
+                <strong>{{ b.category_name | t }}</strong>
+                @if (status(b) === 'near') {
+                  <span class="tag near">{{ 'Near limit' | t }}</span>
+                } @else if (status(b) === 'over') {
+                  <span class="tag over">{{ 'Over limit' | t }}</span>
+                }
+              </div>
+              <div class="vault-amt">
+                <strong>{{ b.spent_amount | money }}</strong>
+                <span class="muted">{{ 'of {0}' | t: (b.limit_amount | money) }}</span>
+              </div>
             </div>
             <button type="button" class="row-menu" (click)="manageBudget(b)" [attr.aria-label]="'Edit or delete {0}' | t: (b.category_name | t)"><span class="material-symbols-outlined">more_vert</span></button>
           </div>
@@ -162,13 +164,15 @@
           <div class="ring sm" [style.--pct]="Math.min(s.progress_pct, 100)">
             <span><strong>{{ s.progress_pct }}%</strong></span>
           </div>
-          <div class="goal-copy">
-            <strong>{{ s.name }}</strong>
-            <span class="muted">
-              {{ '{0} of {1}' | t: (s.current_amount | money) : (s.target_amount | money) }}
-            </span>
+          <div class="fit">
+            <div class="goal-copy">
+              <strong>{{ s.name }}</strong>
+              <span class="muted">
+                {{ '{0} of {1}' | t: (s.current_amount | money) : (s.target_amount | money) }}
+              </span>
+            </div>
+            <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">{{ 'Add money' | t }}</button>
           </div>
-          <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">{{ 'Add money' | t }}</button>
           <button type="button" class="more-btn" [disabled]="preview()" (click)="manage(s)" [attr.aria-label]="'Manage {0}' | t: s.name">
             <span class="material-symbols-outlined">more_vert</span>
           </button>
