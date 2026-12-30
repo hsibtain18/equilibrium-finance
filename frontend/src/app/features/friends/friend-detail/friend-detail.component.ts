@@ -1,5 +1,5 @@
-import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
+import { Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
@@ -15,7 +15,10 @@ import { ItemActionsService } from '../../../shared/manage/item-actions.service'
 
 type Filter = 'all' | 'bills' | 'payments';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
-import { t } from '../../../core/i18n/t';
+import { isRtl, t } from '../../../core/i18n/t';
+import { fromServer } from '../../../core/i18n/server-text';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ShareCard, shareCard } from '../../../shared/share-card/share-card';
 import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
 import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
@@ -34,6 +37,8 @@ export class FriendDetailComponent implements OnInit {
   private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly actions = inject(ItemActionsService);
+  private readonly auth = inject(AuthService);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly history = signal<PersonHistory | null>(null);
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
@@ -187,6 +192,47 @@ export class FriendDetailComponent implements OnInit {
       return null;
     } finally {
       this.reminding.set(false);
+    }
+  }
+
+  /** A picture shows in the chat; only text can be addressed straight to their number. */
+  async sendOnWhatsApp(): Promise<void> {
+    const way = await this.actions.menu(t('Send on WhatsApp'), [
+      { id: 'picture', text: t('As a picture') },
+      { id: 'text', text: t('As text, straight to their chat') },
+    ]);
+    if (way === 'picture') await this.sharePicture();
+    else if (way === 'text') await this.openWhatsApp();
+  }
+
+  /** The bills they still owe, oldest first, as a picture to send. */
+  pictureCard(): ShareCard {
+    const friend = this.history()?.person.display_name ?? t('Friend');
+    const me = this.auth.currentUser()?.full_name || t('Me');
+    const open = (this.history()?.events ?? [])
+      .filter((e) => e.kind !== 'settlement' && e.direction === 'they_owe' && e.status === 'open' && this.num(e.remaining) > 0)
+      .sort((a, b) => a.at.localeCompare(b.at));
+    return {
+      title: t('Open between {0} and {1}', me, friend),
+      subtitle: formatDate(new Date(), 'd MMM y', this.locale),
+      amountLabel: t('{0} owes {1}', friend, me),
+      amount: this.cur.format(this.theyOwe()),
+      rows: open.map((e) => ({
+        label: t(fromServer(e.title, true) ?? e.title),
+        sub: formatDate(e.at, 'd MMM y', this.locale),
+        value: this.cur.format(this.num(e.remaining)),
+      })),
+      footer: t('Please settle when you can. Thanks, {0}.', me),
+      more: (count) => t('and {0} more', count),
+      rtl: isRtl(),
+    };
+  }
+
+  async sharePicture(): Promise<void> {
+    try {
+      await shareCard(this.pictureCard(), 'usplit-reminder.png');
+    } catch {
+      this.error.set(t('Could not make the picture.'));
     }
   }
 

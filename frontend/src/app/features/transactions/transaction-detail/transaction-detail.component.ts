@@ -1,7 +1,11 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe, formatDate } from '@angular/common';
 import { ToastService } from '../../../shared/toast/toast.service';
+import { AuthService } from '../../../core/auth/auth.service';
+import { ShareCard, shareCard } from '../../../shared/share-card/share-card';
+import { formatMoney } from '../../../shared/money/money-format';
+import { isRtl } from '../../../core/i18n/t';
 import { FEATURES } from '../../../core/features';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -40,6 +44,8 @@ export class TransactionDetailComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly actions = inject(TransactionActionsService);
+  private readonly auth = inject(AuthService);
+  private readonly locale = inject(LOCALE_ID);
   readonly deleting = signal(false);
 
   readonly txn = signal<TransactionPublic | null>(null);
@@ -165,6 +171,42 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   /** What is left between this person and whoever paid, in words. */
+  /** The bill and who has which share, worded for the person it is sent to. */
+  pictureCard(): ShareCard | null {
+    const row = this.txn();
+    if (!row) return null;
+    const money = (value: string | number) => formatMoney(value, this.cur.symbolFor(row.currency_code));
+    const me = this.auth.currentUser()?.full_name || t('Me');
+    const type = row.txn_type === 'income' ? t('Income') : row.txn_type === 'transfer' ? t('Transfer') : t('Expense');
+    return {
+      title: this.title(),
+      subtitle: formatDate(row.occurred_on, 'EEE, d MMM y', this.locale),
+      amountLabel: row.category_name ? `${type} · ${t(row.category_name)}` : type,
+      amount: money(row.amount),
+      rows: this.splits().map((line) => {
+        const paid = this.paidBy(line);
+        const open = line.iou_status === 'open' ? t('{0} still open', money(line.iou_remaining)) : '';
+        return {
+          label: line.is_you ? me : t(line.name),
+          sub: [paid > 0 ? t('paid {0}', money(paid)) : '', open].filter(Boolean).join(' · '),
+          value: money(line.amount),
+        };
+      }),
+      more: (count) => t('and {0} more', count),
+      rtl: isRtl(),
+    };
+  }
+
+  async sharePicture(): Promise<void> {
+    const card = this.pictureCard();
+    if (!card) return;
+    try {
+      await shareCard(card, 'usplit-transaction.png');
+    } catch {
+      this.error.set(t('Could not make the picture.'));
+    }
+  }
+
   owing(line: SplitLine): string {
     const open = line.iou_status === 'open';
     if (this.canEdit()) {

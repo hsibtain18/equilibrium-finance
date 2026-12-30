@@ -32,6 +32,12 @@
         }
       </article>
 
+      @if (!editing()) {
+        <button type="button" class="eq-cta-secondary share" (click)="sharePicture()">
+          <span class="material-symbols-outlined">ios_share</span> {{ 'Share as a picture' | t }}
+        </button>
+      }
+
       @if (editing()) {
         <form class="eq-card fields" [formGroup]="form" (ngSubmit)="save()">
           <label class="field">

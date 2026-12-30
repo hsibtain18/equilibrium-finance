@@ -92,7 +92,7 @@
               <button type="button" class="eq-cta-secondary" [disabled]="reminding()" (click)="showReminder()">
                 <span class="material-symbols-outlined">visibility</span> {{ 'Preview' | t }}
               </button>
-              <button type="button" class="eq-cta-secondary" [disabled]="reminding()" (click)="openWhatsApp()">
+              <button type="button" class="eq-cta-secondary" [disabled]="reminding()" (click)="sendOnWhatsApp()">
                 <span class="material-symbols-outlined">chat</span> WhatsApp
               </button>
               @if (h.person.linked_user_id) {

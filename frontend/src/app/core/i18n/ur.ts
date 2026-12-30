@@ -1137,5 +1137,16 @@ export const ur: Record<string, string> = {
   "Enter the code we emailed you to finish signing up.": "سائن اپ مکمل کرنے کے لیے وہ کوڈ درج کریں جو ہم نے آپ کو ای میل کیا ہے۔",
   "Check your spam folder if it has not arrived.": "اگر کوڈ نہ ملے تو اسپیم فولڈر دیکھیں۔",
   "Use a different account": "کوئی اور اکاؤنٹ استعمال کریں",
-  "We email you a code to confirm it's you.": "آپ کی تصدیق کے لیے ہم آپ کو ایک کوڈ ای میل کرتے ہیں۔"
+  "We email you a code to confirm it's you.": "آپ کی تصدیق کے لیے ہم آپ کو ایک کوڈ ای میل کرتے ہیں۔",
+  "Send on WhatsApp": "واٹس ایپ پر بھیجیں",
+  "As a picture": "تصویر کی صورت میں",
+  "As text, straight to their chat": "متن کی صورت میں، سیدھا ان کی چیٹ میں",
+  "Open between {0} and {1}": "{0} اور {1} کے درمیان باقی",
+  "{0} owes {1}": "{0} کو {1} کو دینے ہیں",
+  "Please settle when you can. Thanks, {0}.": "جب ممکن ہو ادا کر دیں۔ شکریہ، {0}۔",
+  "and {0} more": "اور مزید {0}",
+  "Could not make the picture.": "تصویر نہیں بن سکی۔",
+  "Share as a picture": "تصویر کی صورت میں بھیجیں",
+  "Me": "میں",
+  "paid {0}": "ادا کیے {0}"
 };

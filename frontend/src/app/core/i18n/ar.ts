@@ -1137,5 +1137,16 @@ export const ar: Record<string, string> = {
   "Enter the code we emailed you to finish signing up.": "أدخل الرمز الذي أرسلناه إلى بريدك لإكمال التسجيل.",
   "Check your spam folder if it has not arrived.": "تحقّق من مجلد الرسائل غير المرغوب فيها إن لم يصل.",
   "Use a different account": "استخدم حسابًا آخر",
-  "We email you a code to confirm it's you.": "نرسل إليك رمزًا بالبريد للتأكد من أنك أنت."
+  "We email you a code to confirm it's you.": "نرسل إليك رمزًا بالبريد للتأكد من أنك أنت.",
+  "Send on WhatsApp": "الإرسال عبر واتساب",
+  "As a picture": "على شكل صورة",
+  "As text, straight to their chat": "نصًّا، مباشرة إلى محادثتهم",
+  "Open between {0} and {1}": "المستحق بين {0} و{1}",
+  "{0} owes {1}": "{0} مدين لـ{1}",
+  "Please settle when you can. Thanks, {0}.": "سدّد من فضلك عندما تستطيع. شكرًا، {0}.",
+  "and {0} more": "و{0} أخرى",
+  "Could not make the picture.": "تعذّر إنشاء الصورة.",
+  "Share as a picture": "مشاركة كصورة",
+  "Me": "أنا",
+  "paid {0}": "دفع {0}"
 };

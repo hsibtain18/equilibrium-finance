@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
@@ -64,6 +66,8 @@ describe('TransactionDetailComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TransactionDetailComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: LedgerService, useValue: ledger },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 't1' })) } },
       ],

@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -74,6 +76,8 @@ describe('FriendDetailComponent', () => {
     await TestBed.configureTestingModule({
       imports: [FriendDetailComponent],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         { provide: LedgerService, useValue: ledger },
         { provide: ConfirmService, useValue: confirm },
@@ -153,6 +157,14 @@ describe('FriendDetailComponent', () => {
       const open = spyOn(window, 'open');
       await component.openWhatsApp();
       expect(String(open.calls.mostRecent().args[0])).toContain('https://wa.me/?text=');
+    });
+
+    it('puts only the bills they still owe on the picture, with what is left of each', () => {
+      const card = component.pictureCard();
+      expect(card.rows.length).toBe(1);
+      expect(card.rows[0].label).toBe('Dinner');
+      expect(card.rows[0].value).toMatch(/1,000/);
+      expect(card.amount).toMatch(/2,000/);
     });
 
     it('sends nothing when the confirmation is cancelled', async () => {
