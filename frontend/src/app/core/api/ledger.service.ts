@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, catchError, of } from 'rxjs';
 
@@ -46,6 +46,9 @@ import {
   ReminderPreview,
   ReminderResult,
   SplitLine,
+  StatementImportBody,
+  StatementImportPublic,
+  StatementPreview,
   TransactionEditPublic,
   TransactionPublic,
 } from './ledger.models';
@@ -701,6 +704,39 @@ export class LedgerService {
 
   deleteMerchantMemory(id: string): Observable<void> {
     return this.http.delete<void>(`${API_BASE_URL}/ai/memory/${id}`, { headers: this.authHeaders() });
+  }
+
+  /** Reads a statement without saving anything. Emits upload progress, then the result. */
+  readStatement(
+    file: File,
+    accountId: string,
+    options: { password?: string; columns?: Record<string, number>; day_first?: boolean } = {},
+  ): Observable<HttpEvent<StatementPreview>> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    form.append('account_id', accountId);
+    if (options.password) form.append('password', options.password);
+    if (options.columns) form.append('columns', JSON.stringify(options.columns));
+    if (options.day_first !== undefined) form.append('day_first', String(options.day_first));
+    return this.http.post<StatementPreview>(`${API_BASE_URL}/imports/read`, form, {
+      headers: this.authHeaders(),
+      reportProgress: true,
+      observe: 'events',
+    });
+  }
+
+  saveStatement(body: StatementImportBody): Observable<StatementImportPublic> {
+    return this.http.post<StatementImportPublic>(`${API_BASE_URL}/imports`, body, { headers: this.authHeaders() });
+  }
+
+  listImports(): Observable<StatementImportPublic[]> {
+    return this.http.get<StatementImportPublic[]>(`${API_BASE_URL}/imports`, { headers: this.authHeaders() });
+  }
+
+  undoImport(id: string): Observable<{ removed: number; kept: number }> {
+    return this.http.delete<{ removed: number; kept: number }>(`${API_BASE_URL}/imports/${id}`, {
+      headers: this.authHeaders(),
+    });
   }
 
   getPlan(): Observable<PlanStatus> {

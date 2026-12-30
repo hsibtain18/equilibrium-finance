@@ -1562,6 +1562,216 @@
       ]
     },
     {
+      "name": "imports",
+      "item": [
+        {
+          "name": "Read File",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/imports/read",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "imports",
+                "read"
+              ]
+            },
+            "description": "Read a bank or card statement (PDF, Excel, CSV). Saves nothing, and the file is not kept.\n\n423 means the file needs a password: send it again with `password`. `columns` is a JSON object such as\n{\"date\": 0, \"description\": 1, \"amount\": 2}, for files whose columns couldn't be recognised.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "account_id",
+                  "value": "{{account_id}}",
+                  "type": "text",
+                  "disabled": false
+                },
+                {
+                  "key": "password",
+                  "value": "{{statement_password}}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "columns",
+                  "value": "{\"date\": 0, \"description\": 1, \"debit\": 2, \"credit\": 3}",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "day_first",
+                  "value": "true",
+                  "type": "text",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Imports",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/imports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "imports"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const rows = pm.response.json();",
+                  "if (Array.isArray(rows) && rows.length > 0) {",
+                  "    pm.environment.set(\"import_id\", rows[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Import",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/imports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "imports"
+              ]
+            },
+            "description": "Save the checked rows of a statement in one go: all of them or none.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_key\": \"postman-{{$guid}}\",\n  \"account_id\": \"{{account_id}}\",\n  \"file_name\": \"statement.pdf\",\n  \"balance\": \"keep\",\n  \"closing_balance\": null,\n  \"rows\": [\n    {\n      \"occurred_on\": \"{{today}}\",\n      \"description\": \"POS PURCHASE KFC\",\n      \"merchant\": \"KFC\",\n      \"amount\": \"1850\",\n      \"direction\": \"out\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const now = new Date();",
+                  "pm.environment.set(\"today\", now.toISOString().slice(0, 10));",
+                  "pm.environment.set(\"year\", String(now.getFullYear()));",
+                  "pm.environment.set(\"month\", String(now.getMonth() + 1));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.id) {",
+                  "    pm.environment.set(\"import_id\", body.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Import (deletes data)",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/imports/{{import_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "imports",
+                "{{import_id}}"
+              ]
+            },
+            "description": "Undo an import: remove its transactions and put the balances back."
+          }
+        }
+      ]
+    },
+    {
       "name": "transfers",
       "item": [
         {

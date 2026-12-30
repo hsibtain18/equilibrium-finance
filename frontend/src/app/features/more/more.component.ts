@@ -95,6 +95,7 @@ export class MoreComponent implements OnInit {
 
   private readonly all: MoreItem[] = [
     { path: '/transactions', icon: 'receipt_long', title: t('Transactions'), hint: t('Search, filter and export') },
+    { path: '/import', icon: 'upload_file', title: t('Import statement'), hint: t('Bank or card statement: PDF, Excel or CSV') },
     { path: '/budgets', icon: 'donut_large', title: t('Budgets & goals'), hint: t('Monthly limits and savings goals') },
     { path: '/reports', icon: 'insights', title: t('Reports'), hint: t('Where your money went, month by month') },
     { path: '/groups', icon: 'luggage', title: t('Trips & groups'), hint: t('Shared ledgers and settling up') },

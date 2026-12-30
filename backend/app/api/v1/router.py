@@ -12,6 +12,7 @@ from app.api.v1 import (
     groups,
     health,
     home,
+    imports,
     ious,
     merchants,
     manage,
@@ -41,6 +42,7 @@ api_router.include_router(admin_data.router)
 api_router.include_router(accounts.router)
 api_router.include_router(categories.router)
 api_router.include_router(transactions.router)
+api_router.include_router(imports.router)
 api_router.include_router(transfers.router)
 api_router.include_router(people.router)
 api_router.include_router(friends.router)

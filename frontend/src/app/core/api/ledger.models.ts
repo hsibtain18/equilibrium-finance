@@ -560,3 +560,53 @@ export interface PlanStatus {
   ai_free: number;
   ai_plus: number;
 }
+
+export interface StatementRow {
+  occurred_on: string;
+  description: string;
+  merchant: string | null;
+  amount: string | number;
+  /** in = credit, out = debit */
+  direction: 'in' | 'out';
+  is_transfer: boolean;
+  other_account_id: string | null;
+  category_id: string | null;
+  /** Suggested, but the person has no such category yet. */
+  new_category: string | null;
+  duplicate: boolean;
+  unsure: boolean;
+}
+
+export interface StatementPreview {
+  rows: StatementRow[];
+  date_from: string | null;
+  date_to: string | null;
+  closing_balance: string | number | null;
+  balance_checked: boolean;
+  balance_errors: number;
+  day_first: boolean;
+  dates_unclear: boolean;
+  /** Filled when the person has to say which column is which. */
+  columns: { index: number; title: string; samples: string[] }[];
+}
+
+export interface StatementImportBody {
+  client_key: string;
+  account_id: string;
+  file_name: string;
+  balance: 'statement' | 'add' | 'keep';
+  closing_balance: string | number | null;
+  rows: Omit<StatementRow, 'duplicate' | 'unsure'>[];
+}
+
+export interface StatementImportPublic {
+  id: string;
+  account_id: string;
+  file_name: string;
+  date_from: string;
+  date_to: string;
+  saved: number;
+  money_in: string | number;
+  money_out: string | number;
+  created_at: string;
+}

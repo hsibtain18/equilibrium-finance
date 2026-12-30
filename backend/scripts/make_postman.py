@@ -23,14 +23,14 @@ METHODS = ("get", "post", "put", "patch", "delete")
 API = "/api/v1"
 
 FOLDER_ORDER = [
-    "health", "auth", "onboarding", "accounts", "categories", "transactions", "transfers",
+    "health", "auth", "onboarding", "accounts", "categories", "transactions", "imports", "transfers",
     "people", "friends", "ious", "groups", "budgets", "savings", "recurring", "reports",
     "home", "merchants", "ai", "plan", "platform", "settings", "receipts", "social",
     "admin-config", "admin-data",
 ]
 
 # Path parameter -> variable name, where they differ.
-PATH_VARS = {"key": "config_key", "filename": "receipt_filename"}
+PATH_VARS = {"key": "config_key", "filename": "receipt_filename", "import_id": "import_id"}
 
 # name -> (default value, secret)
 ENV_VARS: list[tuple[str, str, bool]] = [
@@ -54,6 +54,8 @@ ENV_VARS: list[tuple[str, str, bool]] = [
     ("second_account_id", "", False),
     ("category_id", "", False),
     ("txn_id", "", False),
+    ("import_id", "", False),
+    ("statement_password", "", False),
     ("person_id", "", False),
     ("group_id", "", False),
     ("iou_id", "", False),
@@ -140,6 +142,14 @@ BODIES: dict[tuple[str, str], object] = {
         "from_account_id": "{{account_id}}", "to_account_id": "{{second_account_id}}",
         "amount": "100", "occurred_on": "{{today}}",
     },
+    ("post", "/imports"): {
+        "client_key": "postman-{{$guid}}", "account_id": "{{account_id}}", "file_name": "statement.pdf",
+        "balance": "keep", "closing_balance": None,
+        "rows": [{
+            "occurred_on": "{{today}}", "description": "POS PURCHASE KFC", "merchant": "KFC",
+            "amount": "1850", "direction": "out",
+        }],
+    },
     ("post", "/people"): {"display_name": "Sample Friend"},
     ("post", "/people/{person_id}/settle"): {"amount": "100", "direction": "they_owe"},
     ("post", "/friends/requests"): {"email": "{{friend_email}}", "name": "Friend"},
@@ -176,6 +186,16 @@ BODIES: dict[tuple[str, str], object] = {
     ("post", "/ai/ask"): {"question": "How much did I spend this month?"},
 }
 
+# Text fields sent next to the file: name, value, switched on.
+FORM_FIELDS = {
+    "/imports/read": [
+        ("account_id", "{{account_id}}", True),
+        ("password", "{{statement_password}}", False),
+        ("columns", '{"date": 0, "description": 1, "debit": 2, "credit": 3}', False),
+        ("day_first", "true", False),
+    ],
+}
+
 # Query parameters that are switched on, with their value.
 QUERY_VALUES = {
     ("/friends/search", "email"): "{{friend_email}}",
@@ -190,6 +210,7 @@ CAPTURE_ID = {
     "/transactions": "txn_id",
     "/transactions/expenses": "txn_id",
     "/transactions/expenses/rich": "txn_id",
+    "/imports": "import_id",
     "/people": "person_id",
     "/groups": "group_id",
     "/ious": "iou_id",
@@ -203,6 +224,7 @@ CAPTURE_FIRST = {
     "/accounts": "account_id",
     "/categories": "category_id",
     "/transactions": "txn_id",
+    "/imports": "import_id",
     "/people": "person_id",
     "/groups": "group_id",
     "/ious": "iou_id",
@@ -321,7 +343,10 @@ def build_item(path: str, method: str, op: dict) -> dict:
 
     content = op.get("requestBody", {}).get("content", {})
     if "multipart/form-data" in content:
-        request["body"] = {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": ""}]}
+        form = [{"key": "file", "type": "file", "src": ""}]
+        for key, value, on in FORM_FIELDS.get(route, []):
+            form.append({"key": key, "value": value, "type": "text", "disabled": not on})
+        request["body"] = {"mode": "formdata", "formdata": form}
     elif "application/json" in content:
         if (method, route) not in BODIES:
             raise SystemExit(f"Add a sample body for {method.upper()} {route} in BODIES")

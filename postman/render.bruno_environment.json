@@ -135,6 +135,20 @@
       "secret": false
     },
     {
+      "name": "import_id",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
+      "name": "statement_password",
+      "value": "",
+      "type": "text",
+      "enabled": true,
+      "secret": false
+    },
+    {
       "name": "person_id",
       "value": "",
       "type": "text",

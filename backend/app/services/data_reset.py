@@ -21,6 +21,7 @@ from app.models.person import Person
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
 from app.models.social import SocialAccount
+from app.models.statement_import import StatementImport, StatementLayout
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -106,6 +107,8 @@ def _wipe(db: Session, user: User, *, keep_ai_usage: bool = False) -> dict[str, 
     db.execute(delete(OfflineDraft).where(OfflineDraft.user_id == uid))
     db.execute(delete(PushSubscription).where(PushSubscription.user_id == uid))
     db.execute(delete(MerchantMemory).where(MerchantMemory.user_id == uid))
+    db.execute(delete(StatementImport).where(StatementImport.user_id == uid))
+    db.execute(delete(StatementLayout).where(StatementLayout.user_id == uid))
     if not keep_ai_usage:
         db.execute(delete(AiQueryUsage).where(AiQueryUsage.user_id == uid))
         db.execute(delete(PlanUsage).where(PlanUsage.user_id == uid))

@@ -63,6 +63,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'import',
+        loadComponent: () =>
+          import('./features/statement-import/statement-import.component').then((m) => m.StatementImportComponent),
+      },
+      {
         path: 'transfers/new',
         loadComponent: () =>
           import('./features/transfers/transfer-create/transfer-create.component').then(

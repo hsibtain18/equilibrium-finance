@@ -17,6 +17,7 @@ from app.models.recurring import RecurringRule
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
 from app.models.social import SocialAccount, SocialProvider
+from app.models.statement_import import StatementImport, StatementLayout
 from app.models.split import TransactionSplit
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -51,4 +52,6 @@ __all__ = [
     "PasswordResetCode",
     "FriendRequest",
     "PlanUsage",
+    "StatementImport",
+    "StatementLayout",
 ]

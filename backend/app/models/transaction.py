@@ -48,6 +48,9 @@ class Transaction(Base):
     merchant: Mapped[str | None] = mapped_column(String(160), nullable=True)
     tags: Mapped[str | None] = mapped_column(Text, nullable=True)  # comma-separated for v1
     receipt_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    import_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("statement_imports.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     client_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     is_sample: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
