@@ -120,13 +120,12 @@ h1 {
 
   strong {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 }
 
 .right {
+  flex: none;
   text-align: end;
 }
 

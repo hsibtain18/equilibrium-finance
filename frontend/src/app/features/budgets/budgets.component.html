@@ -36,7 +36,7 @@
     <div class="summary-main">
       <div>
         <p class="big" [class.neg]="totals().left < 0">
-          {{ totals().left | money }}
+          {{ Math.abs(totals().left) | money }}
           <span>{{ totals().left < 0 ? ('over' | t) : ('left' | t) }}</span>
         </p>
         <p class="muted">

@@ -1,5 +1,6 @@
 :host {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.55rem;
   min-width: 0;
 }
@@ -52,6 +53,7 @@
   }
 
   .item-price {
+    flex: none;
     width: 90px;
   }
 
@@ -64,6 +66,7 @@
   }
 
   .item-x {
+    flex: none;
     width: 40px;
   }
 
@@ -109,6 +112,7 @@
 
   .item-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;

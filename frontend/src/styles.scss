@@ -230,6 +230,11 @@ a {
   box-shadow: var(--eq-shadow-card);
 }
 
+/* One column that never grows past the screen, however long a name or amount inside it is. */
+:where(.page, .list, .ledger, .summary, .rules, .vaults, .goals, .items-panel, .form) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* Amounts line up in columns and never wrap mid-number. */
 .amt,
 .big,

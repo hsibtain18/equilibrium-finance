@@ -168,8 +168,8 @@ import { TPipe } from '../../core/i18n/t.pipe';
     .months strong { min-width: 7.5rem; text-align: center; font-size: 14px; }
     .icon-btn { border: 0; background: var(--eq-surface-container-high); color: inherit; border-radius: 50%; width: 36px; height: 36px; display: grid; place-items: center; cursor: pointer; }
     .icon-btn:disabled { opacity: 0.35; cursor: default; }
-    .totals { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; }
-    .big { margin: 0.1rem 0; font-size: 30px; font-weight: 700; }
+    .totals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding: 1rem; }
+    .big { margin: 0.1rem 0; font-size: clamp(22px, 7.5vw, 30px); font-weight: 700; }
     .amt { margin: 0 0 0.5rem; font-weight: 600; }
     .amt.neg { color: var(--eq-error, #ba1a1a); }
     .side { text-align: end; }

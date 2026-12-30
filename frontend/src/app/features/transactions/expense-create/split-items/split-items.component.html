@@ -14,7 +14,7 @@
             [placeholder]="'Item' | t"
             [value]="item.name"
             (input)="editItem(i, { name: $any($event.target).value })"
-            [attr.aria-label]="'Item {0}{1} name' | t: i : 1"
+            [attr.aria-label]="'Item {0} name' | t: i + 1"
           />
           <input
             class="item-price"
@@ -23,7 +23,7 @@
             [ngModel]="item.price"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="editItem(i, { price: $event })"
-            [attr.aria-label]="'Item {0}{1} price' | t: i : 1"
+            [attr.aria-label]="'Item {0} price' | t: i + 1"
           />
           <button type="button" class="item-x" (click)="removeItem(i)" [attr.aria-label]="'Remove item' | t">
             <span class="material-symbols-outlined">close</span>
