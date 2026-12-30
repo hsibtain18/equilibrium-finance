@@ -124,6 +124,7 @@ def read_statement(
         closing_balance=statement.closing_balance,
         balance_checked=statement.balance_checked,
         balance_errors=statement.balance_errors,
+        totals_match=statement.totals_match,
         day_first=statement.day_first,
         dates_unclear=statement.dates_unclear,
         columns=[
@@ -174,7 +175,7 @@ class _Suggester:
         ).all():
             self.chosen[key] = category_id
 
-    def fill(self, row: StatementRow, text: str) -> None:
+    def fill(self, row: StatementRow, text: str, *, card: bool = False) -> None:
         kind = "income" if row.direction == "in" else "expense"
         entry = known_merchant(text, self.country)
         topic = None
@@ -186,11 +187,12 @@ class _Suggester:
             row.merchant = readable_name(text)
             topic = next((name for name, pattern in KEYWORDS if pattern.search(text)), None)
             if BANK_FEE.search(text):
-                topic = "Bank charges"
+                # The bank's own words say which fee or tax it is.
+                row.merchant, topic = safe_note(text)[:80], "Bank charges"
         if kind == "income":
             topic = (
                 "Salary" if SALARY.search(text)
-                else "Refunds" if REFUND.search(text)
+                else "Refunds" if card or REFUND.search(text)  # a card is only credited by refunds and payments
                 else "Profit" if PROFIT.search(text)
                 else None
             )
@@ -233,7 +235,7 @@ def _suggest(db: Session, user: User, account: Account, entries: list[Entry]) ->
             row.merchant = "Card payment"
             row.other_account_id = choices[0].id if len(choices) == 1 else None
         else:
-            suggest.fill(row, e.description)
+            suggest.fill(row, e.description, card=account.account_type == "credit")
         rows.append(row)
     _mark_duplicates(db, user.id, account.id, rows)
     return rows
@@ -360,6 +362,7 @@ def save_import(db: Session, user: User, payload: StatementImportCreate) -> Stat
         money_in=money_in,
         money_out=money_out,
         balance_adjustment=after - before - effect,
+        moved_other_accounts=payload.balance == "add",
     )
     db.add(batch)
     db.flush()
@@ -390,7 +393,9 @@ def save_import(db: Session, user: User, payload: StatementImportCreate) -> Stat
             txn.txn_type, txn.category_id = "transfer", None
             txn.account_id = other.id if came_in else account.id
             txn.transfer_account_id = account.id if came_in else other.id
-            other.balance = Decimal(other.balance) + (-r.amount if came_in else r.amount)
+            # Otherwise the person's balances already include the payment.
+            if batch.moved_other_accounts:
+                other.balance = Decimal(other.balance) + (-r.amount if came_in else r.amount)
         elif kind == "expense" and category_id and (r.occurred_on.year, r.occurred_on.month) == (today.year, today.month):
             # Going over budget in an old month is not news.
             alerts.add((category_id, today.replace(day=1)))
@@ -437,11 +442,10 @@ def undo_import(db: Session, user_id: UUID, import_id: UUID) -> StatementImportU
         if t.id in shared or t.group_id is not None:
             continue
         amount = Decimal(t.amount)
-        source = accounts[t.account_id]
-        source.balance = Decimal(source.balance) + (-amount if t.txn_type == "income" else amount)
-        if t.transfer_account_id in accounts:
-            target = accounts[t.transfer_account_id]
-            target.balance = Decimal(target.balance) - amount
+        sides = [(t.account_id, -amount if t.txn_type == "income" else amount), (t.transfer_account_id, -amount)]
+        for account_id, change in sides:
+            if account_id in accounts and (account_id == batch.account_id or batch.moved_other_accounts):
+                accounts[account_id].balance = Decimal(accounts[account_id].balance) + change
         db.execute(TransactionEdit.__table__.delete().where(TransactionEdit.transaction_id == t.id))
         db.delete(t)
         removed += 1

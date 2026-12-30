@@ -30,6 +30,7 @@ def upgrade() -> None:
         sa.Column("money_in", sa.Numeric(14, 2), nullable=False),
         sa.Column("money_out", sa.Numeric(14, 2), nullable=False),
         sa.Column("balance_adjustment", sa.Numeric(14, 2), nullable=False),
+        sa.Column("moved_other_accounts", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.UniqueConstraint("user_id", "client_key", name="uq_statement_imports_user_client_key"),
     )

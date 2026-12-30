@@ -94,6 +94,40 @@ def test_card_pdf_works_out_the_year_and_direction() -> None:
     assert found.entries[0].description == "KFC JOHAR TOWN LAHORE"
 
 
+def test_card_pdf_with_rows_printed_over_themselves() -> None:
+    found = parse(samples.stacked_card_pdf(), card=True)
+    assert [(e.occurred_on.isoformat(), e.direction, str(e.amount)) for e in found.entries] == [
+        ("2026-10-10", "out", "420.00"),
+        ("2026-10-11", "out", "1750.00"),
+        ("2026-10-20", "out", "1131.20"),  # the rupee column, not the foreign one
+        ("2026-10-21", "out", "8.00"),
+        ("2026-11-02", "in", "8000.00"),
+        ("2026-11-08", "out", "4000.00"),
+    ]
+    assert found.entries[0].description == "KFC, KARACHI"
+    assert found.entries[-1].description == "AL FATAH STORE, KARACHI"  # the subtotal line isn't part of it
+    assert found.totals_match is True and found.closing_balance == Decimal("-9309.20")
+
+
+def test_a_row_that_was_not_read_shows_up_in_the_totals() -> None:
+    found = parse(samples.stacked_card_pdf(leave_out=1), card=True)
+    assert found.totals_match is False and found.closing_balance is None
+
+
+def test_card_statement_names_the_payment_fees_and_shops() -> None:
+    headers = register_and_login()["headers"]
+    bank = create_account(headers, name="HBL", account_type="bank", opening="50000.00")
+    card = create_account(headers, name="Card", account_type="credit", opening="0.00")
+    preview = read(headers, card, samples.stacked_card_pdf()).json()
+    assert preview["totals_match"] is True
+    rows = {r["merchant"]: r for r in preview["rows"]}
+    assert rows["Card payment"]["is_transfer"] and rows["Card payment"]["other_account_id"] == bank["id"]
+    assert rows["KFC"]["new_category"] == "Food"
+    assert rows["Al Madina Service Station"]["new_category"] == "Fuel"
+    assert rows["Netflix"]["new_category"] == "Entertainment"
+    assert rows["FED on Foreign Transaction Fee"]["new_category"] == "Bank charges"
+
+
 def test_balance_decides_direction_when_nothing_else_does() -> None:
     text = "Date,Details,Amount,Balance\n13/11/2026,A,100.00,900.00\n14/11/2026,B,50.00,950.00\n15/11/2026,C,20.00,930.00\n"
     found = parse(text.encode(), "s.csv")
@@ -110,6 +144,7 @@ def test_newest_first_and_a_wrong_row_is_reported() -> None:
 
 
 def test_amounts_names_and_notes() -> None:
+    assert readable_name("Canva*P1234567890, CANVA.COM USD Amount: 12.00 USD Conversion Rate: 280.0") == "Canva"
     assert parse_amount("(1,250.50)") == (Decimal("-1250.50"), None)
     assert parse_amount("500.00-") == (Decimal("-500.00"), None)
     assert parse_amount("Rs. 500/-") == (Decimal("500.00"), None)
@@ -230,6 +265,19 @@ def test_card_bill_is_a_transfer_not_income() -> None:
     text = b"Date,Details,Debit,Credit\n24/12/2025,CREDIT CARD PAYMENT,25000.00,\n"
     [row] = read(headers, bank, text, "s.csv").json()["rows"]
     assert row["is_transfer"] and row["duplicate"]
+    client.delete(f"{URL}/{saved['id']}", headers=headers)
+    assert balance_of(headers, bank) == Decimal("50000.00") and balance_of(headers, card) == 0
+
+
+@pytest.mark.parametrize("mode", ["keep", "statement"])
+def test_only_adding_moves_the_other_account(mode: str) -> None:
+    headers = register_and_login()["headers"]
+    bank = create_account(headers, name="HBL", account_type="bank", opening="50000.00")
+    card = create_account(headers, name="Card", account_type="credit", opening="0.00")
+    preview = read(headers, card, samples.stacked_card_pdf()).json()
+    saved = client.post(URL, headers=headers, json=save_body(card, preview, balance=mode, closing_balance=preview["closing_balance"])).json()
+    assert balance_of(headers, bank) == Decimal("50000.00")  # the payment is already in the bank balance
+    assert balance_of(headers, card) == (Decimal("-9309.20") if mode == "statement" else 0)
     client.delete(f"{URL}/{saved['id']}", headers=headers)
     assert balance_of(headers, bank) == Decimal("50000.00") and balance_of(headers, card) == 0
 

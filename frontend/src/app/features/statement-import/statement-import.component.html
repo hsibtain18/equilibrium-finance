@@ -120,6 +120,11 @@
         } @else if (p.balance_errors) {
           <p class="check warn"><span class="material-symbols-outlined">warning</span>{{ "{0} amounts don't match the statement's running balance. Compare them with your file." | t: p.balance_errors }}</p>
         }
+        @if (p.totals_match === true) {
+          <p class="check good"><span class="material-symbols-outlined">verified</span>{{ "The total matches the statement's closing balance, so nothing is missing." | t }}</p>
+        } @else if (p.totals_match === false) {
+          <p class="check warn"><span class="material-symbols-outlined">warning</span>{{ "The total doesn't match the statement's closing balance. Some transactions may be missing, so compare with your file." | t }}</p>
+        }
         @if (duplicates()) {
           <p class="check"><span class="material-symbols-outlined">content_copy</span>{{ '{0} look already saved, so they are unticked.' | t: duplicates() }}</p>
         }
@@ -138,7 +143,7 @@
           <select [ngModel]="balance()" (ngModelChange)="balance.set($event)">
             <option value="keep">{{ 'Keep it at {0}' | t: (account()?.balance | money: account()?.currency_code) }}</option>
             @if (p.closing_balance !== null) {
-              <option value="statement">{{ "Use the statement's closing balance, {0}" | t: (p.closing_balance | money: account()?.currency_code) }}</option>
+              <option value="statement">{{ 'Set to {0} (statement)' | t: (p.closing_balance | money: account()?.currency_code) }}</option>
             }
             <option value="add">{{ 'Add and subtract these transactions' | t }}</option>
           </select>

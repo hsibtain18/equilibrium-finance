@@ -1213,7 +1213,7 @@ export const ar: Record<string, string> = {
   "Swap": "تبديل",
   "Balance of {0}": "رصيد {0}",
   "Keep it at {0}": "إبقاؤه عند {0}",
-  "Use the statement's closing balance, {0}": "استخدام الرصيد الختامي في الكشف، {0}",
+  "Set to {0} (statement)": "تعيينه إلى {0} (الكشف)",
   "Add and subtract these transactions": "إضافة هذه المعاملات وطرحها",
   "{0} of {1} selected": "تم تحديد {0} من {1}",
   "Tick all": "تحديد الكل",
@@ -1266,5 +1266,7 @@ export const ar: Record<string, string> = {
   "Mobile": "الجوال",
   "Bank charges": "رسوم بنكية",
   "Profit": "أرباح",
-  "Refunds": "مبالغ مستردة"
+  "Refunds": "مبالغ مستردة",
+  "The total matches the statement's closing balance, so nothing is missing.": "المجموع يطابق الرصيد الختامي في الكشف، فلا شيء ناقص.",
+  "The total doesn't match the statement's closing balance. Some transactions may be missing, so compare with your file.": "المجموع لا يطابق الرصيد الختامي في الكشف. قد تكون بعض المعاملات ناقصة، فقارنها بملفك."
 };

@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +33,8 @@ class StatementImport(Base):
     money_out: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     # What was added to the balance on top of the entries themselves, so undo can take it back.
     balance_adjustment: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
+    # Whether transfers also changed the other account's balance, so undo reverses the same ones.
+    moved_other_accounts: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 

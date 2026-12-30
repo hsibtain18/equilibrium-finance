@@ -199,7 +199,9 @@ def safe_note(text: str) -> str:
 
 def readable_name(text: str) -> str | None:
     """ "POS PURCHASE 4521XXXX KFC GULBERG LAHORE PK" -> "KFC Gulberg"."""
-    name = re.sub(r"\b\d{1,2}[-/][\w]{2,3}[-/]\d{2,4}\b", " ", text)
+    name = re.sub(r"\s+[A-Z]{3}\s+Amount\b.*$", "", text)  # a foreign purchase's currency and rate
+    name = re.sub(r"(?i)(?<=\w)[\s,]+(?:www\.)?[\w-]+\.com\b\S*$", "", name)  # the shop's name again, as a website
+    name = re.sub(r"\b\d{1,2}[-/][\w]{2,3}[-/]\d{2,4}\b", " ", name)
     name = _CODES.sub(" ", _NOISE.sub(" ", name))
     name = re.sub(r"(?i)\b(?:to|from|at|by|for|of)\b\s*$|^\s*(?:to|from|at|by|for)\b", " ", " ".join(name.split()))
     name = re.sub(r"\s+([,.])", r"\1", name).strip(" -,./:;()&")
@@ -219,10 +221,10 @@ _SMALL = {"THE", "AND", "OF", "SON", "NEW", "ALI", "OIL", "BAR", "TEA", "AL", "U
 KEYWORDS: list[tuple[str, re.Pattern[str]]] = [
     (category, re.compile(rf"(?i)\b(?:{words})\b"))
     for category, words in (
-        ("Fuel", r"service station|filling station|petrol(?:eum)?|fuels?|gas station|cng|pso|shell|total parco|"
+        ("Fuel", r"service station|service stat|filling station|petrol(?:eum)?|fuels?|gas station|cng|pso|shell|total parco|"
                  r"attock|caltex|hascol|byco|adnoc|enoc|eppco|chevron|exxon"),
         ("Health", r"pharmac(?:y|ies)|hospitals?|clinics?|medic(?:al|os|ine)s?|chemists?|laborator(?:y|ies)|diagnostics?|dental"),
-        ("Food", r"restaurants?|cafe|coffee|pizza|burgers?|bakers?|bakery|bakers|sweets|biryani|grill|kitchen|bbq|"
+        ("Food", r"restaurants?|cafe|coffee|pizza|burgers?|bakers?|bakery|bakers|sweets|biryani|grill(?:ed)?|kitchen|bbq|"
                  r"tikka|karahi|foods?|dining|ice cream|chai|shawarma|broast"),
         ("Groceries", r"super ?markets?|super ?stores?|mart|hyper ?markets?|grocer(?:y|s|ies)|cash (?:and|&) carry|"
                       r"departmental|general store|kiryana|karyana"),
@@ -235,11 +237,11 @@ KEYWORDS: list[tuple[str, re.Pattern[str]]] = [
     )
 ]
 BANK_FEE = re.compile(
-    r"(?i)\b(?:fees?|charges?|fed|excise|withholding|w\.?h\.?t|sms alerts?|service tax|mark-?up charged|late payment|zakat)\b"
+    r"(?i)\b(?:fees?|charges?|fed|excise|withholding|w\.?h\.?t|sms alerts?|service tax|sales tax|advance tax|mark-?up charged|late payment|zakat)\b"
 )
 CASH_OUT = re.compile(r"(?i)\b(?:atm|cash (?:withdrawal|wdl|wd|advance)|cwd|cash cheque)\b")
 CARD_PAYMENT = re.compile(
-    r"(?i)\b(?:(?:credit )?card (?:bill )?payment|cc payment|payment (?:-|received|thank)|thank you|bill payment received|"
+    r"(?i)\b(?:(?:credit )?card (?:bill )?payment|cc payment|payment (?:-|rec[a-z]{0,4}ved|thank)|thank you|bill payment received|"
     r"auto ?pay(?:ment)?|direct debit payment)\b"
 )
 CARD_BILL = re.compile(r"(?i)\b(?:credit card (?:bill|payment)|cc (?:bill|payment)|card bill payment)\b")

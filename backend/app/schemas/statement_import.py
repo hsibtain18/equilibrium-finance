@@ -39,6 +39,7 @@ class StatementPreview(BaseModel):
     closing_balance: Decimal | None = None
     balance_checked: bool = False
     balance_errors: int = 0
+    totals_match: bool | None = None
     day_first: bool = True
     dates_unclear: bool = False
     columns: list[StatementColumn] = []  # filled when the person has to say which column is which

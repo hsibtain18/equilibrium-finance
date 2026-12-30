@@ -8,6 +8,7 @@ statement doesn't say.
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -47,6 +48,8 @@ class Statement:
     closing_balance: Decimal | None = None
     balance_checked: bool = False
     balance_errors: int = 0
+    # Opening + money in and out = closing. None when the statement doesn't print both.
+    totals_match: bool | None = None
     dates_unclear: bool = False
     day_first: bool = True
     # Filled when the columns couldn't be worked out, so the person can point at them.
@@ -102,14 +105,25 @@ def parse_statement(
     if not entries:
         result.columns = _describe(titles, body)
         return result
+    # Some print these above or below the table rather than in it.
+    opening = _printed(OPENING, sheet.text) if opening is None else opening
+    closing = _printed(CLOSING, sheet.text) if closing is None else closing
     _directions(entries, credit_card=credit_card)
     _check_balance(result, entries, opening, closing)
     for entry in entries:
         if entry.direction is None:
             entry.direction = "in" if MONEY_IN.search(entry.description) else "out"
             entry.unsure = not credit_card
+    if sum(e.balance is not None for e in entries) < 2:
+        _check_totals(result, entries, opening, closing, credit_card=credit_card)
     result.entries = sorted(entries, key=lambda e: e.occurred_on)
     return result
+
+
+def _printed(label: re.Pattern[str], text: str) -> Decimal | None:
+    """"Current Balance: PKR 12,345.67" -> 12345.67"""
+    found = re.search(label.pattern + r"[\s:]*(?:[A-Z]{3}|Rs\.?)?[ \t]*(-?[\d,]+\.\d{2})\b", text)
+    return Decimal(found[1].replace(",", "")) if found else None
 
 
 def _describe(titles: list[str], body: list[list[str]]) -> list[tuple[str, list[str]]]:
@@ -210,7 +224,7 @@ def _collect(
             waiting, open_entry = (when[0], words), None
         elif waiting and words:
             waiting = (waiting[0], f"{waiting[1]} {words}")
-        elif open_entry and words and extra_lines < 4:
+        elif open_entry and words and not amount and extra_lines < 4:
             open_entry.description = f"{open_entry.description} {words}".strip()
             extra_lines += 1
     return entries, opening, closing
@@ -252,6 +266,22 @@ def _directions(entries: list[Entry], *, credit_card: bool) -> None:
             e.direction = "out" if marks == {"in"} else "in"
     for e in entries:
         e.amount = abs(e.amount)
+
+
+def _check_totals(
+    result: Statement, entries: list[Entry], opening: Decimal | None, closing: Decimal | None, *, credit_card: bool
+) -> None:
+    """No running balance: the opening and closing figures still show whether every line was read."""
+    if opening is None or closing is None:
+        return
+    moved = sum(e.amount if e.direction == "in" else -e.amount for e in entries)
+    result.totals_match = False
+    # A card prints what is owed, so spending raises it; the app holds that as a negative balance.
+    for sign in (-1, 1) if credit_card else (1, -1):
+        if closing == opening + moved * sign:
+            result.totals_match = True
+            result.closing_balance = closing * sign
+            return
 
 
 def _check_balance(result: Statement, entries: list[Entry], opening: Decimal | None, closing: Decimal | None) -> None:

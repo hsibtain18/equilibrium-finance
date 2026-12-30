@@ -231,12 +231,14 @@ def _pdf(data: bytes, password: str | None) -> Sheet:
         pages: list[list[list[dict]]] = []
         text: list[str] = []
         for page in pdf.pages:
+            # Some banks print each row again on top of itself, many times over.
+            page = page.dedupe_chars(tolerance=1)
             words = page.extract_words(x_tolerance=1.5, y_tolerance=3)
             lines = _lines(words)
             pages.append(lines)
             if len(text) < 200:
                 text += [" ".join(w["text"] for w in line) for line in lines]
-            for table in page.extract_tables():
+            for table in page.extract_tables({"text_x_tolerance": 1.5}):
                 ruled += [[_clean(c) for c in row] for row in table] + [[]]
             page.close()  # frees the page's memory before the next one
     if not any(pages):

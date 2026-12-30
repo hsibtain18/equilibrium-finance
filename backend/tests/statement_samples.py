@@ -101,6 +101,40 @@ def card_pdf() -> bytes:
     return out.getvalue()
 
 
+def stacked_card_pdf(*, leave_out: int | None = None) -> bytes:
+    """A ruled card statement that prints every row again on top of itself, fewer times further down.
+    Purchases are unmarked, the payment is negative, and the balances are only printed around the list."""
+    head = ["Transaction Date", "Posting Date", "Description", "Transaction Amount (FCY)", "Transaction Amount(PKR)"]
+    rows = [
+        ("", "", "Previous Balance", "", "10,000.00"),
+        ("Oct 10, 2026", "Oct 12, 2026", "KFC, KARACHI", "", "420.00"),
+        ("Oct 11, 2026", "Oct 12, 2026", "AL MADINA SERVICE STATION, KARACHI", "", "1,750.00"),
+        ("Oct 20, 2026", "Oct 21, 2026", "Netflix.com USD Amount: 4.00\nUSD Conversion Rate: 280.00", "PKR 1,120.00", "1,131.20"),
+        ("Oct 21, 2026", "Oct 21, 2026", "FED on Foreign Transaction Fee", "", "8.00"),
+        ("Nov 02, 2026", "Nov 03, 2026", "Payment Receieved", "", "-8,000.00"),
+        ("Nov 08, 2026", "Nov 09, 2026", "AL FATAH STORE, KARACHI", "", "4,000.00"),
+        ("", "", "1234000011112222 SUB TOTAL", "", "4,000.00"),
+        ("", "", "TOTAL", "", "9,309.20"),
+    ]
+    if leave_out is not None:
+        del rows[leave_out]
+    out = io.BytesIO()
+    page = canvas.Canvas(out, pagesize=A4)
+    page.setFont("Helvetica", 7)
+    page.drawString(40, 800, "Statement Date Nov 15, 2026")
+    page.drawString(300, 788, "Current Balance: PKR 9,309.20")
+    edges = [40, 110, 180, 380, 470, 560]
+    top, height = 750, 24
+    page.grid(edges, [top - height * i for i in range(len(rows) + 2)])
+    for at, row in enumerate([head, *rows]):
+        for _ in range(len(rows) + 1 - at):
+            for x, cell in zip(edges, row):
+                for line, text in enumerate(cell.split("\n")):
+                    page.drawString(x + 3, top - height * at - 10 - 9 * line, text)
+    page.save()
+    return out.getvalue()
+
+
 def scanned_pdf() -> bytes:
     out = io.BytesIO()
     page = canvas.Canvas(out, pagesize=A4)

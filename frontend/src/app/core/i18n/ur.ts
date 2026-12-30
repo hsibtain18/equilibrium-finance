@@ -1213,7 +1213,7 @@ export const ur: Record<string, string> = {
   "Swap": "بدلیں",
   "Balance of {0}": "{0} کا بیلنس",
   "Keep it at {0}": "{0} ہی رہنے دیں",
-  "Use the statement's closing balance, {0}": "اسٹیٹمنٹ کا آخری بیلنس استعمال کریں، {0}",
+  "Set to {0} (statement)": "{0} کر دیں (اسٹیٹمنٹ)",
   "Add and subtract these transactions": "یہ لین دین جمع اور منہا کریں",
   "{0} of {1} selected": "{1} میں سے {0} منتخب",
   "Tick all": "سب منتخب کریں",
@@ -1266,5 +1266,7 @@ export const ur: Record<string, string> = {
   "Mobile": "موبائل",
   "Bank charges": "بینک چارجز",
   "Profit": "منافع",
-  "Refunds": "رقم کی واپسی"
+  "Refunds": "رقم کی واپسی",
+  "The total matches the statement's closing balance, so nothing is missing.": "کل رقم اسٹیٹمنٹ کے آخری بیلنس سے ملتی ہے، اس لیے کچھ رہ نہیں گیا۔",
+  "The total doesn't match the statement's closing balance. Some transactions may be missing, so compare with your file.": "کل رقم اسٹیٹمنٹ کے آخری بیلنس سے نہیں ملتی۔ کچھ لین دین رہ گئے ہو سکتے ہیں، اپنی فائل سے ملا کر دیکھیں۔"
 };

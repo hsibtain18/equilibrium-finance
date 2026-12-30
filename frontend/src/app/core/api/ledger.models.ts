@@ -584,6 +584,8 @@ export interface StatementPreview {
   closing_balance: string | number | null;
   balance_checked: boolean;
   balance_errors: number;
+  /** Opening balance plus the rows gives the closing balance. Null when the file doesn't print both. */
+  totals_match?: boolean | null;
   day_first: boolean;
   dates_unclear: boolean;
   /** Filled when the person has to say which column is which. */
