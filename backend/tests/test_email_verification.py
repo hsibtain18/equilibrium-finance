@@ -52,6 +52,19 @@ def test_code_confirms_the_address_then_welcomes(mail):
     assert mail[-1].subject == "Your USplit account"
 
 
+def test_the_account_stays_shut_until_the_code_is_entered(mail):
+    user = register_and_login()
+    closed = client.get("/api/v1/accounts", headers=user["headers"])
+    assert closed.status_code == 403
+    assert closed.json()["detail"] == "Enter the code we emailed you to finish signing up."
+    assert client.get("/api/v1/onboarding/status", headers=user["headers"]).status_code == 403
+    login = client.post("/api/v1/auth/login", json={"email": user["email"], "password": user["password"]})
+    assert login.status_code == 200
+    assert client.get("/api/v1/auth/me", headers=user["headers"]).status_code == 200
+    _confirm(mail, user)
+    assert client.get("/api/v1/accounts", headers=user["headers"]).status_code == 200
+
+
 def test_wrong_code_is_refused_and_a_new_one_replaces_the_old(mail):
     user = register_and_login()
     first = _code(mail, user["email"])
@@ -70,8 +83,7 @@ def test_a_squatter_gets_no_friend_requests_until_confirmed(mail):
     target = f"wanted-{uuid4().hex[:8]}@example.com"
     assert _ask(friend, target).status_code < 300
     squatter = register_and_login(email=target)
-    incoming = client.get(f"{FRIENDS}/requests", headers=squatter["headers"]).json()
-    assert not incoming if isinstance(incoming, list) else not incoming["incoming"]
+    assert client.get(f"{FRIENDS}/requests", headers=squatter["headers"]).status_code == 403
     assert _ask(squatter, friend["email"]).status_code == 403
 
     _confirm(mail, squatter)

@@ -7,7 +7,7 @@ from app.services import mailer
 
 
 def send_welcome(db: Session, user: User) -> None:
-    if user.welcome_sent:
+    if user.welcome_sent or not user.email_verified:
         return
     name = (user.full_name or "there").strip() or "there"
     text, html_body = mailer.render_email(

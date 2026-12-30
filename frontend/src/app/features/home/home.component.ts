@@ -1,4 +1,3 @@
-import { VerifyBannerComponent } from '../../shared/verify-banner/verify-banner.component';
 import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -66,7 +65,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TPipe, FromServerPipe, VerifyBannerComponent, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [TPipe, FromServerPipe, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })

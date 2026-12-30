@@ -51,7 +51,6 @@ export const ar: Record<string, string> = {
   "Already have an account?": "لديك حساب بالفعل؟",
   "Sign in": "سجّل الدخول",
   "Set up your account": "إعداد حسابك",
-  "Your country chooses the currency. You can also pick a light or dark theme.": "يحدد بلدك العملة. يمكنك أيضًا اختيار مظهر فاتح أو داكن.",
   "Theme": "المظهر",
   "Light": "فاتح",
   "Dark": "داكن",
@@ -632,8 +631,6 @@ export const ar: Record<string, string> = {
   "your email": "بريدك الإلكتروني",
   "We sent a 6-digit code to {0}. It works for 15 minutes.": "أرسلنا رمزًا من 6 أرقام إلى {0}. يعمل لمدة 15 دقيقة.",
   "Confirm": "تأكيد",
-  "Until then you can keep your own records, but not connect with friends.": "حتى ذلك الحين يمكنك الاحتفاظ بسجلاتك، لكن لا يمكنك التواصل مع الأصدقاء.",
-  "Do this later": "لاحقًا",
   "Email confirmed": "تم تأكيد البريد الإلكتروني",
   "Could not check the code.": "تعذّر التحقق من الرمز.",
   "A new code is on its way": "رمز جديد في الطريق",
@@ -950,7 +947,6 @@ export const ar: Record<string, string> = {
   "Transaction restored": "تمت استعادة المعاملة",
   "{0} transactions restored": "المعاملات المستعادة: {0}",
   "Could not restore everything.": "تعذّرت استعادة كل شيء.",
-  "You need this to connect with friends.": "تحتاج إلى هذا للتواصل مع الأصدقاء.",
   "Language": "اللغة",
   "equal": "بالتساوي",
   "exact": "مبلغ محدد",
@@ -1137,5 +1133,9 @@ export const ar: Record<string, string> = {
   "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "يمكنك التصفّح، لكن لا يمكنك الإضافة أو التعديل بعد. امسح البيانات التجريبية لتبدأ بياناتك. تُحذف الإدخالات التجريبية فقط.",
   "Sample data cleared": "تم مسح البيانات التجريبية",
   "Sample data is view-only. Clear it to add your own.": "البيانات التجريبية للعرض فقط. امسحها لإضافة بياناتك.",
-  "Pick your language, country and theme. Your country chooses the currency.": "اختر لغتك وبلدك والمظهر. يحدّد بلدك العملة."
+  "Pick your language, country and theme. Your country chooses the currency.": "اختر لغتك وبلدك والمظهر. يحدّد بلدك العملة.",
+  "Enter the code we emailed you to finish signing up.": "أدخل الرمز الذي أرسلناه إلى بريدك لإكمال التسجيل.",
+  "Check your spam folder if it has not arrived.": "تحقّق من مجلد الرسائل غير المرغوب فيها إن لم يصل.",
+  "Use a different account": "استخدم حسابًا آخر",
+  "We email you a code to confirm it's you.": "نرسل إليك رمزًا بالبريد للتأكد من أنك أنت."
 };

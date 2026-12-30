@@ -9,7 +9,7 @@ import { ToastService } from '../../../shared/toast/toast.service';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
 
-/** After a password sign-up: type the emailed code. It can wait, but friends need it. */
+/** The second step of a password sign-up: type the emailed code. The app opens once it is right. */
 @Component({
   selector: 'app-verify',
   standalone: true,
@@ -31,8 +31,8 @@ import { TPipe } from '../../../core/i18n/t.pipe';
         </button>
         <button type="button" class="link" [disabled]="busy()" (click)="resend()">{{ 'Send another code' | t }}</button>
       </form>
-      <p>{{ 'Until then you can keep your own records, but not connect with friends.' | t }}</p>
-      <button type="button" class="link" (click)="leave()">{{ 'Do this later' | t }}</button>
+      <p>{{ 'Check your spam folder if it has not arrived.' | t }}</p>
+      <button type="button" class="link" (click)="signOut()">{{ 'Use a different account' | t }}</button>
     </section>
   `,
   styles: `
@@ -103,6 +103,8 @@ export class VerifyComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // Signing in again long after signing up: the first code has expired, so send a new one.
+    if (this.route.snapshot.queryParamMap.get('send') === '1') this.resend();
     if (this.auth.currentUser()) return;
     this.auth.loadMe().subscribe({
       next: (user) => user.email_verified !== false && this.leave(),
@@ -137,7 +139,11 @@ export class VerifyComponent implements OnInit {
     });
   }
 
-  leave(): void {
+  signOut(): void {
+    this.auth.logout();
+  }
+
+  private leave(): void {
     void this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
   }
 

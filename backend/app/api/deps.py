@@ -10,11 +10,19 @@ from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import select
 from sqlalchemy.orm import Session, make_transient_to_detached
 
+from app.core.config import settings
 from app.core.security import decode_access_token
 from app.db.session import SAFE_METHODS, get_db
 from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=True)
+
+UNVERIFIED_MESSAGE = "Enter the code we emailed you to finish signing up."
+
+
+def _open_while_unverified(path: str) -> bool:
+    """Signing in and out, the emailed code itself and removing the account."""
+    return path.startswith((f"{settings.api_prefix}/auth/", f"{settings.api_prefix}/me/delete"))
 
 
 def get_current_user(
@@ -36,6 +44,9 @@ def get_current_user(
     if user is None or not user.is_active:
         _USER_CACHE.pop(user_id, None)
         raise HTTPException(status_code=401, detail="Invalid or expired token")
+    # Sign-up takes two steps: until the code proves the address is theirs, the account stays shut.
+    if not user.email_verified and not _open_while_unverified(request.url.path):
+        raise HTTPException(status_code=403, detail=UNVERIFIED_MESSAGE)
     _USER_CACHE[user_id] = (time.monotonic() + USER_CACHE_TTL, _snapshot(user))
     return user
 
@@ -53,7 +64,8 @@ def _snapshot(user: User) -> dict:
 
 def _cached_user(db: Session, user_id: UUID) -> User | None:
     hit = _USER_CACHE.get(user_id)
-    if hit is None or hit[0] < time.monotonic():
+    # An unconfirmed snapshot is never reused: the code may have been entered a moment ago.
+    if hit is None or hit[0] < time.monotonic() or not hit[1]["email_verified"]:
         return None
     detached = User(**hit[1])
     make_transient_to_detached(detached)

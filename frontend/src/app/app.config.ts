@@ -5,6 +5,7 @@ import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { cacheInterceptor } from './core/api/cache.interceptor';
 import { retryInterceptor } from './core/api/retry.interceptor';
+import { verifyGateInterceptor } from './core/auth/verify-gate.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { language } from './core/i18n/t';
 import { SecureStore } from './core/native/secure-store';
@@ -25,6 +26,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([sampleLockInterceptor, offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor])),
+    provideHttpClient(withInterceptors([sampleLockInterceptor, offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor, verifyGateInterceptor])),
   ],
 };

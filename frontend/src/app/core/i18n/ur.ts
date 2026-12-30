@@ -51,7 +51,6 @@ export const ur: Record<string, string> = {
   "Already have an account?": "پہلے سے اکاؤنٹ ہے؟",
   "Sign in": "سائن اِن کریں",
   "Set up your account": "اپنا اکاؤنٹ ترتیب دیں",
-  "Your country chooses the currency. You can also pick a light or dark theme.": "کرنسی آپ کے ملک سے طے ہوتی ہے۔ آپ ہلکی یا گہری تھیم بھی چن سکتے ہیں۔",
   "Theme": "تھیم",
   "Light": "ہلکی",
   "Dark": "گہری",
@@ -632,8 +631,6 @@ export const ur: Record<string, string> = {
   "your email": "آپ کا ای میل",
   "We sent a 6-digit code to {0}. It works for 15 minutes.": "ہم نے {0} پر 6 ہندسوں کا کوڈ بھیجا ہے۔ یہ 15 منٹ تک کارآمد ہے۔",
   "Confirm": "تصدیق کریں",
-  "Until then you can keep your own records, but not connect with friends.": "تب تک آپ اپنا حساب رکھ سکتے ہیں، مگر دوستوں سے نہیں جُڑ سکتے۔",
-  "Do this later": "بعد میں کریں",
   "Email confirmed": "ای میل کی تصدیق ہو گئی",
   "Could not check the code.": "کوڈ کی جانچ نہیں ہو سکی۔",
   "A new code is on its way": "نیا کوڈ بھیج دیا گیا ہے",
@@ -950,7 +947,6 @@ export const ur: Record<string, string> = {
   "Transaction restored": "لین دین بحال ہو گیا",
   "{0} transactions restored": "{0} لین دین بحال ہو گئے",
   "Could not restore everything.": "سب کچھ بحال نہیں ہو سکا۔",
-  "You need this to connect with friends.": "دوستوں سے جُڑنے کے لیے یہ ضروری ہے۔",
   "Language": "زبان",
   "equal": "برابر",
   "exact": "رقم",
@@ -1137,5 +1133,9 @@ export const ur: Record<string, string> = {
   "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "آپ دیکھ سکتے ہیں، لیکن ابھی کچھ شامل یا تبدیل نہیں کر سکتے۔ اپنا حساب شروع کرنے کے لیے نمونے کا ڈیٹا صاف کریں۔ صرف نمونے کی اندراجات ہٹائی جاتی ہیں۔",
   "Sample data cleared": "نمونے کا ڈیٹا صاف ہو گیا",
   "Sample data is view-only. Clear it to add your own.": "نمونے کا ڈیٹا صرف دیکھنے کے لیے ہے۔ اپنا شامل کرنے کے لیے اسے صاف کریں۔",
-  "Pick your language, country and theme. Your country chooses the currency.": "اپنی زبان، ملک اور تھیم چنیں۔ کرنسی آپ کے ملک کے مطابق ہوگی۔"
+  "Pick your language, country and theme. Your country chooses the currency.": "اپنی زبان، ملک اور تھیم چنیں۔ کرنسی آپ کے ملک کے مطابق ہوگی۔",
+  "Enter the code we emailed you to finish signing up.": "سائن اپ مکمل کرنے کے لیے وہ کوڈ درج کریں جو ہم نے آپ کو ای میل کیا ہے۔",
+  "Check your spam folder if it has not arrived.": "اگر کوڈ نہ ملے تو اسپیم فولڈر دیکھیں۔",
+  "Use a different account": "کوئی اور اکاؤنٹ استعمال کریں",
+  "We email you a code to confirm it's you.": "آپ کی تصدیق کے لیے ہم آپ کو ایک کوڈ ای میل کرتے ہیں۔"
 };

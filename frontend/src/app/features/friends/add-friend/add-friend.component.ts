@@ -1,4 +1,3 @@
-import { VerifyBannerComponent } from '../../../shared/verify-banner/verify-banner.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -19,7 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-add-friend',
   standalone: true,
-  imports: [TPipe, FromServerPipe, VerifyBannerComponent, AvatarComponent, FormsModule, RouterLink],
+  imports: [TPipe, FromServerPipe, AvatarComponent, FormsModule, RouterLink],
   templateUrl: './add-friend.component.html',
   styleUrl: './add-friend.component.scss',
 })
