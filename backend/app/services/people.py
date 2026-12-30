@@ -15,7 +15,7 @@ from app.models.user import User
 from app.schemas.v1_extra import IouCreate, IouPublic, PersonCreate, PersonPublic, SettleIou
 from app.services.auth import AuthError
 from app.services.ledger import credit_settlement
-from app.services.profile import user_currency, user_money
+from app.services.profile import user_money
 from app.services.shared_view import friend_avatars, person_public
 
 

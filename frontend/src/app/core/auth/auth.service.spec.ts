@@ -7,6 +7,8 @@ import { CurrencyService } from '../currency/currency.service';
 import { AuthService } from './auth.service';
 
 describe('AuthService', () => {
+  afterEach(() => localStorage.removeItem('eq_currency')); // other tests expect rupees
+
   let service: AuthService;
   let http: HttpTestingController;
   let navigateByUrl: jasmine.Spy;

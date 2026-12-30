@@ -5,6 +5,8 @@ import '../locale';
 import { CurrencyService } from './currency.service';
 
 describe('CurrencyService', () => {
+  afterEach(() => localStorage.removeItem('eq_currency')); // other tests expect rupees
+
   let svc: CurrencyService;
 
   beforeEach(() => {
