@@ -17,6 +17,7 @@ import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
   imports: [TPipe, FromServerPipe],
   templateUrl: './smart-match.component.html',
   styleUrl: './smart-match.component.scss',
+  host: { '[hidden]': '!match()' },
 })
 export class SmartMatchComponent {
   private readonly ledger = inject(LedgerService);

@@ -5,8 +5,6 @@ import { isRtl, t } from './t';
  * The first match wins, so the more specific one comes first. Checked by scripts/check-i18n.mjs.
  */
 const SENTENCES = [
-  '{0} budget exceeded ({1})',
-  '{0} budget at 80% ({1})',
   '{0} budget exceeded',
   '{0} budget at {1}%',
   'Spent {0} of {1} ({2} over).',
@@ -66,6 +64,7 @@ let compiled: { text: string; pattern: RegExp }[] | null = null;
  */
 export function fromServer(text: string | null | undefined, note = false): string {
   if (!text) return '';
+  text = text.replace(/ \(\d{4}-\d{2}\)$/, ''); // the month the server adds so it only warns once
   if (!isRtl()) return text;
   if (note) return text.startsWith('Transfer to ') ? t('Transfer to {0}', text.slice(12)) : text;
   const whole = t(text);

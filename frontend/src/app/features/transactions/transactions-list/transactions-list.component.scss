@@ -164,7 +164,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   padding: 1rem 1.1rem;
 }
 
@@ -179,6 +180,7 @@
 }
 
 .count {
+  white-space: nowrap;
   margin: 0.25rem 0 0;
   font-size: 17px;
   font-weight: 600;

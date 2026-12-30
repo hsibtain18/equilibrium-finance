@@ -1040,8 +1040,6 @@ export const ur: Record<string, string> = {
   "You are already friends": "آپ پہلے سے دوست ہیں",
   "You can't add yourself": "آپ خود کو شامل نہیں کر سکتے",
   "percent splits must total 100": "فیصد کا مجموعہ 100 ہونا چاہیے",
-  "{0} budget exceeded ({1})": "{0} کا بجٹ ختم ({1})",
-  "{0} budget at 80% ({1})": "{0} کا بجٹ 80% پر ({1})",
   "{0} budget exceeded": "{0} کا بجٹ ختم ہو گیا",
   "{0} budget at {1}%": "{0} کا بجٹ {1}% پر",
   "Spent {0} of {1} ({2} over).": "{1} میں سے {0} خرچ ({2} زیادہ)۔",
@@ -1130,5 +1128,6 @@ export const ur: Record<string, string> = {
   "{0} saved": "{0} محفوظ",
   "Every {0}": "ہر {0}",
   "Every {0} {1}": "ہر {0} {1}",
-  "Net {0}": "خالص {0}"
+  "Net {0}": "خالص {0}",
+  "{0} over": "{0} زیادہ"
 };

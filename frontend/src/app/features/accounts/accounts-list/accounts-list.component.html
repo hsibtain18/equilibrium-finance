@@ -69,7 +69,7 @@
           <div class="row">
             <div class="left">
               <div class="ico"><span class="material-symbols-outlined">{{ iconFor(account.account_type) }}</span></div>
-              <div>
+              <div class="info">
                 <p class="title">{{ account.name }}</p>
                 <p class="meta">{{ labelFor(account.account_type) }}</p>
               </div>
@@ -78,7 +78,6 @@
               <p class="amt" [class.neg]="amountNumber(account.balance) < 0">
                 {{ amountNumber(account.balance) | money: account.currency_code }}
               </p>
-              <span class="eq-pill safe">{{ account.currency_code }}</span>
             </div>
             <button type="button" class="row-menu" (click)="manage(account)" [attr.aria-label]="'Edit or delete {0}' | t: account.name"><span class="material-symbols-outlined">more_vert</span></button>
           </div>

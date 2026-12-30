@@ -206,3 +206,13 @@ header {
     color: var(--eq-secondary);
   }
 }
+
+.repeat {
+  flex: none;
+}
+
+.repeat-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

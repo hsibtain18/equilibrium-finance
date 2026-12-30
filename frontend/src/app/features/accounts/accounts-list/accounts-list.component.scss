@@ -84,7 +84,7 @@ h1 {
 
 .big {
   margin: 0;
-  font-size: 32px;
+  font-size: clamp(22px, 8vw, 32px);
   font-weight: 700;
   letter-spacing: -0.03em;
 }
@@ -98,7 +98,7 @@ h1 {
 
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.65rem;
   margin: 0.35rem 0 0.55rem;
 }
@@ -170,11 +170,28 @@ h2 {
   min-width: 0;
 }
 
+.info {
+  min-width: 0;
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.amt {
+  white-space: nowrap;
+}
+
 .split p {
   margin: 0.2rem 0 0;
 }
 
 .right {
+  flex: none;
   text-align: end;
   display: grid;
   gap: 0.3rem;

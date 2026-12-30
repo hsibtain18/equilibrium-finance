@@ -30,7 +30,7 @@
       @for (r of repeats(); track $index) {
         <button type="button" class="repeat" (click)="repeat(r)">
           <span class="material-symbols-outlined">replay</span>
-          {{ r.merchant }} · {{ cur.format(r.amount) }}
+          <span class="repeat-name">{{ r.merchant }}</span> · {{ cur.format(r.amount) }}
         </button>
       }
     </div>

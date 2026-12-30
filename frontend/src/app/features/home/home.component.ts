@@ -71,6 +71,7 @@ function tutorialStepsFor(country: string, currency: string) {
   styleUrl: './home.component.scss',
 })
 export class HomeComponent implements OnInit {
+  readonly Math = Math;
   private readonly auth = inject(AuthService);
   private readonly ledger = inject(LedgerService);
   readonly offline = inject(OfflineSyncService);
@@ -141,8 +142,8 @@ export class HomeComponent implements OnInit {
     if (!rows.length) return null;
     const spent = rows.reduce((sum, b) => sum + this.amountNumber(b.spent_amount), 0);
     const limit = rows.reduce((sum, b) => sum + this.amountNumber(b.limit_amount), 0);
-    const left = Math.max(limit - spent, 0);
-    const pct = limit ? Math.min((spent / limit) * 100, 100) : 0;
+    const left = limit - spent; // below zero when over budget
+    const pct = limit ? (spent / limit) * 100 : 0;
     return { spent, limit, left, pct };
   });
 

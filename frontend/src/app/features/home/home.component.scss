@@ -53,6 +53,14 @@
   object-fit: cover;
 }
 
+.avatar {
+  flex: none;
+}
+
+.who > div:last-child {
+  min-width: 0;
+}
+
 .avatar.sm {
   width: 36px;
   height: 36px;
@@ -198,6 +206,12 @@
   font-weight: 600;
 }
 
+.chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chip-amt {
   margin-top: 0.35rem;
   font-size: 16px;
@@ -214,6 +228,10 @@
   font-size: 13px;
 }
 
+.left-amt.over {
+  color: var(--eq-error);
+}
+
 .bar {
   margin: 0.75rem 0 0.45rem;
   height: 10px;
@@ -228,8 +246,14 @@
   background: var(--eq-primary-container);
 }
 
+.bar.over span {
+  background: var(--eq-error);
+}
+
 .budget-meta {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
   justify-content: space-between;
 }
 

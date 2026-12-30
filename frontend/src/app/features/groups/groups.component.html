@@ -79,13 +79,13 @@
             <div class="trip-name">
               <strong>{{ g.name }}</strong>
               <span class="muted">
-                <span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'd MMM y' }}
-                · <span class="material-symbols-outlined">group</span> {{ g.member_count }}
-                {{ g.member_count === 1 ? ('member' | t) : ('members' | t) }}
+                <span class="bit"><span class="material-symbols-outlined">calendar_today</span> {{ g.created_at | date: 'd MMM y' }}</span>
+                <span class="bit"><span class="material-symbols-outlined">group</span> {{ g.member_count }}
+                {{ g.member_count === 1 ? ('member' | t) : ('members' | t) }}</span>
               </span>
             </div>
             <span class="status" [class.active]="g.status === 'active'">
-              <span class="dot"></span>{{ g.status === 'active' ? ('Active' | t) : g.status }}
+              <span class="dot"></span>{{ g.status === 'active' ? ('Active' | t) : g.status === 'settled' ? ('Settled' | t) : g.status }}
             </span>
           </div>
           <div class="trip-foot">

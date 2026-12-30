@@ -1040,8 +1040,6 @@ export const ar: Record<string, string> = {
   "You are already friends": "أنتما صديقان بالفعل",
   "You can't add yourself": "لا يمكنك إضافة نفسك",
   "percent splits must total 100": "يجب أن يكون مجموع النسب 100",
-  "{0} budget exceeded ({1})": "تجاوز ميزانية {0} ({1})",
-  "{0} budget at 80% ({1})": "ميزانية {0} عند 80% ({1})",
   "{0} budget exceeded": "تجاوز ميزانية {0}",
   "{0} budget at {1}%": "ميزانية {0} عند {1}%",
   "Spent {0} of {1} ({2} over).": "أُنفق {0} من {1} (زيادة {2}).",
@@ -1130,5 +1128,6 @@ export const ar: Record<string, string> = {
   "{0} saved": "تم حفظ {0}",
   "Every {0}": "كل {0}",
   "Every {0} {1}": "كل {0} {1}",
-  "Net {0}": "الصافي {0}"
+  "Net {0}": "الصافي {0}",
+  "{0} over": "تجاوز بمقدار {0}"
 };

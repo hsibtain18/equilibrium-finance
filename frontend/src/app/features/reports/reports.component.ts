@@ -1,4 +1,3 @@
-import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 
@@ -17,7 +16,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
 @Component({
   selector: 'app-reports',
   standalone: true,
-  imports: [TPipe, MoneyPipe, DecimalPipe, EmptyStateComponent, SkeletonComponent],
+  imports: [TPipe, MoneyPipe, EmptyStateComponent, SkeletonComponent],
   template: `
     <section class="page">
       <header class="topbar">
@@ -61,7 +60,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
             <p class="big">{{ r.spent | money }}</p>
             @if (r.change_pct !== null) {
               <p class="delta" [class.up]="r.change_pct > 0" [class.down]="r.change_pct < 0">
-                {{ '{0} {1}% vs last month' | t: (r.change_pct > 0 ? '▲' : r.change_pct < 0 ? '▼' : '') : (abs(r.change_pct) | number: '1.0-0') }}
+                {{ '{0} {1}% vs last month' | t: (r.change_pct > 0 ? '▲' : r.change_pct < 0 ? '▼' : '') : change(r.change_pct) }}
               </p>
             } @else {
               <p class="muted">{{ 'No spending last month to compare' | t }}</p>
@@ -89,7 +88,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                   </div>
                   <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
                   <small class="muted">
-                    {{ '{0}% of spend' | t: (c.share_pct | number: '1.0-0') }}
+                    {{ '{0}% of spend' | t: share(c.share_pct) }}
                     @if (+c.previous_amount > 0 || +c.amount > 0) {
                       {{ '· last month {0}' | t: (c.previous_amount | money) }}
                     }
@@ -148,7 +147,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
                     <span class="val">{{ c.amount | money }}</span>
                   </div>
                   <div class="bar"><span [style.width.%]="c.share_pct"></span></div>
-                  <small class="muted">{{ '{0}% of spend' | t: (c.share_pct | number: '1.0-0') }}</small>
+                  <small class="muted">{{ '{0}% of spend' | t: share(c.share_pct) }}</small>
                 </li>
               }
             </ul>
@@ -222,7 +221,17 @@ export class ReportsComponent implements OnInit {
     () => this.year() === this.today.getFullYear() && this.month() === this.today.getMonth() + 1,
   );
 
-  abs = Math.abs;
+  /** A small share still shows as something, not "0%". */
+  share(pct: number): string {
+    return pct > 0 && pct < 1 ? '<1' : String(Math.round(pct));
+  }
+
+  /** After a nearly empty month the exact figure means nothing, so it stops at 999. */
+  change(pct: number): string {
+    const n = Math.round(Math.abs(pct));
+    return n > 999 ? '999+' : String(n);
+  }
+
 
   ngOnInit(): void {
     this.load();

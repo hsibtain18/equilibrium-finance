@@ -43,6 +43,7 @@ describe('translations', () => {
 
   it('translates sentences the server filled in, and leaves the ones it does not know', async () => {
     expect(fromServer('Food budget at 95%')).toBe('Food budget at 95%');
+    expect(fromServer('Food budget exceeded (2026-12)')).toBe('Food budget exceeded');
     await loadLanguage('ur');
     expect(plain(fromServer('Food budget at 95%'))).toBe('کھانا کا بجٹ 95% پر'.replace('کھانا', t('Food')));
     expect(plain(fromServer('Received PKR 1,200.00 with Ali; PKR 300.00 still open.'))).toBe('Ali سے PKR 1,200.00 مل گئے؛ PKR 300.00 اب بھی باقی۔');

@@ -204,9 +204,13 @@
             <span class="ico"><span class="material-symbols-outlined">calendar_month</span></span>
             <strong>{{ 'Monthly budget' | t }}</strong>
           </div>
-          <span class="left-amt">{{ '{0} left' | t: masked(budget.left) }}</span>
+          @if (budget.left < 0) {
+            <span class="left-amt over">{{ '{0} over' | t: masked(-budget.left) }}</span>
+          } @else {
+            <span class="left-amt">{{ '{0} left' | t: masked(budget.left) }}</span>
+          }
         </div>
-        <div class="bar"><span [style.width.%]="budget.pct"></span></div>
+        <div class="bar" [class.over]="budget.left < 0"><span [style.width.%]="Math.min(budget.pct, 100)"></span></div>
         <div class="budget-meta">
           <span>{{ '{0} spent' | t: masked(budget.spent) }}</span>
           <span>{{ 'Limit {0} ({1}%)' | t: masked(budget.limit) : (budget.pct | number: '1.0-0') }}</span>

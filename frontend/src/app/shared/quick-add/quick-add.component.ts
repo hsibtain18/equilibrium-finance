@@ -40,6 +40,7 @@ export class QuickAddComponent implements OnInit {
 
   readonly accounts = signal<AccountPublic[]>([]);
   private readonly allCategories = signal<CategoryPublic[]>([]);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly recentIds = signal<string[]>([]);
   readonly loading = signal(true);
   readonly repeats = signal<RecentExpense[]>([]);
@@ -90,7 +91,12 @@ export class QuickAddComponent implements OnInit {
         const category = categories.some((c) => c.id === defaults.category_id) ? defaults.category_id! : '';
         this.form.patchValue({ account_id: account, category_id: category });
         this.loading.set(false);
-        setTimeout(() => this.amountInput?.nativeElement.focus(), 250);
+        setTimeout(() => {
+          this.host.nativeElement
+            .querySelectorAll('.chip.on')
+            .forEach((chip) => chip.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+          this.amountInput?.nativeElement.focus();
+        }, 250);
       },
       error: () => {
         this.loading.set(false);
