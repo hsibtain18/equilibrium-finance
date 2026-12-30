@@ -13,7 +13,8 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    # Python 3.13.5 (what Render runs) isn't published for newer Ubuntu images.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
       run:
