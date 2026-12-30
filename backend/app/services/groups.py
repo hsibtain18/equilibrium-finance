@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.person import Person
 from app.schemas.v1_extra import GroupCreate, GroupPublic
+from app.services import plan
 from app.services.auth import AuthError
 
 
 def create_group(db: Session, user_id: UUID, payload: GroupCreate) -> ExpenseGroup:
+    plan.check(db, user_id, "trips")
     group = ExpenseGroup(
         name=payload.name.strip(),
         group_type=payload.group_type,

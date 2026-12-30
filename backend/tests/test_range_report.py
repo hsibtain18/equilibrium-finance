@@ -1,10 +1,14 @@
 """Reports over any span of days."""
 
+from unittest.mock import patch
+
+from app.core.config import settings
 from tests.helpers import client, create_account, register_and_login
 
 API = "/api/v1"
 
 
+@patch.object(settings, "plan_limits_enforce", False)  # fixed past dates, older than the free plan shows
 def test_range_report_totals_each_month_including_empty_ones_and_both_end_days():
     headers = register_and_login()["headers"]
     account = create_account(headers)

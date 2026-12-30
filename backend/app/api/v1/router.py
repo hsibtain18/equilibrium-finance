@@ -18,6 +18,7 @@ from app.api.v1 import (
     my_data,
     onboarding,
     people,
+    plan,
     platform,
     receipts,
     recurring,
@@ -56,3 +57,4 @@ api_router.include_router(ai.router)
 api_router.include_router(merchants.router)
 api_router.include_router(home.router)
 api_router.include_router(reports.router)
+api_router.include_router(plan.router)

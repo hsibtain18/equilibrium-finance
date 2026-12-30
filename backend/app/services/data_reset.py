@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models.account import Account
 from app.models.ai_usage import AiQueryUsage
+from app.models.plan_usage import PlanUsage
 from app.models.audit import AppNotification, OfflineDraft, TransactionEdit
 from app.models.friend import FriendRequest
 from app.models.group import ExpenseGroup, ExpenseGroupMember
@@ -107,6 +108,7 @@ def _wipe(db: Session, user: User, *, keep_ai_usage: bool = False) -> dict[str, 
     db.execute(delete(MerchantMemory).where(MerchantMemory.user_id == uid))
     if not keep_ai_usage:
         db.execute(delete(AiQueryUsage).where(AiQueryUsage.user_id == uid))
+        db.execute(delete(PlanUsage).where(PlanUsage.user_id == uid))
 
     settings = get_or_create_settings(db, user)
     settings.tutorial_completed = False
@@ -133,7 +135,7 @@ def _remove(files: list[Path]) -> None:
 
 def clear_own_data(db: Session, user: User) -> None:
     receipts = receipt_files(db, user.id)
-    # AI usage is kept so clearing data cannot be used to reset the daily limit.
+    # Usage counts are kept so clearing data cannot be used to reset a limit.
     _wipe(db, user, keep_ai_usage=True)
     db.commit()
     _remove(receipts)
@@ -167,6 +169,14 @@ def reset_user(db: Session, email: str, *, delete_account: bool, reload_sample: 
         account_deleted=delete_account,
         sample_reloaded=reloaded,
     )
+
+
+def set_plan(db: Session, email: str, plan: str) -> None:
+    user = db.scalar(select(User).where(func.lower(User.email) == email.strip().lower()))
+    if user is None:
+        raise AuthError("User not found", status_code=404)
+    user.plan = plan
+    db.commit()
 
 
 def purge_test_accounts(db: Session, prefix: str, *, dry_run: bool) -> PurgeTestAccountsResult:

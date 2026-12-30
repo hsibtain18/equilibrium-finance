@@ -55,7 +55,7 @@ from app.schemas.v1_extra import (
     SplitLine,
     TransferCreate,
 )
-from app.services import ai_quota
+from app.services import ai_quota, plan
 from app.services.ai_llm import LlmError, chat_json
 from app.services.ai_parse import (
     AiParseError,
@@ -232,6 +232,7 @@ class _Runner:
     trips: dict[str, _Ent] = field(default_factory=dict)
     refs: dict[str, tuple[str, _Ent]] = field(default_factory=dict)
     today: date = field(default_factory=date.today)
+    adding: dict[str, int] = field(default_factory=dict)  # new items so far
 
     def __post_init__(self) -> None:
         self.catalog = load_catalog(self.db, self.user.id)
@@ -295,6 +296,12 @@ class _Runner:
             ent = _Ent(uuid4(), title, virtual=True)
         self.people[title.lower()] = ent
         return ent
+
+    def _check_room(self, kind: str, step: PlanStep) -> None:
+        self.adding[kind] = self.adding.get(kind, 0) + 1
+        message = plan.refusal(self.db, self.user.id, kind, adding=self.adding[kind])
+        if message:
+            step.issues.append(message)
 
     # -- driver -----------------------------------------------------------
 
@@ -373,6 +380,8 @@ class _Runner:
             fresh = [e.name for e in ents if e.virtual]
             if fresh:
                 step.warnings.append(f"New friend(s) will be added: {', '.join(fresh)}.")
+            if not self.execute:
+                self._check_room("trips", step)
             if self.execute:
                 group = create_group(
                     self.db,
@@ -584,6 +593,8 @@ class _Runner:
         every = a.frequency if a.interval == 1 else f"every {a.interval} × {a.frequency}"
         label = a.note or a.merchant or "Repeating entry"
         step.summary = f"Repeat {a.kind} {rs(a.amount)} “{label}” {every}, starting {start.isoformat()}"
+        if not self.execute:
+            self._check_room("recurring", step)
         if self.execute and account and not step.issues:
             rule = create_recurring(
                 self.db,

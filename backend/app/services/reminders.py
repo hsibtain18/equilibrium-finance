@@ -19,9 +19,10 @@ from sqlalchemy.orm import Session
 from app.models.audit import AppNotification
 from app.models.iou import Iou
 from app.models.person import Person
+from app.models.plan_usage import PlanUsage
 from app.models.user import User
 from app.schemas.person_ledger import ReminderPreview, ReminderResult
-from app.services import mailer
+from app.services import mailer, plan
 from app.services.auth import AuthError
 from app.services.friends import _friend_person, display_name_for
 from app.services.person_ledger import _own_person
@@ -159,6 +160,7 @@ def remind_person(db: Session, user: User, person_id: UUID) -> ReminderResult:
     if not items:
         raise AuthError("Nothing is open for them to pay.", status_code=400)
 
+    plan.check(db, user.id, "reminders")
     key = (user.id, person.id)
     if not claim_cooldown(key):
         raise AuthError("You already sent this friend a reminder in the last 24 hours.", status_code=429)
@@ -173,6 +175,7 @@ def remind_person(db: Session, user: User, person_id: UUID) -> ReminderResult:
                 kind="reminder",
             )
         )
+        db.add(PlanUsage(user_id=user.id, kind="reminder"))
         db.commit()
     except Exception:
         db.rollback()

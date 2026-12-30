@@ -14,6 +14,7 @@ from app.models.recurring import RecurringRule
 from app.models.transaction import Transaction
 from app.models.user import User
 from app.schemas.recurring import RecurringCreate, RecurringPublic, RecurringRunResult, RecurringUpdate
+from app.services import plan
 from app.services.auth import AuthError
 from app.services.budget_alerts import check_budget_alert
 from app.services.sample_data import assert_ledger_writable
@@ -73,6 +74,7 @@ def create_recurring(db: Session, user: User, payload: RecurringCreate) -> Recur
         if cat is None:
             raise AuthError("Category not found", status_code=404)
 
+    plan.check(db, user.id, "recurring")
     rule = RecurringRule(
         user_id=user.id,
         account_id=payload.account_id,
@@ -120,6 +122,9 @@ def update_recurring(
         )
         if cat is None:
             raise AuthError("Category not found", status_code=404)
+
+    if data.get("is_active") and not rule.is_active:
+        plan.check(db, user.id, "recurring")  # resuming takes a place again
 
     for key, value in data.items():
         setattr(rule, key, value)

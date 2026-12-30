@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.ai_usage import AiQueryUsage
 from app.models.user import User
+from app.services import plan
 from app.services.auth import AuthError
 
 
@@ -54,8 +55,12 @@ def _used_times(db: Session, user_id: UUID, now: datetime) -> list[datetime]:
     return [r if r.tzinfo else r.replace(tzinfo=timezone.utc) for r in rows]
 
 
-def _status_from(times: list[datetime]) -> QuotaStatus:
-    limit = settings.ai_quota_limit
+def _limit_for(db: Session, user_id: UUID) -> int:
+    plus = plan.plan_of(db, user_id) == plan.PLUS
+    return settings.ai_quota_limit_plus if plus else settings.ai_quota_limit
+
+
+def _status_from(times: list[datetime], limit: int) -> QuotaStatus:
     enforced = settings.ai_quota_enforced
     free_at = [t + _window() for t in times]
     used = len(times)
@@ -73,7 +78,7 @@ def _status_from(times: list[datetime]) -> QuotaStatus:
 
 
 def quota_status(db: Session, user_id: UUID, now: datetime | None = None) -> QuotaStatus:
-    return _status_from(_used_times(db, user_id, now or _now()))
+    return _status_from(_used_times(db, user_id, now or _now()), _limit_for(db, user_id))
 
 
 def humanize_wait(delta: timedelta) -> str:
@@ -94,7 +99,7 @@ def reserve(
     # Lock the user row so two taps at once cannot both take the last slot.
     db.execute(select(User.id).where(User.id == user_id).with_for_update())
     times = _used_times(db, user_id, moment)
-    status = _status_from(times)
+    status = _status_from(times, _limit_for(db, user_id))
     if status.remaining <= 0 and status.next_available_at is not None:
         db.rollback()
         wait = humanize_wait(status.next_available_at - moment)

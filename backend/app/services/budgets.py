@@ -13,6 +13,7 @@ from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.schemas.v1_extra import BudgetCreate, BudgetPublic
+from app.services import plan
 from app.services.auth import AuthError
 
 
@@ -53,6 +54,7 @@ def create_budget(db: Session, user_id: UUID, payload: BudgetCreate) -> Budget:
         db.commit()
         db.refresh(existing)
         return existing
+    plan.check(db, user_id, "budgets", year=payload.year, month=payload.month)
     budget = Budget(
         user_id=user_id,
         category_id=payload.category_id,

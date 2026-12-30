@@ -10,10 +10,12 @@ from sqlalchemy.orm import Session
 
 from app.models.budget import SavingsGoal
 from app.schemas.v1_extra import SavingsContribute, SavingsCreate, SavingsPublic, SavingsUpdate
+from app.services import plan
 from app.services.auth import AuthError
 
 
 def create_savings(db: Session, user_id: UUID, payload: SavingsCreate) -> SavingsGoal:
+    plan.check(db, user_id, "goals")
     goal = SavingsGoal(
         user_id=user_id,
         name=payload.name.strip(),

@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     # Paid-model budget per person: N queries in any rolling window. Local Ollama is not limited
     # unless AI_QUOTA_ENFORCE=true.
     ai_quota_limit: int = Field(default=3, alias="AI_QUOTA_LIMIT")
+    ai_quota_limit_plus: int = Field(default=50, alias="AI_QUOTA_LIMIT_PLUS")
+    # Free plan limits on trips, budgets and so on (services/plan.py).
+    plan_limits_enforce: bool = Field(default=True, alias="PLAN_LIMITS_ENFORCE")
     ai_quota_window_hours: int = Field(default=24, alias="AI_QUOTA_WINDOW_HOURS")
     ai_quota_enforce: bool | None = Field(default=None, alias="AI_QUOTA_ENFORCE")
     ai_plan_max_actions: int = Field(default=8, alias="AI_PLAN_MAX_ACTIONS")

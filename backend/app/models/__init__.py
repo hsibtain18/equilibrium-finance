@@ -12,6 +12,7 @@ from app.models.ai_usage import AiQueryUsage
 from app.models.merchant_memory import MerchantMemory
 from app.models.password_reset import PasswordResetCode
 from app.models.person import Person
+from app.models.plan_usage import PlanUsage
 from app.models.recurring import RecurringRule
 from app.models.refresh_token import RefreshToken
 from app.models.settings import Invite, PushSubscription, UserSettings
@@ -49,4 +50,5 @@ __all__ = [
     "MerchantMemory",
     "PasswordResetCode",
     "FriendRequest",
+    "PlanUsage",
 ]

@@ -30,6 +30,8 @@ class User(Base):
     # False only for a password sign-up that hasn't typed its emailed code yet.
     email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     welcome_sent: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # "free" or "plus". Plus is granted by the admin until it can be bought.
+    plan: Mapped[str] = mapped_column(String(16), nullable=False, default="free", server_default="free")
     # Home country. It fixes the profile's one currency (see app/core/countries.py).
     country_code: Mapped[str] = mapped_column(String(2), nullable=False, server_default="PK")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")

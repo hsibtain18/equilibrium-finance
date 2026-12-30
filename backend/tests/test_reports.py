@@ -1,5 +1,7 @@
 from datetime import date
+from unittest.mock import patch
 
+from app.core.config import settings
 from tests.helpers import client, create_account, create_category, register_and_login
 
 
@@ -12,6 +14,7 @@ def _spend(headers, account_id, category_id, amount, on):
     assert res.status_code == 201, res.text
 
 
+@patch.object(settings, "plan_limits_enforce", False)  # fixed past dates, older than the free plan shows
 def test_monthly_report_totals_and_comparison() -> None:
     headers = register_and_login()["headers"]
     cash = create_account(headers, name="Cash", opening="50000")

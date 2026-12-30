@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -58,3 +60,8 @@ class PurgeTestAccountsResult(BaseModel):
     matched: int
     emails: list[str]
     deleted: int
+
+
+class SetPlanRequest(BaseModel):
+    email: str
+    plan: Literal["free", "plus"]

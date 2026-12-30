@@ -13,6 +13,7 @@ from app.schemas.admin_data import (
     PurgeTestAccountsResult,
     ResetUserRequest,
     ResetUserResult,
+    SetPlanRequest,
 )
 from app.services import data_reset
 from app.services.auth import AuthError
@@ -38,6 +39,16 @@ def post_reset_user(payload: ResetUserRequest, db: Session = Depends(get_db)) ->
         )
     except AuthError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+@router.post("/set-plan", response_model=SetPlanRequest)
+def post_set_plan(payload: SetPlanRequest, db: Session = Depends(get_db)) -> SetPlanRequest:
+    """Move an account to the free or USplit Plus plan. Plus can't be bought in the app yet."""
+    try:
+        data_reset.set_plan(db, payload.email, payload.plan)
+    except AuthError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    return payload
 
 
 @router.post("/purge-test-accounts", response_model=PurgeTestAccountsResult)
