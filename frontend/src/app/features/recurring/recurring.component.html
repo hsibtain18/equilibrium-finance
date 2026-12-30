@@ -8,7 +8,7 @@
       </div>
     </div>
     @if (rules().length) {
-      <button type="button" class="ghost-btn" [disabled]="busy() || preview()" (click)="runDue()">
+      <button type="button" class="ghost-btn" [disabled]="busy()" (click)="runDue()">
         <span class="material-symbols-outlined">bolt</span>
         {{ 'Post due now' | t }}
       </button>
@@ -64,11 +64,11 @@
             </div>
           </div>
           <div class="buttons">
-            <button type="button" class="pill" [disabled]="preview()" (click)="toggleActive(r)">
+            <button type="button" class="pill" (click)="toggleActive(r)">
               <span class="material-symbols-outlined">{{ r.is_active ? 'pause' : 'play_arrow' }}</span>
               {{ r.is_active ? ('Pause' | t) : ('Resume' | t) }}
             </button>
-            <button type="button" class="pill danger" [disabled]="preview()" (click)="remove(r)">
+            <button type="button" class="pill danger" (click)="remove(r)">
               <span class="material-symbols-outlined">delete</span>
               {{ 'Delete' | t }}
             </button>
@@ -145,7 +145,7 @@
       <span>{{ 'Note' | t }}</span>
       <input formControlName="note" [placeholder]="'Optional' | t" />
     </label>
-    <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid || preview()">
+    <button class="eq-cta-primary" type="submit" [disabled]="busy() || form.invalid">
       {{ 'Add recurring' | t }}
     </button>
   </form>

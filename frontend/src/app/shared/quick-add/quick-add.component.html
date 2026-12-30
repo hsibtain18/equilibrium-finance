@@ -106,7 +106,7 @@
     <button
       type="submit"
       class="eq-cta-primary"
-      [disabled]="submitting() || preview() || loading() || !accounts().length"
+      [disabled]="submitting() || loading() || !accounts().length"
     >
       {{ submitting() ? ('Saving…' | t) : ('Save' | t) }}
     </button>

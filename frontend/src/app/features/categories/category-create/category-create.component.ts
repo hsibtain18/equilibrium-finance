@@ -10,6 +10,7 @@ import { SampleBannerComponent, isSampleLock } from '../../../shared/sample-bann
 import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-category-create',
@@ -19,6 +20,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './category-create.component.scss',
 })
 export class CategoryCreateComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
@@ -54,7 +56,7 @@ export class CategoryCreateComponent implements OnInit {
   }
 
   async manage(category: CategoryPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const action = await this.actions.menu(category.name, [
       { id: 'edit', text: t('Rename') },
       { id: 'delete', text: t('Delete category'), destructive: true },
@@ -73,7 +75,7 @@ export class CategoryCreateComponent implements OnInit {
   }
 
   submit(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
       return;

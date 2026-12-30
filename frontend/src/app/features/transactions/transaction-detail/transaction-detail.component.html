@@ -26,7 +26,7 @@
         @if (row.added_by) {
           <p class="hint">{{ 'Added by {0}. Only they can change it.' | t: row.added_by }}</p>
         } @else if (canEdit() && !editing()) {
-          <button type="button" class="eq-cta-secondary edit" [disabled]="preview()" (click)="edit()">
+          <button type="button" class="eq-cta-secondary edit" (click)="edit()">
             <span class="material-symbols-outlined">edit</span> {{ 'Edit' | t }}
           </button>
         }
@@ -75,7 +75,7 @@
           </label>
           <div class="form-actions">
             <button class="eq-cta-secondary" type="button" (click)="editing.set(false)">{{ 'Cancel' | t }}</button>
-            <button class="eq-cta-primary" type="submit" [disabled]="saving() || preview()">
+            <button class="eq-cta-primary" type="submit" [disabled]="saving()">
               {{ saving() ? ('Saving…' | t) : ('Save changes' | t) }}
             </button>
           </div>
@@ -175,7 +175,7 @@
       </div>
 
       @if (canEdit()) {
-        <button type="button" class="danger" [disabled]="deleting() || preview()" (click)="remove()">
+        <button type="button" class="danger" [disabled]="deleting()" (click)="remove()">
           <span class="material-symbols-outlined">delete</span>
           {{ deleting() ? ('Deleting…' | t) : ('Delete transaction' | t) }}
         </button>

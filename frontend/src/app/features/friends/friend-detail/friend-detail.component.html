@@ -69,12 +69,12 @@
 
           <div class="actions">
             @if (theyOwe() > 0) {
-              <button type="button" class="eq-cta-primary" [disabled]="busy() || preview()" (click)="settle('they_owe')">
+              <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="settle('they_owe')">
                 <span class="material-symbols-outlined">payments</span> {{ 'They paid me' | t }}
               </button>
             }
             @if (iOwe() > 0) {
-              <button type="button" class="eq-cta-secondary" [disabled]="busy() || preview()" (click)="settle('i_owe')">
+              <button type="button" class="eq-cta-secondary" [disabled]="busy()" (click)="settle('i_owe')">
                 <span class="material-symbols-outlined flip">send</span> {{ 'I paid them' | t }}
               </button>
             }
@@ -96,7 +96,7 @@
                 <span class="material-symbols-outlined">chat</span> WhatsApp
               </button>
               @if (h.person.linked_user_id) {
-                <button type="button" class="eq-cta-primary" [disabled]="busy() || preview() || reminding()" (click)="remindInApp()">
+                <button type="button" class="eq-cta-primary" [disabled]="busy() || reminding()" (click)="remindInApp()">
                   <span class="material-symbols-outlined">notifications_active</span> {{ 'Send in app' | t }}
                 </button>
               }

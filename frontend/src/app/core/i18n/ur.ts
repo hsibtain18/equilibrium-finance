@@ -1132,5 +1132,9 @@ export const ur: Record<string, string> = {
   "{0} over": "{0} زیادہ",
   "You have spent {0} of {1} {2} on {3} this month ({4}%).": "آپ اس مہینے {3} پر {2} {1} میں سے {0} خرچ کر چکے ہیں ({4}%)۔",
   "Coming soon": "جلد آ رہا ہے",
-  "Receipt upload is coming soon.": "رسید اپلوڈ کرنا جلد آ رہا ہے۔"
+  "Receipt upload is coming soon.": "رسید اپلوڈ کرنا جلد آ رہا ہے۔",
+  "This is sample data": "یہ نمونے کا ڈیٹا ہے",
+  "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "آپ دیکھ سکتے ہیں، لیکن ابھی کچھ شامل یا تبدیل نہیں کر سکتے۔ اپنا حساب شروع کرنے کے لیے نمونے کا ڈیٹا صاف کریں۔ صرف نمونے کی اندراجات ہٹائی جاتی ہیں۔",
+  "Sample data cleared": "نمونے کا ڈیٹا صاف ہو گیا",
+  "Sample data is view-only. Clear it to add your own.": "نمونے کا ڈیٹا صرف دیکھنے کے لیے ہے۔ اپنا شامل کرنے کے لیے اسے صاف کریں۔"
 };

@@ -17,6 +17,7 @@ type Filter = 'all' | 'bills' | 'payments';
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { t } from '../../../core/i18n/t';
 import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-friend-detail',
@@ -26,6 +27,7 @@ import { FromServerPipe, TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './friend-detail.component.scss',
 })
 export class FriendDetailComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
@@ -92,7 +94,8 @@ export class FriendDetailComponent implements OnInit {
 
   async manage(): Promise<void> {
     const person = this.history()?.person;
-    if (!person || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (!person) return;
     const action = await this.actions.menu(person.display_name, [
       { id: 'edit', text: t('Edit details') },
       { id: 'delete', text: t('Delete friend'), destructive: true },
@@ -121,7 +124,8 @@ export class FriendDetailComponent implements OnInit {
   /** IOUs you wrote down yourself. Ones from shared expenses follow the expense. */
   async manageIou(event: HistoryEvent): Promise<void> {
     const id = event.iou_id;
-    if (!id || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (!id) return;
     const action = await this.actions.menu(event.title, [
       { id: 'edit', text: t('Edit amount or note') },
       { id: 'delete', text: t('Delete IOU'), destructive: true },
@@ -140,7 +144,8 @@ export class FriendDetailComponent implements OnInit {
   }
 
   async settle(direction: 'they_owe' | 'i_owe'): Promise<void> {
-    if (this.preview() || this.busy()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (this.busy()) return;
     const open = direction === 'they_owe' ? this.theyOwe() : this.iOwe();
     if (open <= 0) return;
     const name = this.history()?.person.display_name ?? 'them';
@@ -196,7 +201,8 @@ export class FriendDetailComponent implements OnInit {
 
   /** Sends the reminder inside the app and by email. Friends on the app only. */
   async remindInApp(): Promise<void> {
-    if (this.preview() || this.busy() || this.reminding()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (this.busy() || this.reminding()) return;
     const name = this.history()?.person.display_name ?? 'them';
     const ok = await this.confirm.ask({
       header: t('Remind {0}?', name),

@@ -16,7 +16,7 @@ export function isSampleLock(err: { status?: number; error?: { detail?: unknown 
       <span class="material-symbols-outlined">visibility</span>
       <p>
         <strong>{{ 'Preview only' | t }}</strong>
-        {{ 'Sample data is view-only, so saving is turned off.' | t }}
+        {{ 'Sample data is view-only. Clear it to add your own.' | t }}
       </p>
       <a routerLink="/home" [queryParams]="{ clearSample: 1 }">{{ 'Clear sample' | t }}</a>
     </aside>

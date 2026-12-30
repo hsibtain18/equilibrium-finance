@@ -15,6 +15,7 @@ import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-friends',
@@ -24,6 +25,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './friends.component.scss',
 })
 export class FriendsComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -111,7 +113,7 @@ export class FriendsComponent implements OnInit {
   }
 
   addPerson(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.personForm.invalid) {
       this.personForm.markAllAsTouched();
       return;
@@ -136,7 +138,7 @@ export class FriendsComponent implements OnInit {
   }
 
   addIou(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.iouForm.invalid) {
       this.iouForm.markAllAsTouched();
       return;
@@ -160,7 +162,7 @@ export class FriendsComponent implements OnInit {
   }
 
   async settle(iou: IouPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const raw = await this.confirm.askText({
       header: t('Settle up'),
       message: t('Remaining: {0}', this.cur.format(iou.remaining_amount)),

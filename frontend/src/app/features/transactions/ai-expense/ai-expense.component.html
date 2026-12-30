@@ -203,7 +203,7 @@
         <button type="button" class="eq-cta-secondary" (click)="backToCompose()" [disabled]="submitting()">
           {{ 'Edit text' | t }}
         </button>
-        <button type="button" class="eq-cta-primary" (click)="confirmAll()" [disabled]="submitting() || !canConfirm() || preview()">
+        <button type="button" class="eq-cta-primary" (click)="confirmAll()" [disabled]="submitting() || !canConfirm()">
           {{ submitting() ? ('Saving…' | t) : ('Confirm {0}' | t: pendingCount()) }}
         </button>
       </div>

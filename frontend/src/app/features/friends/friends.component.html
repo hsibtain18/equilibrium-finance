@@ -104,7 +104,7 @@
             <input formControlName="note" [placeholder]="'e.g. Dinner' | t" />
           </label>
         </div>
-        <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Save IOU' | t }}</button>
+        <button class="eq-cta-primary" type="submit">{{ 'Save IOU' | t }}</button>
       </form>
     }
 
@@ -174,7 +174,7 @@
                 {{ (iou.direction === 'they_owe' ? 1 : -1) * +iou.remaining_amount | money: null : true }}
               </p>
               @if (iou.status === 'open') {
-                <button type="button" class="pill-action" [class.primary]="iou.direction === 'i_owe'" [disabled]="preview()" (click)="settle(iou)">
+                <button type="button" class="pill-action" [class.primary]="iou.direction === 'i_owe'" (click)="settle(iou)">
                   {{ iou.direction === 'i_owe' ? ('Pay now' | t) : ('Settle' | t) }}
                 </button>
               }
@@ -227,7 +227,7 @@
         </label>
         <div class="two">
           <button type="button" class="eq-cta-secondary" (click)="showPersonForm.set(false)">{{ 'Cancel' | t }}</button>
-          <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Save person' | t }}</button>
+          <button class="eq-cta-primary" type="submit">{{ 'Save person' | t }}</button>
         </div>
       </form>
     }

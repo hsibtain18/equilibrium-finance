@@ -10,6 +10,7 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 import { amountWidthCh } from '../../../shared/money/money-format';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-account-create',
@@ -19,6 +20,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './account-create.component.scss',
 })
 export class AccountCreateComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   readonly widthCh = amountWidthCh;
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
@@ -50,7 +52,7 @@ export class AccountCreateComponent implements OnInit {
   }
 
   submit(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
       return;

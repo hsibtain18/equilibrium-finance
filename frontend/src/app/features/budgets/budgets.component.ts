@@ -13,6 +13,7 @@ import { MoneyPipe } from '../../shared/money/money.pipe';
 import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { dateLocale, t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 const CATEGORY_ICONS: [RegExp, string][] = [
   [/food|dining|restaurant|cafe/i, 'restaurant'],
@@ -34,6 +35,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
   styleUrl: './budgets.component.scss',
 })
 export class BudgetsComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -108,7 +110,8 @@ export class BudgetsComponent implements OnInit {
   }
 
   saveBudget(): void {
-    if (this.budgetForm.invalid || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (this.budgetForm.invalid) return;
     const v = this.budgetForm.getRawValue();
     this.ledger.createBudget({ ...v, limit_amount: v.limit_amount ?? 0 }).subscribe({
       next: () => {
@@ -120,7 +123,8 @@ export class BudgetsComponent implements OnInit {
   }
 
   saveSavings(): void {
-    if (this.savingsForm.invalid || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (this.savingsForm.invalid) return;
     const v = this.savingsForm.getRawValue();
     this.ledger.createSavings({ ...v, target_amount: v.target_amount ?? 0, current_amount: v.current_amount ?? 0 }).subscribe({
       next: () => {
@@ -133,7 +137,7 @@ export class BudgetsComponent implements OnInit {
   }
 
   async contribute(id: string): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const amount = await this.confirm.askText({
       header: t('Add to savings'),
       placeholder: t('Amount in {0}', this.cur.symbol()),
@@ -149,7 +153,7 @@ export class BudgetsComponent implements OnInit {
 
   /** Edit / withdraw / delete live behind one tap so the goal row stays uncluttered on a phone. */
   async manage(goal: SavingsPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const sheet = await this.sheets.create({
       header: goal.name,
       cssClass: 'eq-sheet',
@@ -217,7 +221,7 @@ export class BudgetsComponent implements OnInit {
   }
 
   async manageBudget(budget: BudgetPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const name = t(budget.category_name ?? 'Budget');
     const action = await this.sheets.create({
       header: name,
@@ -268,5 +272,10 @@ export class BudgetsComponent implements OnInit {
 
   iconFor(name: string | null): string {
     return CATEGORY_ICONS.find(([re]) => re.test(name ?? ''))?.[1] ?? 'category';
+  }
+
+  openBudgetForm(): void {
+    if (this.preview()) return void this.sampleLock.explain();
+    this.showBudgetForm.set(true);
   }
 }

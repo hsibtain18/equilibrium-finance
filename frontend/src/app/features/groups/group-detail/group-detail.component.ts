@@ -15,6 +15,7 @@ import { ItemActionsService } from '../../../shared/manage/item-actions.service'
 import { AvatarComponent } from '../../../shared/avatar/avatar.component';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-group-detail',
@@ -24,6 +25,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './group-detail.component.scss',
 })
 export class GroupDetailComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
   private readonly route = inject(ActivatedRoute);
   private readonly ledger = inject(LedgerService);
@@ -64,7 +66,7 @@ export class GroupDetailComponent implements OnInit {
   }
 
   async manage(group: GroupDetailPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const action = await this.actions.menu(group.name, [
       { id: 'edit', text: t('Rename') },
       { id: 'delete', text: t('Delete'), destructive: true },
@@ -85,7 +87,7 @@ export class GroupDetailComponent implements OnInit {
   }
 
   async addMember(group: GroupDetailPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const inTrip = new Set(group.members.map((m) => m.person_id));
     const people = await firstValueFrom(this.ledger.listPeople()).catch(() => null);
     if (!people) {
@@ -103,7 +105,8 @@ export class GroupDetailComponent implements OnInit {
 
   settle(): void {
     const current = this.detail();
-    if (!current || this.settling() || this.preview() || current.status === 'settled') return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (!current || this.settling() || current.status === 'settled') return;
     this.settling.set(true);
     this.ledger.settleGroup(current.id, t('Trip settle {0}', current.name)).subscribe({
       next: (detail) => {

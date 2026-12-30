@@ -75,7 +75,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting()">
       <span class="material-symbols-outlined">check</span>
       {{ submitting() ? ('Saving…' | t) : ('Save transaction' | t) }}
     </button>

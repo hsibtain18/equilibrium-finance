@@ -23,6 +23,7 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 import { localToday } from '../../../shared/date/local-date';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 export interface EditableDraft {
   /** Set on first save; see `client_key` on the create payloads. */
@@ -61,6 +62,7 @@ const ASK_EXAMPLES = [
   styleUrl: './ai-expense.component.scss',
 })
 export class AiExpenseComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
 
   get placeholderExample(): string {
@@ -243,7 +245,7 @@ export class AiExpenseComponent implements OnInit {
   }
 
   async confirmAll(): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.submitting() || !this.canConfirm()) return;
     this.submitting.set(true);
     this.error.set(null);

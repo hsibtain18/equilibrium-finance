@@ -165,7 +165,7 @@
         <p class="error" role="alert">{{ 'The split does not add up to the amount yet. Finish it to save.' | t }}</p>
       }
 
-      <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || preview() || split.splitIncomplete()">
+      <button class="eq-cta-primary save" type="submit" [disabled]="submitting() || split.splitIncomplete()">
         {{ submitting() ? ('Saving…' | t) : editId ? ('Save changes' | t) : ('Save transaction' | t) }}
       </button>
       <p class="sync-note">{{ 'Instant sync with your USplit ledger' | t }}</p>

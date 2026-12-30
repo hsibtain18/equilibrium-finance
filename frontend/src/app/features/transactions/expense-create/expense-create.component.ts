@@ -30,6 +30,7 @@ import { ExpenseSplit } from './expense-split';
 import { SplitCardComponent } from './split-card/split-card.component';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-expense-create',
@@ -50,6 +51,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './expense-create.component.scss',
 })
 export class ExpenseCreateComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   readonly receiptUpload = FEATURES.receiptUpload;
   private readonly soonToast = inject(ToastService);
   protected readonly cur = inject(CurrencyService);
@@ -192,7 +194,7 @@ export class ExpenseCreateComponent implements OnInit {
   }
 
   submit(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
       return;

@@ -1,45 +1,43 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, map, of, tap } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { firstValueFrom } from 'rxjs';
 
+import { ConfirmService } from '../../shared/confirm/confirm.service';
+import { ToastService } from '../../shared/toast/toast.service';
 import { LedgerService } from '../api/ledger.service';
 import { t } from '../i18n/t';
 
+/** Sample data is view-only: anything that would write explains that and offers to clear it. */
 @Injectable({ providedIn: 'root' })
 export class SampleLockService {
   private readonly ledger = inject(LedgerService);
   private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
+  private open: Promise<boolean> | null = null;
 
-  readonly locked = signal(false);
-  readonly message = signal(
-    t('Clear sample data first, then you can add or edit. Sample data is for exploring only.'),
-  );
-
-  /** Returns true when writes are allowed. */
-  ensureWritable(): Observable<boolean> {
-    return this.ledger.getOnboardingStatus().pipe(
-      map((ob) => !ob.sample_data_active),
-      tap((ok) => this.locked.set(!ok)),
-      catchError(() => {
-        // Fail closed: treat unknown status as locked so the UI does not invite writes.
-        this.locked.set(true);
-        return of(false);
-      }),
-    );
+  /** Shows the popup once, however many callers ask. Resolves true when the sample data was cleared. */
+  explain(): Promise<boolean> {
+    this.open ??= this.ask().finally(() => (this.open = null));
+    return this.open;
   }
 
-  clearAndContinue(continueUrl = '/home'): void {
-    this.ledger.clearSampleData().subscribe({
-      next: () => {
-        this.locked.set(false);
-        void this.router.navigateByUrl(continueUrl);
-      },
+  private async ask(): Promise<boolean> {
+    const clear = await this.confirm.ask({
+      header: t('This is sample data'),
+      message: t('You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.'),
+      confirmText: t('Clear sample data'),
     });
-  }
-
-  goHome(): void {
-    this.locked.set(false);
-    void this.router.navigateByUrl('/home');
+    if (!clear) return false;
+    try {
+      await firstValueFrom(this.ledger.clearSampleData());
+    } catch {
+      this.toast.error(t('Could not clear sample data.'));
+      return false;
+    }
+    this.toast.show(t('Sample data cleared'));
+    this.ledger.changed.next();
+    await this.router.navigateByUrl('/home');
+    return true;
   }
 }

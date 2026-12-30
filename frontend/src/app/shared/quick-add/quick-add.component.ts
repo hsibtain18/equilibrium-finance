@@ -17,6 +17,7 @@ import { ToastService } from '../toast/toast.service';
 import { localToday } from '../date/local-date';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-quick-add',
@@ -26,6 +27,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './quick-add.component.scss',
 })
 export class QuickAddComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
@@ -145,7 +147,11 @@ export class QuickAddComponent implements OnInit {
   }
 
   submit(): void {
-    if (this.preview() || this.submitting()) return;
+    if (this.preview()) {
+      void this.sampleLock.explain().then((cleared) => cleared && this.closed.emit());
+      return;
+    }
+    if (this.submitting()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -1132,5 +1132,9 @@ export const ar: Record<string, string> = {
   "{0} over": "تجاوز بمقدار {0}",
   "You have spent {0} of {1} {2} on {3} this month ({4}%).": "أنفقت {0} من {1} {2} على {3} هذا الشهر ({4}%).",
   "Coming soon": "قريبًا",
-  "Receipt upload is coming soon.": "رفع الإيصالات قريبًا."
+  "Receipt upload is coming soon.": "رفع الإيصالات قريبًا.",
+  "This is sample data": "هذه بيانات تجريبية",
+  "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "يمكنك التصفّح، لكن لا يمكنك الإضافة أو التعديل بعد. امسح البيانات التجريبية لتبدأ بياناتك. تُحذف الإدخالات التجريبية فقط.",
+  "Sample data cleared": "تم مسح البيانات التجريبية",
+  "Sample data is view-only. Clear it to add your own.": "البيانات التجريبية للعرض فقط. امسحها لإضافة بياناتك."
 };

@@ -62,7 +62,7 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting() || preview()">
+    <button class="eq-cta-primary cta" type="submit" [disabled]="submitting()">
       <span class="material-symbols-outlined">sync_alt</span>
       {{ submitting() ? ('Moving…' | t) : ('Transfer' | t) }}
     </button>

@@ -149,7 +149,7 @@
         }
       }
       @if (g.status !== 'settled' && g.balances.length) {
-        <button class="eq-cta-primary" type="button" [disabled]="settling() || preview()" (click)="settle()">
+        <button class="eq-cta-primary" type="button" [disabled]="settling()" (click)="settle()">
           <span class="material-symbols-outlined">check_circle</span>
           {{ 'Settle trip' | t }}
         </button>
@@ -159,7 +159,7 @@
     <section class="eq-card members">
       <div class="card-head">
         <h2>{{ 'Members' | t }}</h2>
-        @if (isOwner(g) && !preview()) {
+        @if (isOwner(g)) {
           <button type="button" class="add-member" (click)="addMember(g)">{{ 'Add member' | t }}</button>
         }
       </div>

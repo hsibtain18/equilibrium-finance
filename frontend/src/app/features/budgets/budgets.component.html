@@ -25,7 +25,7 @@
     <article class="eq-card summary">
       <p class="eq-label">{{ '{0} budget' | t: monthLabel }}</p>
       <p class="muted">{{ 'No category caps yet. Set a monthly limit for a category and its progress shows up here.' | t }}</p>
-      <button type="button" class="eq-cta-primary" [disabled]="preview()" (click)="showBudgetForm.set(true)">{{ 'Set a cap' | t }}</button>
+      <button type="button" class="eq-cta-primary" (click)="openBudgetForm()">{{ 'Set a cap' | t }}</button>
     </article>
   } @else {
   <article class="eq-card summary">
@@ -78,7 +78,7 @@
       </label>
       <div class="form-actions">
         <button type="button" class="eq-cta-secondary" (click)="showBudgetForm.set(false)">{{ 'Cancel' | t }}</button>
-        <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Save cap' | t }}</button>
+        <button class="eq-cta-primary" type="submit">{{ 'Save cap' | t }}</button>
       </div>
     </form>
   }
@@ -153,7 +153,7 @@
         </div>
         <div class="form-actions">
           <button type="button" class="eq-cta-secondary" (click)="showGoalForm.set(false)">{{ 'Cancel' | t }}</button>
-          <button class="eq-cta-primary" type="submit" [disabled]="preview()">{{ 'Add goal' | t }}</button>
+          <button class="eq-cta-primary" type="submit">{{ 'Add goal' | t }}</button>
         </div>
       </form>
     }
@@ -171,9 +171,9 @@
                 {{ '{0} of {1}' | t: (s.current_amount | money) : (s.target_amount | money) }}
               </span>
             </div>
-            <button type="button" class="eq-cta-secondary sm" [disabled]="preview()" (click)="contribute(s.id)">{{ 'Add money' | t }}</button>
+            <button type="button" class="eq-cta-secondary sm" (click)="contribute(s.id)">{{ 'Add money' | t }}</button>
           </div>
-          <button type="button" class="more-btn" [disabled]="preview()" (click)="manage(s)" [attr.aria-label]="'Manage {0}' | t: s.name">
+          <button type="button" class="more-btn" (click)="manage(s)" [attr.aria-label]="'Manage {0}' | t: s.name">
             <span class="material-symbols-outlined">more_vert</span>
           </button>
         </li>

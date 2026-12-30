@@ -11,6 +11,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { AvatarComponent } from '../../shared/avatar/avatar.component';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-groups',
@@ -20,6 +21,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './groups.component.scss',
 })
 export class GroupsComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);
 
@@ -69,7 +71,7 @@ export class GroupsComponent implements OnInit {
   }
 
   create(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

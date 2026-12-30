@@ -20,6 +20,7 @@ import { MoneyInputDirective } from '../../../shared/money/money-input.directive
 import { t } from '../../../core/i18n/t';
 import { fromServer } from '../../../core/i18n/server-text';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { SampleLockService } from '../../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-transaction-detail',
@@ -29,6 +30,7 @@ import { TPipe } from '../../../core/i18n/t.pipe';
   styleUrl: './transaction-detail.component.scss',
 })
 export class TransactionDetailComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   readonly receiptUpload = FEATURES.receiptUpload;
   private readonly soonToast = inject(ToastService);
   protected readonly cur = inject(CurrencyService);
@@ -148,7 +150,8 @@ export class TransactionDetailComponent implements OnInit {
 
   edit(): void {
     const txn = this.txn();
-    if (!txn || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (!txn) return;
     if (txn.txn_type === 'expense') {
       void this.router.navigate(['/expenses', txn.id, 'edit']);
       return;
@@ -211,7 +214,7 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   save(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const current = this.txn();
     if (!current || this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -250,7 +253,8 @@ export class TransactionDetailComponent implements OnInit {
 
   remove(): void {
     const current = this.txn();
-    if (!current || this.preview() || this.deleting()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (!current || this.deleting()) return;
     this.deleting.set(true);
     this.actions.remove([current]).subscribe((outcome) => {
       this.deleting.set(false);
@@ -263,7 +267,7 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   onReceiptSelected(event: Event): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const current = this.txn();
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];

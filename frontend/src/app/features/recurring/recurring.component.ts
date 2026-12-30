@@ -13,6 +13,7 @@ import { MoneyInputDirective } from '../../shared/money/money-input.directive';
 import { localToday } from '../../shared/date/local-date';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 @Component({
   selector: 'app-recurring',
@@ -22,6 +23,7 @@ import { TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './recurring.component.scss',
 })
 export class RecurringComponent implements OnInit {
+  private readonly sampleLock = inject(SampleLockService);
   /** "Every month", "Every 2 weeks". */
   every(rule: { frequency: string; interval: number }): string {
     const one: Record<string, string> = { daily: t('day'), weekly: t('week'), monthly: t('month'), yearly: t('year') };
@@ -77,7 +79,8 @@ export class RecurringComponent implements OnInit {
   }
 
   save(): void {
-    if (this.form.invalid || this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
+    if (this.form.invalid) return;
     this.busy.set(true);
     this.error.set(null);
     const v = this.form.getRawValue();
@@ -108,7 +111,7 @@ export class RecurringComponent implements OnInit {
   }
 
   toggleActive(rule: RecurringPublic): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     this.ledger.updateRecurring(rule.id, { is_active: !rule.is_active }).subscribe({
       next: () => this.reload(),
       error: (err) => this.error.set(apiErrorMessage(err, t('Update failed'))),
@@ -116,7 +119,7 @@ export class RecurringComponent implements OnInit {
   }
 
   async remove(rule: RecurringPublic): Promise<void> {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     const ok = await this.confirm.ask({
       header: t('Delete recurring?'),
       message: t('“{0}” will stop being logged.', rule.merchant || rule.note || rule.frequency),
@@ -131,7 +134,7 @@ export class RecurringComponent implements OnInit {
   }
 
   runDue(): void {
-    if (this.preview()) return;
+    if (this.preview()) return void this.sampleLock.explain();
     this.busy.set(true);
     this.notice.set(null);
     this.ledger.runDueRecurring().subscribe({

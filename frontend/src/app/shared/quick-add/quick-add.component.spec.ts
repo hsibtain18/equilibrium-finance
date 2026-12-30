@@ -7,6 +7,7 @@ import { LedgerService } from '../../core/api/ledger.service';
 import { LocalOfflineDraft } from '../../core/offline/offline-db';
 import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { QuickAddComponent } from './quick-add.component';
+import { SampleLockService } from '../../core/onboarding/sample-lock.service';
 
 describe('QuickAddComponent', () => {
   let fixture: ComponentFixture<QuickAddComponent>;
@@ -101,11 +102,13 @@ describe('QuickAddComponent', () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  it('does not save while sample data is active', () => {
+  it('does not save while sample data is active, and says why', () => {
     setup(true);
+    const explain = spyOn(TestBed.inject(SampleLockService), 'explain').and.resolveTo(false);
     const c = fixture.componentInstance;
     c.form.patchValue({ amount: 450 });
     c.submit();
     expect(ledger.createExpense).not.toHaveBeenCalled();
+    expect(explain).toHaveBeenCalled();
   });
 });

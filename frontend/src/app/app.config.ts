@@ -8,6 +8,7 @@ import { retryInterceptor } from './core/api/retry.interceptor';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { language } from './core/i18n/t';
 import { SecureStore } from './core/native/secure-store';
+import { sampleLockInterceptor } from './core/onboarding/sample-lock.interceptor';
 import { offlineReadInterceptor } from './core/offline/offline-read.interceptor';
 import { routes } from './app.routes';
 
@@ -24,6 +25,6 @@ export const appConfig: ApplicationConfig = {
     }),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor])),
+    provideHttpClient(withInterceptors([sampleLockInterceptor, offlineReadInterceptor, cacheInterceptor, authInterceptor, retryInterceptor])),
   ],
 };
