@@ -1181,5 +1181,6 @@ export const ur: Record<string, string> = {
   "In-app and email reminders": "ایپ اور ای میل یاد دہانیاں",
   "The free plan shows the last {0} months.": "مفت پلان میں پچھلے {0} مہینے دکھائے جاتے ہیں۔",
   "{0} of {1} free reminders used this month.": "اس مہینے {1} میں سے {0} مفت یاد دہانیاں استعمال ہوئیں۔",
-  "Free plan: {0} of {1} used.": "مفت پلان: {1} میں سے {0} استعمال ہوئے۔"
+  "Free plan: {0} of {1} used.": "مفت پلان: {1} میں سے {0} استعمال ہوئے۔",
+  "{0}.": "{0}۔"
 };

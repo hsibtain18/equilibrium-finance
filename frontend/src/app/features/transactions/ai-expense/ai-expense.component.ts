@@ -103,7 +103,7 @@ export class AiExpenseComponent implements OnInit {
   });
 
   private explainQuota(): void {
-    void this.limits.explain(`${this.quotaLabel()}.`);
+    void this.limits.explain(t('{0}.', this.quotaLabel()));
   }
 
   ngOnInit(): void {

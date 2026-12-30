@@ -1181,5 +1181,6 @@ export const ar: Record<string, string> = {
   "In-app and email reminders": "تذكيرات داخل التطبيق وبالبريد",
   "The free plan shows the last {0} months.": "تعرض الخطة المجانية آخر {0} أشهر.",
   "{0} of {1} free reminders used this month.": "استُخدم {0} من {1} تذكيرات مجانية هذا الشهر.",
-  "Free plan: {0} of {1} used.": "الخطة المجانية: استُخدم {0} من {1}."
+  "Free plan: {0} of {1} used.": "الخطة المجانية: استُخدم {0} من {1}.",
+  "{0}.": "{0}."
 };
