@@ -15,7 +15,7 @@ from app.models.user import User
 from app.schemas.v1_extra import IouCreate, IouPublic, PersonCreate, PersonPublic, SettleIou
 from app.services.auth import AuthError
 from app.services.ledger import credit_settlement
-from app.services.profile import user_currency
+from app.services.profile import user_currency, user_money
 from app.services.shared_view import friend_avatars, person_public
 
 
@@ -82,7 +82,7 @@ def create_iou(db: Session, user_id: UUID, payload: IouCreate) -> Iou:
         status="open",
     )
     db.add(iou)
-    owed = f"{user_currency(db, user_id)} {amount}"
+    owed = user_money(db, user_id, amount)
     db.add(
         AppNotification(
             user_id=user_id,

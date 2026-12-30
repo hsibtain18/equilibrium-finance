@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.countries import format_money
 from app.models.audit import AppNotification
 from app.models.iou import Iou
 from app.models.person import Person
@@ -176,9 +177,9 @@ def ensure_iou_from_split(
     )
     db.add(iou)
     body = (
-        f"{person.display_name} owes you {currency} {amount}"
+        f"{person.display_name} owes you {format_money(amount, currency)}"
         if direction == "they_owe"
-        else f"You owe {person.display_name} {currency} {amount}"
+        else f"You owe {person.display_name} {format_money(amount, currency)}"
     )
     db.add(
         AppNotification(
