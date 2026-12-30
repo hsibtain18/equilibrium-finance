@@ -1136,5 +1136,6 @@ export const ar: Record<string, string> = {
   "This is sample data": "هذه بيانات تجريبية",
   "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "يمكنك التصفّح، لكن لا يمكنك الإضافة أو التعديل بعد. امسح البيانات التجريبية لتبدأ بياناتك. تُحذف الإدخالات التجريبية فقط.",
   "Sample data cleared": "تم مسح البيانات التجريبية",
-  "Sample data is view-only. Clear it to add your own.": "البيانات التجريبية للعرض فقط. امسحها لإضافة بياناتك."
+  "Sample data is view-only. Clear it to add your own.": "البيانات التجريبية للعرض فقط. امسحها لإضافة بياناتك.",
+  "Pick your language, country and theme. Your country chooses the currency.": "اختر لغتك وبلدك والمظهر. يحدّد بلدك العملة."
 };

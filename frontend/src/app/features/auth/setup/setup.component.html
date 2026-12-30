@@ -1,11 +1,27 @@
 <section class="setup">
   <p class="brand">USplit</p>
   <h1>{{ 'Set up your account' | t }}</h1>
-  <p class="lead">{{ 'Your country chooses the currency. You can also pick a light or dark theme.' | t }}</p>
+  <p class="lead">{{ 'Pick your language, country and theme. Your country chooses the currency.' | t }}</p>
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
   }
+
+  <h2>{{ 'Language' | t }}</h2>
+  <div class="languages" role="radiogroup" [attr.aria-label]="'Language' | t">
+    @for (l of languages; track l.code) {
+      <button
+        type="button"
+        role="radio"
+        [class.on]="language === l.code"
+        [attr.aria-checked]="language === l.code"
+        [attr.lang]="l.code"
+        (click)="pickLanguage(l.code)"
+      >
+        {{ l.name }}
+      </button>
+    }
+  </div>
 
   <h2>{{ 'Country' | t }}</h2>
   <div class="countries" role="radiogroup" [attr.aria-label]="'Country' | t">

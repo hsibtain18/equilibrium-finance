@@ -5,7 +5,11 @@ import { FALLBACK_COUNTRIES, CountryOption } from '../../../core/auth/auth.model
 import { AuthService } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/guards/return-url';
 import { ThemeService } from '../../../core/theme/theme.service';
+import { LANGUAGES, Language, chooseLanguage, language } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
+
+/** Changing language reloads the page; a country already tapped is kept across that. */
+const PICKED_COUNTRY = 'eq_setup_country';
 
 /** Shown once, after Google sign-in creates an account. Country fixes the currency. */
 @Component({
@@ -22,13 +26,15 @@ export class SetupComponent implements OnInit {
   readonly theme = inject(ThemeService);
 
   readonly countries = signal<CountryOption[]>(FALLBACK_COUNTRIES);
-  readonly country = signal(this.auth.currentUser()?.country_code ?? 'PK');
+  readonly country = signal(sessionStorage.getItem(PICKED_COUNTRY) ?? this.auth.currentUser()?.country_code ?? 'PK');
+  readonly languages = LANGUAGES;
+  readonly language = language();
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
   ngOnInit(): void {
     this.auth.loadMe().subscribe({
-      next: (user) => this.country.set(user.country_code),
+      next: (user) => this.country.set(sessionStorage.getItem(PICKED_COUNTRY) ?? user.country_code),
       error: () => undefined,
     });
     this.auth.listCountries().subscribe({
@@ -37,7 +43,12 @@ export class SetupComponent implements OnInit {
     });
   }
 
+  pickLanguage(code: Language): void {
+    if (code !== this.language) chooseLanguage(code);
+  }
+
   pickCountry(code: string): void {
+    sessionStorage.setItem(PICKED_COUNTRY, code);
     this.country.set(code);
   }
 
@@ -59,6 +70,7 @@ export class SetupComponent implements OnInit {
   }
 
   private leave(): void {
+    sessionStorage.removeItem(PICKED_COUNTRY);
     const next = safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
     void this.router.navigateByUrl(next, { replaceUrl: true });
   }

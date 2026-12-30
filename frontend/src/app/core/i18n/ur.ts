@@ -1136,5 +1136,6 @@ export const ur: Record<string, string> = {
   "This is sample data": "یہ نمونے کا ڈیٹا ہے",
   "You can look around, but not add or change anything yet. Clear the sample data to start your own. Only the sample entries are removed.": "آپ دیکھ سکتے ہیں، لیکن ابھی کچھ شامل یا تبدیل نہیں کر سکتے۔ اپنا حساب شروع کرنے کے لیے نمونے کا ڈیٹا صاف کریں۔ صرف نمونے کی اندراجات ہٹائی جاتی ہیں۔",
   "Sample data cleared": "نمونے کا ڈیٹا صاف ہو گیا",
-  "Sample data is view-only. Clear it to add your own.": "نمونے کا ڈیٹا صرف دیکھنے کے لیے ہے۔ اپنا شامل کرنے کے لیے اسے صاف کریں۔"
+  "Sample data is view-only. Clear it to add your own.": "نمونے کا ڈیٹا صرف دیکھنے کے لیے ہے۔ اپنا شامل کرنے کے لیے اسے صاف کریں۔",
+  "Pick your language, country and theme. Your country chooses the currency.": "اپنی زبان، ملک اور تھیم چنیں۔ کرنسی آپ کے ملک کے مطابق ہوگی۔"
 };
