@@ -65,3 +65,4 @@ backend/uploads/
 # Firebase: the app's config and the server's private key
 google-services.json
 *firebase-adminsdk*.json
+client_secret*.json
