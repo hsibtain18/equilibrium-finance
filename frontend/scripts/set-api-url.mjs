@@ -1,6 +1,6 @@
 // Points the production build at the deployed API.
 //
-//   NG_APP_API_BASE_URL=https://usplit-api.onrender.com node scripts/set-api-url.mjs
+//   NG_APP_API_BASE_URL=https://equilibrium-api.onrender.com node scripts/set-api-url.mjs
 //
 // The value may be the API origin or the full /api/v1 URL. Cloudflare Pages / Vercel run this before
 // `ng build`, so the URL lives in the host's settings and not in git.
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const raw = (process.env.NG_APP_API_BASE_URL ?? '').trim();
 if (!raw) {
-  console.error('NG_APP_API_BASE_URL is not set (e.g. https://usplit-api.onrender.com).');
+  console.error('NG_APP_API_BASE_URL is not set (e.g. https://equilibrium-api.onrender.com).');
   process.exit(1);
 }
 

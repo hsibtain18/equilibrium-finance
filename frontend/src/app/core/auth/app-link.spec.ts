@@ -1,7 +1,7 @@
 import { incomingAppRoute, markSocialStart, socialReturnRoute } from './app-link';
 
 describe('socialReturnRoute', () => {
-  const back = 'app.usplit://auth/social/callback?code=abc_-123';
+  const back = 'com.usplit.app://auth/social/callback?code=abc_-123';
 
   afterEach(() => localStorage.removeItem('eq_social_started'));
 
@@ -13,7 +13,7 @@ describe('socialReturnRoute', () => {
 
   it('passes a Google error on to the sign-in screen', () => {
     markSocialStart();
-    expect(socialReturnRoute('app.usplit://auth/login?error=oauth_denied')).toBe(
+    expect(socialReturnRoute('com.usplit.app://auth/login?error=oauth_denied')).toBe(
       '/auth/login?error=oauth_denied',
     );
   });
@@ -26,14 +26,14 @@ describe('socialReturnRoute', () => {
 
   it('opens an invite on the sign-up screen without a Google sign-in in progress', () => {
     const link =
-      'app.usplit://auth/register?email=a%40b.com&invite=tok&country=PK';
+      'com.usplit.app://auth/register?email=a%40b.com&invite=tok&country=PK';
     expect(incomingAppRoute(link)).toBe('/auth/register?email=a%40b.com&invite=tok&country=PK');
     expect(incomingAppRoute('https://usplit.app/join/friends/add')).toBe('/friends/add');
   });
 
   it('ignores other links', () => {
     markSocialStart();
-    expect(socialReturnRoute('app.usplit://settings?x=1')).toBeNull();
+    expect(socialReturnRoute('com.usplit.app://settings?x=1')).toBeNull();
     expect(socialReturnRoute('https://example.com/auth/social/callback?code=abc')).toBeNull();
     expect(socialReturnRoute(back)).not.toBeNull();
   });

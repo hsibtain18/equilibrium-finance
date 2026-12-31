@@ -215,7 +215,7 @@ def test_sign_in_started_in_the_app_returns_to_the_app(monkeypatch) -> None:
 
     client.get("/api/v1/auth/social/google/start?client=app", follow_redirects=False)
     back = client.get("/api/v1/auth/social/google/callback?error=access_denied", follow_redirects=False)
-    assert back.headers["location"] == "app.usplit://auth/login?error=oauth_denied"
+    assert back.headers["location"] == "com.usplit.app://auth/login?error=oauth_denied"
 
     client.get("/api/v1/auth/social/google/start", follow_redirects=False)
     web = client.get("/api/v1/auth/social/google/callback?error=access_denied", follow_redirects=False)

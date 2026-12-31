@@ -1,4 +1,4 @@
-package app.usplit;
+package com.usplit.app;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;

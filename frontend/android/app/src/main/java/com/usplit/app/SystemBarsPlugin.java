@@ -1,4 +1,4 @@
-package app.usplit;
+package com.usplit.app;
 
 import android.graphics.Color;
 import android.view.Window;

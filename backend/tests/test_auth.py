@@ -29,16 +29,16 @@ def test_register_emails_the_account_details() -> None:
 def test_an_email_link_opens_the_app_on_that_screen() -> None:
     opened = client.get("/join/friends/add", follow_redirects=False)
     assert opened.status_code == 302
-    assert opened.headers["location"] == "app.usplit://friends/add"
+    assert opened.headers["location"] == "com.usplit.app://friends/add"
     invited = client.get(
         "/join/auth/register",
         params={"email": "friend@example.com", "invite": "tok", "country": "PK"},
         follow_redirects=False,
     )
-    assert invited.headers["location"].startswith("app.usplit://auth/register?")
+    assert invited.headers["location"].startswith("com.usplit.app://auth/register?")
     assert "invite=tok" in invited.headers["location"]
     blocked = client.get("/join/https://evil.example", follow_redirects=False)
-    assert blocked.headers["location"] == "app.usplit://auth/login"
+    assert blocked.headers["location"] == "com.usplit.app://auth/login"
 
 
 def test_login_and_me() -> None:

@@ -8,10 +8,10 @@ if (keystoreFile.exists()) {
 }
 
 android {
-    namespace "app.usplit"
+    namespace "com.usplit.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.usplit"
+        applicationId "com.usplit.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

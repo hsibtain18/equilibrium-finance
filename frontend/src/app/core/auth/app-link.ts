@@ -1,5 +1,5 @@
 /** The app's URL scheme. The Android intent-filter and APP_SCHEME in the API must match it. */
-export const APP_SCHEME = 'app.usplit';
+export const APP_SCHEME = 'com.usplit.app';
 
 const STARTED_KEY = 'eq_social_started';
 /** As long as the API keeps a Google sign-in open. */

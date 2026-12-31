@@ -220,7 +220,7 @@ APP_BASE_URL=http://localhost:4200   # used for links inside emails
 
 The Android app gets a notification for three things: a friend request, an expense added to a group or trip, and an expense split with you. It needs a free Firebase project:
 
-1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `app.usplit` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
+1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `com.usplit.app` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
 2. Project settings > Service accounts > Generate new private key. Paste the file's contents into `FIREBASE_SERVICE_ACCOUNT_JSON` on Render.
 
 Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase.
@@ -244,7 +244,7 @@ Fill in the values Render asks for:
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Neon string, `postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require` |
-| `CORS_ORIGINS` | the app URL, e.g. `https://usplit.pages.dev` (comma separated for more) |
+| `CORS_ORIGINS` | the app URL, e.g. `https://equilibrium.pages.dev` (comma separated for more) |
 | `APP_BASE_URL` | the same app URL (used in links inside emails) |
 | `LLM_API_KEY` | your DeepSeek key (leave empty to run without AI) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional, for Google sign-in |
@@ -256,7 +256,7 @@ Fill in the values Render asks for:
 - Root directory: `frontend`
 - Build command: `npm ci && node scripts/set-api-url.mjs && npm run build`
 - Output directory: `dist/frontend/browser`
-- Variable: `NG_APP_API_BASE_URL` = your Render URL, e.g. `https://usplit-api.onrender.com`
+- Variable: `NG_APP_API_BASE_URL` = your Render URL, e.g. `https://equilibrium-api.onrender.com`
 
 Then put the Pages URL into `CORS_ORIGINS` and `APP_BASE_URL` on Render and redeploy.
 

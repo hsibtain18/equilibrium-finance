@@ -1,4 +1,4 @@
-package app.usplit;
+package com.usplit.app;
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;

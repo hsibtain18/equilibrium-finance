@@ -35,12 +35,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Google sign-in and email links return through app.usplit://... -->
+            <!-- Google sign-in and email links return through com.usplit.app://... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="app.usplit" />
+                <data android:scheme="com.usplit.app" />
             </intent-filter>
 
             <!-- The same links, once usplit.app points at this app. -->
