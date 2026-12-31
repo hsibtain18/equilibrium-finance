@@ -223,7 +223,7 @@ The Android app gets a notification for three things: a friend request, an expen
 1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `com.usplit.app` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
 2. Project settings > Service accounts > Generate new private key. Paste the file's contents into `FIREBASE_SERVICE_ACCOUNT_JSON` on Render.
 
-Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase.
+Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase. Step by step, with testing and troubleshooting: [docs/push-notifications-setup.md](docs/push-notifications-setup.md).
 
 ## Privacy policy
 
