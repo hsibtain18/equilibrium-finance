@@ -216,6 +216,15 @@ APP_BASE_URL=http://localhost:4200   # used for links inside emails
 - only group members and mutually-accepted friends are notified; name-only contacts are never emailed
 - the person who added it is not notified about their own expense
 
+## Phone notifications
+
+The Android app gets a notification for three things: a friend request, an expense added to a group or trip, and an expense split with you. It needs a free Firebase project:
+
+1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `com.equilibrium.finance` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
+2. Project settings > Service accounts > Generate new private key. Paste the file's contents into `FIREBASE_SERVICE_ACCOUNT_JSON` on Render.
+
+Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase.
+
 ## Languages
 
 The app is in English, Urdu and Arabic, the last two laid out right to left. The English text is the key: wrap new text in `t('…')` or `{{ '…' | t }}` and add it to `frontend/src/app/core/i18n/ur.ts` and `ar.ts`. Sentences the server writes with names or amounts in them go in `server-text.ts`. `npm run check:i18n` fails when a translation is missing. Emails and AI replies are in English.

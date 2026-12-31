@@ -1269,5 +1269,6 @@ export const ar: Record<string, string> = {
   "Not posted yet ({0})": "لم تُسجَّل بعد ({0})",
   "Sent when you're connected. Balances and totals don't include them yet.": "تُرسل عند عودة الاتصال. الأرصدة والمجاميع لا تشملها بعد.",
   "Couldn't reach the server. It will keep trying.": "تعذّر الوصول إلى الخادم. ستستمر المحاولة.",
-  "Last 31 days, as saved on this phone {0}.": "آخر 31 يومًا، كما حُفظت على هذا الهاتف في {0}."
+  "Last 31 days, as saved on this phone {0}.": "آخر 31 يومًا، كما حُفظت على هذا الهاتف في {0}.",
+  "Friends and shared expenses": "الأصدقاء والمصروفات المشتركة"
 };

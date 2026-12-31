@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.countries import normalize_country
@@ -15,6 +15,7 @@ from app.core.security import (
     verify_password,
 )
 from app.models.refresh_token import RefreshToken
+from app.models.settings import PushSubscription
 from app.models.user import User
 from app.schemas.auth import TokenResponse
 
@@ -91,7 +92,9 @@ def revoke_all_refresh_tokens(db: Session, user_id) -> None:
     ).all()
     for row in rows:
         row.revoked_at = now
-    if rows:
+    # Signed out everywhere, so no phone should keep getting this person's alerts.
+    phones = db.execute(delete(PushSubscription).where(PushSubscription.user_id == user_id)).rowcount
+    if rows or phones:
         db.commit()
 
 

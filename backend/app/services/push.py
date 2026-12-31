@@ -236,9 +236,3 @@ def register_device(db: Session, user_id: UUID, token: str, *, lang: str = "en")
         db.add(PushSubscription(user_id=user_id, endpoint=token, keys_json=meta, enabled=True))
     db.commit()
 
-
-def unregister_device(db: Session, user_id: UUID, token: str) -> None:
-    db.execute(
-        delete(PushSubscription).where(PushSubscription.user_id == user_id, PushSubscription.endpoint == token)
-    )
-    db.commit()

@@ -1269,5 +1269,6 @@ export const ur: Record<string, string> = {
   "Not posted yet ({0})": "ابھی درج نہیں ہوئے ({0})",
   "Sent when you're connected. Balances and totals don't include them yet.": "انٹرنیٹ ملتے ہی بھیج دیے جائیں گے۔ بیلنس اور میزان میں ابھی شامل نہیں۔",
   "Couldn't reach the server. It will keep trying.": "سرور سے رابطہ نہ ہو سکا۔ کوشش جاری رہے گی۔",
-  "Last 31 days, as saved on this phone {0}.": "پچھلے 31 دن، جیسا {0} کو اس فون پر محفوظ ہوا۔"
+  "Last 31 days, as saved on this phone {0}.": "پچھلے 31 دن، جیسا {0} کو اس فون پر محفوظ ہوا۔",
+  "Friends and shared expenses": "دوست اور مشترکہ خرچ"
 };

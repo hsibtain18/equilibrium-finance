@@ -277,10 +277,6 @@ class PushRegister(BaseModel):
     lang: str = Field(default="en", max_length=8)
 
 
-class PushUnregister(BaseModel):
-    endpoint: str = Field(min_length=8, max_length=1000)
-
-
 class SettingsPublic(BaseModel):
     hide_balances: bool = False
     display_name: str | None = None

@@ -116,7 +116,7 @@ def test_phone_moves_to_whoever_signed_in_last_and_stops_after_sign_out() -> Non
     assert _sent_to(token) == []
 
     zed = register_and_login(full_name="Zed")
-    res = client.post("/api/v1/push/unregister", headers=ali["headers"], json={"endpoint": token})
+    res = client.post("/api/v1/auth/logout", headers=ali["headers"], json={})
     assert res.status_code == 204
     client.post("/api/v1/friends/requests", headers=zed["headers"], json={"email": ali["email"]})
     assert _sent_to(token) == []

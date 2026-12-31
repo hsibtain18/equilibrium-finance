@@ -22,6 +22,10 @@ const config: CapacitorConfig = {
       smallIcon: 'ic_stat_usplit',
       iconColor: '#1F6F5C',
     },
+    PushNotifications: {
+      // Show server alerts while the app is open too.
+      presentationOptions: ['alert', 'sound'],
+    },
     StatusBar: {
       style: 'DARK',
     },

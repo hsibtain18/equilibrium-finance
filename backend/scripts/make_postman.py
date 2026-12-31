@@ -171,7 +171,6 @@ BODIES: dict[tuple[str, str], object] = {
     ("patch", "/recurring/{rule_id}"): {"is_active": False},
     ("post", "/offline-drafts"): {"payload_json": "{\"merchant\":\"Offline coffee\",\"amount\":\"300\"}"},
     ("post", "/push/register"): {"endpoint": "firebase-device-token", "lang": "en"},
-    ("post", "/push/unregister"): {"endpoint": "firebase-device-token"},
     ("patch", "/settings"): {"hide_balances": False},
     ("post", "/onboarding/sample-data/populate"): {"country_code": "{{country_code}}"},
     ("post", "/ai/parse-expense"): {"text": "Paid 500 for lunch"},

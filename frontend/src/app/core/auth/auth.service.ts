@@ -17,6 +17,7 @@ import {
 import { API_BASE_URL } from '../api/api-config';
 import { SecureStore } from '../native/secure-store';
 import { clearAllLocalDrafts, clearLocalDraftsForUser } from '../offline/offline-db';
+import { PushService } from '../notifications/push.service';
 import { clearSaved } from '../offline/saved-copy';
 import { CurrencyService } from '../currency/currency.service';
 import {
@@ -37,6 +38,7 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly currency = inject(CurrencyService);
   private readonly store = inject(SecureStore);
+  private readonly push = inject(PushService);
 
   private readonly accessToken = signal<string | null>(this.store.get(ACCESS_KEY));
   private readonly userSignal = signal<UserPublic | null>(null);
@@ -181,6 +183,8 @@ export class AuthService {
    * expired session cannot lose them.
    */
   logout({ discardUnsent = false } = {}): void {
+    // Stops alerts even when the server cannot be told.
+    this.push.release();
     const refresh = this.store.get(REFRESH_KEY);
     const access = this.accessToken();
     const userId = this.getUserId();

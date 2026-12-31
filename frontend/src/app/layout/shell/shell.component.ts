@@ -30,6 +30,7 @@ import { ToastService } from '../../shared/toast/toast.service';
 import { clearApiCache } from '../../core/api/cache.interceptor';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { DeviceAlertsService } from '../../core/notifications/device-alerts.service';
+import { PushService } from '../../core/notifications/push.service';
 import { t } from '../../core/i18n/t';
 import { TPipe } from '../../core/i18n/t.pipe';
 
@@ -74,6 +75,7 @@ export class ShellComponent implements OnInit {
   private readonly offlineData = inject(OfflineDataService);
   private readonly router = inject(Router);
   private readonly alerts = inject(DeviceAlertsService);
+  private readonly push = inject(PushService);
   /** Create/edit screens already are the "add" flow, so the floating + would only cover their fields. */
   private readonly url = toSignal(
     this.router.events.pipe(
@@ -119,6 +121,7 @@ export class ShellComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    void this.push.start();
     this.offline.startAutoSync();
     this.offlineData.start();
     this.alerts.start();
