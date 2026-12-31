@@ -3,6 +3,7 @@ import { Injector, inject } from '@angular/core';
 import { tap } from 'rxjs';
 
 import { isSampleLock } from '../../shared/sample-banner/sample-banner.component';
+import { isQuiet } from './sample-lock.context';
 import { SampleLockService } from './sample-lock.service';
 
 /** A safety net for screens with no check of their own: the server's refusal opens the same popup. */
@@ -11,7 +12,7 @@ export const sampleLockInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     tap({
       error: (err) => {
-        if (isSampleLock(err)) void injector.get(SampleLockService).explain();
+        if (isSampleLock(err) && !isQuiet(req.context)) void injector.get(SampleLockService).explain();
       },
     }),
   );

@@ -16,6 +16,7 @@ from app.services.auth import AuthError
 from app.services.gaps import register_push
 from app.services.notifications import list_notifications, mark_notification_read
 from app.services.offline_drafts import (
+    has_queued_drafts,
     list_offline_drafts,
     push_offline_drafts,
     queue_offline_draft,
@@ -68,8 +69,11 @@ def post_draft(
 @router.post("/offline-drafts/push")
 def post_push_drafts(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_ledger_writable),
+    current_user: User = Depends(get_current_user),
 ) -> dict:
+    # The app calls this every time it starts, so with nothing waiting there is nothing to refuse.
+    if has_queued_drafts(db, current_user.id):
+        require_ledger_writable(db, current_user)
     try:
         return push_offline_drafts(db, current_user.id)
     except AuthError as exc:

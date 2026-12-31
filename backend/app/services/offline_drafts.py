@@ -37,6 +37,11 @@ def list_offline_drafts(db: Session, user_id: UUID) -> list[OfflineDraftPublic]:
     return [OfflineDraftPublic.model_validate(d) for d in rows]
 
 
+def has_queued_drafts(db: Session, user_id: UUID) -> bool:
+    queued = select(OfflineDraft.id).where(OfflineDraft.user_id == user_id, OfflineDraft.status == "queued")
+    return db.scalar(queued.limit(1)) is not None
+
+
 def push_offline_drafts(db: Session, user_id: UUID) -> dict:
     drafts = db.scalars(
         select(OfflineDraft).where(OfflineDraft.user_id == user_id, OfflineDraft.status == "queued")

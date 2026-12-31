@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, catchError, of } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
+import { quietSampleLock } from '../onboarding/sample-lock.context';
 import { API_BASE_URL } from './api-config';
 import {
   AccountPublic,
@@ -627,7 +628,7 @@ export class LedgerService {
     return this.http.post<{ pushed: number; total: number }>(
       `${API_BASE_URL}/offline-drafts/push`,
       {},
-      { headers: this.authHeaders() },
+      { headers: this.authHeaders(), context: quietSampleLock() },
     );
   }
 

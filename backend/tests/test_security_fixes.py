@@ -61,6 +61,9 @@ def test_offline_draft_push_blocked_when_sample_active() -> None:
     auth = register_and_login()
     headers = auth["headers"]
     client.post("/api/v1/onboarding/tutorial/complete", headers=headers)
+    # Saved before the sample data was loaded, so it is still waiting to be sent.
+    waiting = client.post("/api/v1/offline-drafts", headers=headers, json={"payload_json": '{"kind":"other"}'})
+    assert waiting.status_code == 201, waiting.text
     populated = client.post(
         "/api/v1/onboarding/sample-data/populate",
         headers=headers,
@@ -84,6 +87,20 @@ def test_offline_draft_push_blocked_when_sample_active() -> None:
 
     pushed = client.post("/api/v1/offline-drafts/push", headers=headers)
     assert pushed.status_code == 409, pushed.text
+
+
+def test_background_sync_with_nothing_waiting_is_not_refused_on_sample_data() -> None:
+    headers = register_and_login()["headers"]
+    client.post(
+        "/api/v1/onboarding/sample-data/populate",
+        headers=headers,
+        json={"country_code": "PK"},
+    )
+
+    pushed = client.post("/api/v1/offline-drafts/push", headers=headers)
+
+    assert pushed.status_code == 200, pushed.text
+    assert pushed.json() == {"pushed": 0, "total": 0}
 
 
 def test_populate_refuses_non_empty_ledger() -> None:
