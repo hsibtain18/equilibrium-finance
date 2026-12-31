@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.equilibrium.finance',
+  appId: 'app.usplit',
   appName: 'USplit',
   webDir: 'dist/frontend/browser',
   android: {

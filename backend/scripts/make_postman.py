@@ -36,8 +36,8 @@ PATH_VARS = {"key": "config_key", "filename": "receipt_filename", "import_id": "
 ENV_VARS: list[tuple[str, str, bool]] = [
     # The seeded demo login (db/seeds/demo_users.md). The password is not marked
     # secret because Bruno blanks secret values on import.
-    ("email", "demo@equilibrium.finance", False),
-    ("password", "EquilibriumDemo1!", False),
+    ("email", "demo@usplit.app", False),
+    ("password", "UsplitDemo1!", False),
     ("full_name", "Test User", False),
     ("country_code", "PK", False),
     ("admin_key", "", True),
@@ -438,10 +438,10 @@ def bruno_environment(postman: dict) -> dict:
 def main() -> None:
     spec = app.openapi()
     OUT.mkdir(exist_ok=True)
-    local = environment("Equilibrium - Local", "http://localhost:8000")
-    render = environment("Equilibrium - Render", "https://equilibrium-finance-tu29.onrender.com")
+    local = environment("USplit - Local", "http://localhost:8000")
+    render = environment("USplit - Render", "https://equilibrium-finance-tu29.onrender.com")
     files = {
-        "equilibrium-api.postman_collection.json": build_collection(spec),
+        "usplit-api.postman_collection.json": build_collection(spec),
         "local.postman_environment.json": local,
         "render.postman_environment.json": render,
         "local.bruno_environment.json": bruno_environment(local),

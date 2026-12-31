@@ -29,7 +29,7 @@ from app.services.auth import AuthError, normalize_email
 from app.services.email_verification import require_verified
 from app.services.throttle import assert_allowed
 
-logger = logging.getLogger("equilibrium.friends")
+logger = logging.getLogger("usplit.friends")
 
 DECLINE_COOLDOWN = timedelta(days=7)
 

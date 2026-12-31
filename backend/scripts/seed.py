@@ -28,18 +28,18 @@ from app.models.user import User
 
 DEMO_USERS = [
     {
-        "email": "demo@equilibrium.finance",
-        "password": "EquilibriumDemo1!",
+        "email": "demo@usplit.app",
+        "password": "UsplitDemo1!",
         "full_name": "Demo User",
     },
     {
-        "email": "sara@equilibrium.finance",
-        "password": "EquilibriumDemo1!",
+        "email": "sara@usplit.app",
+        "password": "UsplitDemo1!",
         "full_name": "Sara Khan",
     },
     {
-        "email": "ali@equilibrium.finance",
-        "password": "EquilibriumDemo1!",
+        "email": "ali@usplit.app",
+        "password": "UsplitDemo1!",
         "full_name": "Ali Raza",
     },
 ]
@@ -168,8 +168,8 @@ def ensure_v1_social(db, demo: User, sara: User, ali: User, categories: dict[str
             db.flush()
         return person
 
-    sara_p = ensure_person("Sara Khan", "sara@equilibrium.finance", None, "on_app", sara)
-    ali_p = ensure_person("Ali Raza", "ali@equilibrium.finance", None, "on_app", ali)
+    sara_p = ensure_person("Sara Khan", "sara@usplit.app", None, "on_app", sara)
+    ali_p = ensure_person("Ali Raza", "ali@usplit.app", None, "on_app", ali)
     ensure_person("Uncle Bilal", None, None, "name_only", None)
     invited = ensure_person("Ayesha Invite", "ayesha@example.com", "+923001112233", "invited", None)
 
@@ -290,7 +290,7 @@ def seed() -> None:
                 users_created += 1
             categories = ensure_categories(db, user)
             accounts = ensure_accounts(db, user)
-            if user.email == "demo@equilibrium.finance":
+            if user.email == "demo@usplit.app":
                 demo_categories = categories
                 demo_accounts = accounts
                 txn_created += ensure_transactions(db, user, accounts, categories)
@@ -315,9 +315,9 @@ def seed() -> None:
 
         ensure_v1_social(
             db,
-            users["demo@equilibrium.finance"],
-            users["sara@equilibrium.finance"],
-            users["ali@equilibrium.finance"],
+            users["demo@usplit.app"],
+            users["sara@usplit.app"],
+            users["ali@usplit.app"],
             demo_categories,
             demo_accounts,
         )
@@ -333,7 +333,7 @@ def seed() -> None:
         f"users_created={users_created} txn_created={txn_created} "
         f"users_total={total_users} accounts_total={total_accounts} txns_total={total_txns}"
     )
-    print("demo login: demo@equilibrium.finance / EquilibriumDemo1!")
+    print("demo login: demo@usplit.app / UsplitDemo1!")
 
 
 if __name__ == "__main__":

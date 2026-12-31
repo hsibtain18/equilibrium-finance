@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Install everything Equilibrium Finance needs to build the Android app on
+# Install everything USplit needs to build the Android app on
 # Linux Mint (64-bit / x86_64, Ubuntu-based). Run it AFTER merging the bundle:
 #
-#   1. ./scripts/merge-bundle-and-android.sh ~/equilibrium-finance-YYYY-MM-DD.zip
+#   1. ./scripts/merge-bundle-and-android.sh ~/usplit-YYYY-MM-DD.zip
 #        (the merge script offers to call this one when tools are missing)
 #   2. ./scripts/install-android-tools-linux-mint.sh          # or run it directly
 #
@@ -297,8 +297,8 @@ fi
 
 echo
 info "=== 8/8 Shell environment + optional apps ==="
-MARK_BEGIN="# >>> equilibrium android env >>>"
-MARK_END="# <<< equilibrium android env <<<"
+MARK_BEGIN="# >>> usplit android env >>>"
+MARK_END="# <<< usplit android env <<<"
 write_env_block() {
   local rc="$1"
   [[ -f "${rc}" ]] || return 0
@@ -385,7 +385,7 @@ cat <<EOF
 Next steps:
   1. Open a NEW terminal (or: source ~/.bashrc). Log out/in once if you were added to plugdev/kvm.
   2. Build the Android app:
-       cd ~/equilibrium-finance/frontend
+       cd ~/usplit/frontend
        npm install
        [ -d android ] || npx cap add android     # the bundle ships without android/
        npm run cap:sync

@@ -26,7 +26,7 @@ from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.settings import PushSubscription
 
-logger = logging.getLogger("equilibrium.push")
+logger = logging.getLogger("usplit.push")
 
 SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 # The app creates this Android channel; keep the two names in step.

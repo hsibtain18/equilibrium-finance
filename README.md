@@ -1,11 +1,11 @@
-# Equilibrium Finance
+# USplit
 
 Personal + shared expense OS. Angular web (PWA later) + FastAPI + Postgres.
 
 ## Layout
 
 ```
-equilibrium-finance/
+usplit/
 ├── frontend/          # Angular app
 ├── backend/           # FastAPI API
 ├── db/                # Postgres init, migrations, seeds
@@ -33,15 +33,15 @@ cd frontend && npm install && npm start
 
 ## Merge bundle on Linux Mint → Android
 
-After copying `equilibrium-finance-YYYY-MM-DD.zip` to your home machine:
+After copying `usplit-YYYY-MM-DD.zip` to your home machine:
 
 ```bash
 chmod +x scripts/merge-bundle-and-android.sh
-./scripts/merge-bundle-and-android.sh ~/Downloads/equilibrium-finance-2026-12-08.zip ~/equilibrium-finance
+./scripts/merge-bundle-and-android.sh ~/Downloads/usplit-2026-12-08.zip ~/usplit
 ```
 
 What it does:
-1. Merges the zip into `~/equilibrium-finance` (keeps existing `.env`, skips overwriting `node_modules` / `.venv`)
+1. Merges the zip into `~/usplit` (keeps existing `.env`, skips overwriting `node_modules` / `.venv`)
 2. Prints what is **not installed** (Node, JDK, Android SDK/Studio, adb, …) and offers to install it by running `scripts/install-android-tools-linux-mint.sh`
 3. Runs `npm install` in `frontend/`, then the backend venv + `alembic upgrade head`
 4. Runs Capacitor `cap:sync` (Ionic/Angular native build → `android/`) and optionally `assembleDebug`
@@ -71,7 +71,7 @@ the Android SDK (`~/Android/Sdk`: platform-tools, android-35, build-tools 35.0.0
 adb udev rules, optional KVM/emulator, and writes `ANDROID_HOME` / `JAVA_HOME` / `PATH` to `~/.bashrc`.
 Opt-ins: `--with-chrome` (for `npm test`), `--with-ollama` (pulls `qwen2.5:1.5b`), `--with-docker`.
 
-LLM model config (after merge): edit `~/equilibrium-finance/.env` → `LLM_MODEL`, `LLM_BASE_URL`, etc.
+LLM model config (after merge): edit `~/usplit/.env` → `LLM_MODEL`, `LLM_BASE_URL`, etc.
 
 ## Ionic + Capacitor (native)
 
@@ -113,7 +113,7 @@ curl -X PUT "$API/api/v1/admin/config" -H "X-Admin-Key: $ADMIN_API_KEY" -H "Cont
   -d '{"items":[{"key":"google.client_id","value":"..."},{"key":"google.client_secret","value":"..."}]}'
 ```
 
-Postman: import `postman/equilibrium-api.postman_collection.json` plus an environment from `postman/`. The collection adds and refreshes the Bearer token itself. Rebuild it with `cd backend && .venv/bin/python scripts/make_postman.py`.
+Postman: import `postman/usplit-api.postman_collection.json` plus an environment from `postman/`. The collection adds and refreshes the Bearer token itself. Rebuild it with `cd backend && .venv/bin/python scripts/make_postman.py`.
 
 1. Set `ADMIN_API_KEY` in `.env`
 2. Add a provider (Google example — paste client id/secret from Google Cloud / your attendance app):
@@ -220,7 +220,7 @@ APP_BASE_URL=http://localhost:4200   # used for links inside emails
 
 The Android app gets a notification for three things: a friend request, an expense added to a group or trip, and an expense split with you. It needs a free Firebase project:
 
-1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `com.equilibrium.finance` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
+1. In the [Firebase console](https://console.firebase.google.com) add an Android app with package `app.usplit` and download `google-services.json` into `frontend/android/app/`. Build a new APK.
 2. Project settings > Service accounts > Generate new private key. Paste the file's contents into `FIREBASE_SERVICE_ACCOUNT_JSON` on Render.
 
 Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase.
@@ -244,7 +244,7 @@ Fill in the values Render asks for:
 | Variable | Value |
 | --- | --- |
 | `DATABASE_URL` | Neon string, `postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require` |
-| `CORS_ORIGINS` | the app URL, e.g. `https://equilibrium.pages.dev` (comma separated for more) |
+| `CORS_ORIGINS` | the app URL, e.g. `https://usplit.pages.dev` (comma separated for more) |
 | `APP_BASE_URL` | the same app URL (used in links inside emails) |
 | `LLM_API_KEY` | your DeepSeek key (leave empty to run without AI) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | optional, for Google sign-in |
@@ -256,7 +256,7 @@ Fill in the values Render asks for:
 - Root directory: `frontend`
 - Build command: `npm ci && node scripts/set-api-url.mjs && npm run build`
 - Output directory: `dist/frontend/browser`
-- Variable: `NG_APP_API_BASE_URL` = your Render URL, e.g. `https://equilibrium-api.onrender.com`
+- Variable: `NG_APP_API_BASE_URL` = your Render URL, e.g. `https://usplit-api.onrender.com`
 
 Then put the Pages URL into `CORS_ORIGINS` and `APP_BASE_URL` on Render and redeploy.
 

@@ -27,7 +27,7 @@ from app.services.auth import AuthError
 from app.services.friends import _friend_person, display_name_for
 from app.services.person_ledger import _own_person
 
-logger = logging.getLogger("equilibrium.reminders")
+logger = logging.getLogger("usplit.reminders")
 
 COOLDOWN_SECONDS = 24 * 60 * 60
 MAX_WHAT = 24

@@ -23,7 +23,7 @@ from app.services.friends import _friend_person, display_name_for
 from app.services.ledger import credit_settlement
 from app.services.shared_view import friend_avatars, person_public
 
-logger = logging.getLogger("equilibrium.person_ledger")
+logger = logging.getLogger("usplit.person_ledger")
 
 ZERO = Decimal("0")
 

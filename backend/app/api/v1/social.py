@@ -43,7 +43,7 @@ router = APIRouter(tags=["social"])
 log = logging.getLogger(__name__)
 
 # Logins started from the Android app come back through this URL scheme (see the manifest intent-filter).
-APP_SCHEME = "com.equilibrium.finance"
+APP_SCHEME = "app.usplit"
 APP_COOKIE = "eq_oauth_app"
 
 

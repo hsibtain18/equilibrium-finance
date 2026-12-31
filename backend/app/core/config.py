@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = Field(
-        default="postgresql+psycopg://equilibrium:equilibrium_dev_only@localhost:5432/equilibrium",
+        default="postgresql+psycopg://usplit:usplit_dev_only@localhost:5432/usplit",
         alias="DATABASE_URL",
     )
 

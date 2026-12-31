@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Install an Equilibrium Finance bundle zip into the repo on this machine.
+# Install an USplit bundle zip into the repo on this machine.
 #
 #   bundle zip : ~/repos/bundles_EQ_FInance/<filename>
-#   repo       : /home/syed/repos/equilibrium-finance
+#   repo       : /home/syed/repos/usplit
 #
 # Usage:
-#   ./install-bundle.sh equilibrium-finance-2026-12-15-env.zip
+#   ./install-bundle.sh usplit-2026-12-15-env.zip
 #   ./install-bundle.sh                       # newest zip in the bundle folder
 #
 # It checks the zip, then runs the merge script that ships inside it (git history,
@@ -15,8 +15,8 @@
 set -euo pipefail
 
 BUNDLE_DIR="${BUNDLE_DIR:-${HOME}/repos/bundles_EQ_FInance}"
-TARGET_REPO="${TARGET_REPO:-/home/syed/repos/equilibrium-finance}"
-INNER="equilibrium-finance"
+TARGET_REPO="${TARGET_REPO:-$(cd "$(dirname "$0")/.." && pwd)}"
+INNER="usplit"
 
 RED=$'\033[31m'; GRN=$'\033[32m'; YLW=$'\033[33m'; BLU=$'\033[34m'; RST=$'\033[0m'
 ok()   { echo "${GRN}[ok]${RST} $*"; }
@@ -53,7 +53,7 @@ LISTING="$(unzip -Z1 "${ZIP}")"
 has() { grep -qxF -- "$1" <<<"${LISTING}"; }
 has "${INNER}/scripts/merge-bundle-and-android.sh" \
   || die "zip has no scripts/merge-bundle-and-android.sh — build it with scripts/make-bundle.sh"
-has "${INNER}/frontend/package.json" || die "zip does not look like equilibrium-finance"
+has "${INNER}/frontend/package.json" || die "zip does not look like usplit"
 
 HAS_ENV=0
 has "${INNER}/.env" && HAS_ENV=1

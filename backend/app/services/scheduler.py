@@ -21,7 +21,7 @@ from app.models.user import User
 from app.services.auth import AuthError
 from app.services.recurring import run_due_recurring
 
-logger = logging.getLogger("equilibrium.scheduler")
+logger = logging.getLogger("usplit.scheduler")
 
 INTERVAL_SECONDS = 3600
 

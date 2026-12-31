@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build an Equilibrium Finance zip from committed work plus a ready .env:
+# Build an USplit zip from committed work plus a ready .env:
 #   - tracked source files (git archive) — no node_modules, .venv, __pycache__,
 #     dist/www, native build output or anything else gitignored
-#   - equilibrium-finance.bundle — full git history, applied by
+#   - usplit.bundle — full git history, applied by
 #     scripts/merge-bundle-and-android.sh so every commit shows in `git log`
 #   - .env — your repo's .env when it exists, otherwise built from .env.example with
 #     fresh random SECRET_KEY / ADMIN_API_KEY / CONFIG_ENCRYPTION_KEY (NO_ENV=1 leaves it out)
@@ -18,7 +18,7 @@ OUT_DIR="${1:-${BUNDLE_DIR:-${HOME}/repos/bundles_EQ_FInance}}"
 STAMP="$(date +%Y-%m-%d)"
 SUFFIX="env"
 [[ "${NO_ENV:-0}" == "1" ]] && SUFFIX="light"
-NAME="equilibrium-finance-${STAMP}-${SUFFIX}"
+NAME="usplit-${STAMP}-${SUFFIX}"
 mkdir -p "${OUT_DIR}"
 ZIP="${OUT_DIR}/${NAME}.zip"
 n=2
@@ -31,12 +31,12 @@ fi
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "${TMP}"' EXIT
-STAGE="${TMP}/equilibrium-finance"
+STAGE="${TMP}/usplit"
 mkdir -p "${STAGE}"
 
 git archive --format=tar HEAD | tar -x -C "${STAGE}"
-git bundle create -q "${STAGE}/equilibrium-finance.bundle" --branches --tags
-git bundle verify -q "${STAGE}/equilibrium-finance.bundle"
+git bundle create -q "${STAGE}/usplit.bundle" --branches --tags
+git bundle verify -q "${STAGE}/usplit.bundle"
 
 ENV_NOTE="not included"
 if [[ "${NO_ENV:-0}" != "1" ]]; then
@@ -56,7 +56,7 @@ if [[ "${NO_ENV:-0}" != "1" ]]; then
   chmod 600 "${STAGE}/.env"
 fi
 
-(cd "${TMP}" && zip -qr -9 "${ZIP}" equilibrium-finance)
+(cd "${TMP}" && zip -qr -9 "${ZIP}" usplit)
 chmod 600 "${ZIP}"
 
 echo "Bundle:  ${ZIP} ($(du -h "${ZIP}" | cut -f1))"

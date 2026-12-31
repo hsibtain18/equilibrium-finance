@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Merge an Equilibrium Finance zip bundle into a home repo on Linux Mint,
+# Merge an USplit zip bundle into a home repo on Linux Mint,
 # install frontend deps, check native tooling, then Capacitor-sync Android.
 #
-# Zips made by scripts/make-bundle.sh carry equilibrium-finance.bundle (full git
+# Zips made by scripts/make-bundle.sh carry usplit.bundle (full git
 # history). It is applied with git fetch + merge, so every commit appears in
 # `git log` of the target repo. Older zips without it fall back to an rsync copy.
 #
 # Usage:
-#   ./scripts/merge-bundle-and-android.sh /path/to/equilibrium-finance-YYYY-MM-DD.zip
-#   ./scripts/merge-bundle-and-android.sh ./equilibrium-finance-2026-12-08.zip ~/equilibrium-finance
+#   ./scripts/merge-bundle-and-android.sh /path/to/usplit-YYYY-MM-DD.zip
+#   ./scripts/merge-bundle-and-android.sh ./usplit-2026-12-08.zip ~/usplit
 #   SKIP_ANDROID=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip   # merge + npm only
 #   OPEN_STUDIO=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip    # also open Android Studio
 #   INSTALL_TOOLS=1 ./scripts/merge-bundle-and-android.sh ./bundle.zip  # also install Java/Android Studio/SDK
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 BUNDLE_ZIP="${1:-}"
-TARGET_REPO="${2:-${HOME}/equilibrium-finance}"
+TARGET_REPO="${2:-$(cd "$(dirname "$0")/.." && pwd)}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_HINT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
@@ -41,7 +41,7 @@ print_usage() {
 Usage: $0 <bundle.zip> [target-repo-dir]
 
 Defaults:
-  target-repo-dir = \$HOME/equilibrium-finance
+  target-repo-dir = \$HOME/usplit
 
 Env:
   SKIP_ANDROID=1   skip Capacitor Android sync/export
@@ -80,7 +80,7 @@ if [[ ! -d "${SRC}/frontend" && ! -d "${SRC}/backend" ]]; then
     SRC="${top[0]%/}"
   fi
 fi
-[[ -d "${SRC}/frontend" ]] || die "bundle does not look like equilibrium-finance (no frontend/)"
+[[ -d "${SRC}/frontend" ]] || die "bundle does not look like usplit (no frontend/)"
 
 # Preserve local secrets / installs
 PRESERVE_ENV=0
@@ -93,7 +93,7 @@ fi
 # A git bundle (full commit history) ships next to the source files. When present,
 # apply it with git so every commit shows up in the target's history.
 GIT_BUNDLE=""
-for cand in "${SRC}/equilibrium-finance.bundle" "${TMP}/extract/equilibrium-finance.bundle"; do
+for cand in "${SRC}/usplit.bundle" "${TMP}/extract/usplit.bundle"; do
   [[ -f "${cand}" ]] && { GIT_BUNDLE="${cand}"; break; }
 done
 
@@ -112,8 +112,8 @@ apply_git_bundle() {
     git init -q -b "${branch}"
     info "Initialised git repo in ${TARGET_REPO}"
   fi
-  git config user.email >/dev/null 2>&1 || git config user.email "bundle@equilibrium.local"
-  git config user.name  >/dev/null 2>&1 || git config user.name  "Equilibrium bundle"
+  git config user.email >/dev/null 2>&1 || git config user.email "bundle@usplit.local"
+  git config user.name  >/dev/null 2>&1 || git config user.name  "USplit bundle"
 
   git fetch -q --force "${GIT_BUNDLE}" "+refs/heads/${branch}:${ref}" "+refs/tags/*:refs/tags/*"
   ok "Fetched $(git rev-list --count "${ref}") commits from bundle (${branch})"
@@ -168,7 +168,7 @@ else
     --exclude 'frontend/node_modules/' \
     --exclude 'backend/.venv/' \
     --exclude '.git/' \
-    --exclude 'equilibrium-finance.bundle' \
+    --exclude 'usplit.bundle' \
     "${SRC}/" "${TARGET_REPO}/"
 fi
 

@@ -41,6 +41,6 @@ function nativeApiBase(): string {
 
 export const environment = {
   production: false,
-  demoLogin: { email: 'demo@equilibrium.finance', password: 'EquilibriumDemo1!' },
+  demoLogin: { email: 'demo@usplit.app', password: 'UsplitDemo1!' },
   apiBaseUrl: nativeApiBase(),
 };

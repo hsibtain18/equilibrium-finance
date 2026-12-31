@@ -24,7 +24,7 @@ from app.models.user import User
 from app.services import mailer, push
 from app.services.friends import _friend_person, display_name_for
 
-logger = logging.getLogger("equilibrium.shared_expenses")
+logger = logging.getLogger("usplit.shared_expenses")
 
 
 def _money(value: Decimal, currency: str = "PKR") -> str:

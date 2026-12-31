@@ -1,4 +1,4 @@
-package com.equilibrium.finance;
+package app.usplit;
 
 import android.graphics.Color;
 import android.view.Window;

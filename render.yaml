@@ -27,7 +27,7 @@ services:
         value: "true"
       - key: DATABASE_URL # Neon: postgresql+psycopg://USER:PASSWORD@HOST/DB?sslmode=require
         sync: false
-      - key: CORS_ORIGINS # the frontend origin(s), comma separated, e.g. https://equilibrium.pages.dev
+      - key: CORS_ORIGINS # the frontend origin(s), comma separated, e.g. https://usplit.pages.dev
         sync: false
       - key: APP_BASE_URL # the frontend URL, used for links inside emails and the Google return
         sync: false

@@ -49,7 +49,7 @@ def export_my_data(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Response:
-    name = f"equilibrium-data-{date.today().isoformat()}.zip"
+    name = f"usplit-data-{date.today().isoformat()}.zip"
     return Response(
         content=data_export.build_zip(db, current_user),
         media_type="application/zip",

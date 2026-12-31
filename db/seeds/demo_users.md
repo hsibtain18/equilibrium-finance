@@ -4,9 +4,9 @@
 
 | Email | Password | Name |
 |---|---|---|
-| `demo@equilibrium.finance` | `EquilibriumDemo1!` | Demo User |
-| `sara@equilibrium.finance` | `EquilibriumDemo1!` | Sara Khan |
-| `ali@equilibrium.finance` | `EquilibriumDemo1!` | Ali Raza |
+| `demo@usplit.app` | `UsplitDemo1!` | Demo User |
+| `sara@usplit.app` | `UsplitDemo1!` | Sara Khan |
+| `ali@usplit.app` | `UsplitDemo1!` | Ali Raza |
 
 ## Demo ledger (primary user)
 

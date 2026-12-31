@@ -42,7 +42,7 @@ def main() -> None:
         count["q"] += 1
 
     login = client.post(
-        "/api/v1/auth/login", json={"email": "demo@equilibrium.finance", "password": "EquilibriumDemo1!"}
+        "/api/v1/auth/login", json={"email": "demo@usplit.app", "password": "UsplitDemo1!"}
     )
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     for path in PATHS:

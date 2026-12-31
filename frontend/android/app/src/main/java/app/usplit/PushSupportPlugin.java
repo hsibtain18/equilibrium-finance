@@ -1,4 +1,4 @@
-package com.equilibrium.finance;
+package app.usplit;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;

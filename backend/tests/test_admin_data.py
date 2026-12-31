@@ -153,7 +153,7 @@ def test_purge_test_accounts_is_a_dry_run_by_default_and_only_matches_the_prefix
     assert client.get("/api/v1/auth/me", headers=other["headers"]).status_code == 200
 
 
-@pytest.mark.parametrize("prefix", ["q", "", "qa%", "a b", "../", "demo@equilibrium.finance"])
+@pytest.mark.parametrize("prefix", ["q", "", "qa%", "a b", "../", "demo@usplit.app"])
 def test_purge_rejects_unsafe_prefixes(prefix: str) -> None:
     res = client.post(
         "/api/v1/admin/data/purge-test-accounts", headers=ADMIN, json={"prefix": prefix, "dry_run": False}

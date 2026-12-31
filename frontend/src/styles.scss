@@ -1,7 +1,7 @@
 /* Icons ship with the app, so they show without a connection. */
 @import "@material-symbols/font-500/outlined.css";
 
-/* Equilibrium palette: warm paper and ink in light, soft charcoal in dark, one green-teal accent. */
+/* USplit palette: warm paper and ink in light, soft charcoal in dark, one green-teal accent. */
 :root,
 :root[data-theme='light'] {
   --eq-background: #f6f5f1;
@@ -160,7 +160,7 @@ button.link {
   min-height: 40px;
 }
 
-/* Map Ionic tokens onto Equilibrium palette */
+/* Map Ionic tokens onto USplit palette */
 :root {
   --ion-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ion-background-color: var(--eq-background);

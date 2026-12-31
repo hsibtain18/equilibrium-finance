@@ -211,7 +211,7 @@ export class SettingsComponent implements OnInit {
     this.working.set(true);
     try {
       const zip = await firstValueFrom(this.ledger.exportAllData());
-      await saveBinaryFile(zip, `equilibrium-data-${localToday()}.zip`);
+      await saveBinaryFile(zip, `usplit-data-${localToday()}.zip`);
       const unsent = this.offline.localPending();
       if (unsent) this.toast.show(t('Exported. {0} unsent on this phone {1} not in the file.', unsent, unsent === 1 ? 'is' : 'are'));
     } catch (err) {

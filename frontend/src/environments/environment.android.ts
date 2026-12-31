@@ -2,6 +2,6 @@
 export const environment = {
   production: true,
   /** The demo APK signs in with the shared account. Release builds use environment.android-release.ts. */
-  demoLogin: { email: 'demo@equilibrium.finance', password: 'EquilibriumDemo1!' },
+  demoLogin: { email: 'demo@usplit.app', password: 'UsplitDemo1!' },
   apiBaseUrl: 'https://equilibrium-finance-tu29.onrender.com/api/v1',
 };

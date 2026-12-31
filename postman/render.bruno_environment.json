@@ -1,5 +1,5 @@
 {
-  "name": "Equilibrium - Render",
+  "name": "USplit - Render",
   "variables": [
     {
       "name": "base_url",
@@ -10,14 +10,14 @@
     },
     {
       "name": "email",
-      "value": "demo@equilibrium.finance",
+      "value": "demo@usplit.app",
       "type": "text",
       "enabled": true,
       "secret": false
     },
     {
       "name": "password",
-      "value": "EquilibriumDemo1!",
+      "value": "UsplitDemo1!",
       "type": "text",
       "enabled": true,
       "secret": false

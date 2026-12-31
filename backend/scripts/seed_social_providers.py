@@ -1,4 +1,4 @@
-"""Upsert social providers from equilibrium .env values.
+"""Upsert social providers from usplit .env values.
 
 Usage:
   cd backend && .venv/bin/python scripts/seed_social_providers.py
