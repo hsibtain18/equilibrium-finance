@@ -11,11 +11,12 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { t } from '../../../core/i18n/t';
 import { LanguagePickerComponent } from '../../../shared/language-picker/language-picker.component';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PrivacyLinkComponent } from '../../../shared/privacy-link/privacy-link.component';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
+  imports: [PrivacyLinkComponent, LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss',
 })

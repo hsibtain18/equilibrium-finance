@@ -406,7 +406,7 @@ export const ar: Record<string, string> = {
   "Checking…": "جارٍ التحقق…",
   "Numbers come straight from your ledger": "الأرقام مأخوذة مباشرة من سجلك",
   "Describe it in one message": "صف ذلك في رسالة واحدة",
-  "One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query. We don't keep what you type.": "رسالة واحدة لمهمة واحدة: عدة خطوات مترابطة أو سؤال واحد. نعالج فقط الإدخالات المالية والأسئلة عن معاملاتك؛ ويُتجاهل ما عداها مع احتسابه كاستعلام. لا نحتفظ بما تكتبه.",
+  "One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query.": "رسالة واحدة لمهمة واحدة: عدة خطوات مترابطة أو سؤال واحد. نعالج فقط الإدخالات المالية والأسئلة عن معاملاتك؛ ويُتجاهل ما عداها مع احتسابه كاستعلام.",
   "Make plan": "إنشاء خطة",
   "Suggested queries": "استعلامات مقترحة",
   "Try one of these": "جرّب أحد هذه",
@@ -1270,5 +1270,7 @@ export const ar: Record<string, string> = {
   "Sent when you're connected. Balances and totals don't include them yet.": "تُرسل عند عودة الاتصال. الأرصدة والمجاميع لا تشملها بعد.",
   "Couldn't reach the server. It will keep trying.": "تعذّر الوصول إلى الخادم. ستستمر المحاولة.",
   "Last 31 days, as saved on this phone {0}.": "آخر 31 يومًا، كما حُفظت على هذا الهاتف في {0}.",
-  "Friends and shared expenses": "الأصدقاء والمصروفات المشتركة"
+  "Friends and shared expenses": "الأصدقاء والمصروفات المشتركة",
+  "Privacy policy": "سياسة الخصوصية",
+  "What we keep and who receives it": "ما نحتفظ به ومن يتلقاه"
 };

@@ -29,6 +29,7 @@ import { DeviceAlertsService } from '../../core/notifications/device-alerts.serv
 import { t } from '../../core/i18n/t';
 import { LanguagePickerComponent } from '../../shared/language-picker/language-picker.component';
 import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
+import { PRIVACY_URL } from '../../core/api/api-config';
 
 @Component({
   selector: 'app-settings',
@@ -38,6 +39,7 @@ import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
   styleUrl: './settings.component.scss',
 })
 export class SettingsComponent implements OnInit {
+  protected readonly privacyUrl = PRIVACY_URL;
   protected readonly cur = inject(CurrencyService);
   private readonly fb = inject(FormBuilder);
   private readonly ledger = inject(LedgerService);

@@ -18,6 +18,7 @@ import { MoneyPipe } from '../../../shared/money/money.pipe';
 import { t } from '../../../core/i18n/t';
 import { TPipe } from '../../../core/i18n/t.pipe';
 import { PlanService } from '../../../core/plan/plan.service';
+import { PrivacyLinkComponent } from '../../../shared/privacy-link/privacy-link.component';
 
 const ICONS: Record<string, string> = {
   create_account: 'account_balance',
@@ -39,7 +40,7 @@ const LEVEL_LABEL: Record<SampleQuery['level'], string> = {
 @Component({
   selector: 'app-ai-plan',
   standalone: true,
-  imports: [TPipe, MoneyPipe, FormsModule],
+  imports: [PrivacyLinkComponent, TPipe, MoneyPipe, FormsModule],
   templateUrl: './ai-plan.component.html',
   styleUrl: './ai-plan.component.scss',
 })

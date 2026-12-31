@@ -23,8 +23,9 @@
         [placeholder]="placeholderExample"
       ></textarea>
       <p class="hint">
-        {{ 'One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query. We don\'t keep what you type.' | t }}
+        {{ 'One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query.' | t }}
       </p>
+    <app-privacy-link />
       @if (sampleNote(); as s) {
         @if (s.note) {
           <p class="hint note">{{ s.note }}</p>

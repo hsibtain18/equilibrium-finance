@@ -406,7 +406,7 @@ export const ur: Record<string, string> = {
   "Checking…": "دیکھا جا رہا ہے…",
   "Numbers come straight from your ledger": "اعداد براہِ راست آپ کے کھاتے سے ہیں",
   "Describe it in one message": "ایک ہی پیغام میں بتائیں",
-  "One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query. We don't keep what you type.": "ایک پیغام میں ایک کام: ایک دوسرے سے جڑے کئی مراحل، یا ایک سوال۔ صرف رقم کے اندراج اور آپ کے اپنے لین دین کے سوال ہی دیکھے جاتے ہیں؛ باقی سب چھوڑ دیا جاتا ہے مگر ایک سوال گنا جاتا ہے۔ ہم آپ کا لکھا ہوا محفوظ نہیں رکھتے۔",
+  "One message is one job: several steps that belong together, or one question. Only money entries and questions about your own transactions are handled; anything else is discarded and still uses a query.": "ایک پیغام میں ایک کام: ایک دوسرے سے جڑے کئی مراحل، یا ایک سوال۔ صرف رقم کے اندراج اور آپ کے اپنے لین دین کے سوال ہی دیکھے جاتے ہیں؛ باقی سب چھوڑ دیا جاتا ہے مگر ایک سوال گنا جاتا ہے۔",
   "Make plan": "منصوبہ بنائیں",
   "Suggested queries": "تجویز کردہ سوالات",
   "Try one of these": "ان میں سے کوئی آزمائیں",
@@ -1270,5 +1270,7 @@ export const ur: Record<string, string> = {
   "Sent when you're connected. Balances and totals don't include them yet.": "انٹرنیٹ ملتے ہی بھیج دیے جائیں گے۔ بیلنس اور میزان میں ابھی شامل نہیں۔",
   "Couldn't reach the server. It will keep trying.": "سرور سے رابطہ نہ ہو سکا۔ کوشش جاری رہے گی۔",
   "Last 31 days, as saved on this phone {0}.": "پچھلے 31 دن، جیسا {0} کو اس فون پر محفوظ ہوا۔",
-  "Friends and shared expenses": "دوست اور مشترکہ خرچ"
+  "Friends and shared expenses": "دوست اور مشترکہ خرچ",
+  "Privacy policy": "رازداری کی پالیسی",
+  "What we keep and who receives it": "ہم کیا محفوظ رکھتے ہیں اور کسے ملتا ہے"
 };

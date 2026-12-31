@@ -13,6 +13,7 @@ import { SocialButtonsComponent } from '../social-buttons/social-buttons.compone
 import { t } from '../../../core/i18n/t';
 import { LanguagePickerComponent } from '../../../shared/language-picker/language-picker.component';
 import { TPipe } from '../../../core/i18n/t.pipe';
+import { PrivacyLinkComponent } from '../../../shared/privacy-link/privacy-link.component';
 
 /** A sleeping free host can take about a minute to wake, so give sign-in room before giving up. */
 const SIGN_IN_TIMEOUT_MS = 75_000;
@@ -23,7 +24,7 @@ const DEMO = environment.demoLogin;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
+  imports: [PrivacyLinkComponent, LanguagePickerComponent, TPipe, CommonModule, ReactiveFormsModule, RouterLink, SocialButtonsComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
 })

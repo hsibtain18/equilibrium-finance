@@ -125,6 +125,11 @@
         <span class="item-text">{{ 'Export all data' | t }} <small>{{ 'Spreadsheets and a full copy, as a ZIP' | t }}</small></span>
         <span class="material-symbols-outlined chev flip">chevron_right</span>
       </button>
+      <a [href]="privacyUrl" target="_blank" rel="noopener" class="item">
+        <span class="ico"><span class="material-symbols-outlined">shield</span></span>
+        <span class="item-text">{{ 'Privacy policy' | t }} <small>{{ 'What we keep and who receives it' | t }}</small></span>
+        <span class="material-symbols-outlined chev flip">chevron_right</span>
+      </a>
       <a routerLink="/transactions" class="item">
         <span class="ico"><span class="material-symbols-outlined">download</span></span>
         <span class="item-text">{{ 'Export transactions' | t }} <small>{{ 'CSV from Transactions' | t }}</small></span>

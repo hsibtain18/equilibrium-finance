@@ -225,6 +225,10 @@ The Android app gets a notification for three things: a friend request, an expen
 
 Neither file is committed (both are in `.gitignore`). Without the first, the app skips notifications; without the second, the server sends none. Signing out stops them on every phone of that account. Bill and budget alerts are separate and need no Firebase.
 
+## Privacy policy
+
+The API serves it at `/privacy` (public, no sign-in), and the app links to it from sign-in, sign-up, Settings and the AI Plan screen. The text is in `backend/app/api/privacy_page.py`; change it whenever what is stored or who receives it changes. Its contact address is `privacy@usplit.app`, which must forward to a mailbox you read.
+
 ## Languages
 
 The app is in English, Urdu and Arabic, the last two laid out right to left. The English text is the key: wrap new text in `t('…')` or `{{ '…' | t }}` and add it to `frontend/src/app/core/i18n/ur.ts` and `ar.ts`. Sentences the server writes with names or amounts in them go in `server-text.ts`. `npm run check:i18n` fails when a translation is missing. Emails and AI replies are in English.
