@@ -24,7 +24,7 @@ from app.schemas.friends import (
     FriendRequestsResponse,
     FriendSearchResult,
 )
-from app.services import mailer
+from app.services import mailer, push
 from app.services.auth import AuthError, normalize_email
 from app.services.email_verification import require_verified
 from app.services.throttle import assert_allowed
@@ -262,6 +262,7 @@ def send_request(db: Session, me: User, raw_email: str, name: str | None) -> Fri
     db.refresh(req)
 
     if target:
+        push.notify_phone(db, target.id, push.friend_request(my_name), "/friends/add?tab=requests")
         text, html_body = mailer.render_email(
             f"{my_name} wants to connect with you",
             [

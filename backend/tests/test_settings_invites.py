@@ -67,24 +67,3 @@ def test_invite_person_queues_notification() -> None:
 
     notes = client.get("/api/v1/notifications", headers=headers).json()
     assert any(n["kind"] == "invite" for n in notes)
-
-
-def test_push_register_persists_subscription() -> None:
-    auth = register_and_login()
-    headers = auth["headers"]
-    endpoint = "https://push.example.com/sub/abc123xyz"
-
-    res = client.post(
-        "/api/v1/push/register",
-        headers=headers,
-        json={"endpoint": endpoint, "enabled": True, "keys_json": '{"p256dh":"x"}'},
-    )
-    assert res.status_code == 200, res.text
-    assert res.json()["kind"] == "push"
-
-    again = client.post(
-        "/api/v1/push/register",
-        headers=headers,
-        json={"endpoint": endpoint, "enabled": False},
-    )
-    assert again.status_code == 200

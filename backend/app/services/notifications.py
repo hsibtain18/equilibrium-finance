@@ -32,16 +32,3 @@ def mark_notification_read(db: Session, user_id: UUID, notif_id: UUID) -> Notifi
     db.commit()
     db.refresh(n)
     return NotificationPublic.model_validate(n)
-
-
-def register_push_stub(db: Session, user_id: UUID, endpoint: str) -> NotificationPublic:
-    n = AppNotification(
-        user_id=user_id,
-        title="Push enabled",
-        body=f"Device registered (stub): {endpoint[:64]}",
-        kind="push",
-    )
-    db.add(n)
-    db.commit()
-    db.refresh(n)
-    return NotificationPublic.model_validate(n)

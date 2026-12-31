@@ -4,6 +4,7 @@ Who is told:
   * every other member of the group the expense was added to (they can see it in the group), and
   * friends the expense is split with, but only if that friendship is mutual (they accepted you).
 Everyone else (name-only contacts, people who never accepted) is not messaged.
+They get an in-app notification, an email and, if their phone is registered, a phone alert.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.person import Person
 from app.models.transaction import Transaction
 from app.models.user import User
-from app.services import mailer
+from app.services import mailer, push
 from app.services.friends import _friend_person, display_name_for
 
 logger = logging.getLogger("equilibrium.shared_expenses")
@@ -88,6 +89,7 @@ def notify_shared_expense(
         label = (txn.merchant or txn.note or "an expense").strip()
         where = f" in {group.name}" if group else ""
         emails: list[mailer.Outgoing] = []
+        alerts: list[tuple[UUID, Decimal | None, str]] = []
         for uid, share in recipients.items():
             recipient = db.get(User, uid)
             if recipient is None or not recipient.is_active:
@@ -103,13 +105,13 @@ def notify_shared_expense(
                     kind="shared_expense",
                 )
             )
+            path = history_path.get(uid) or (f"/groups/{txn.group_id}" if group else "/friends")
+            alerts.append((uid, share, path))
             text, html_body = mailer.render_email(
                 f"{adder_name} added a shared expense",
                 [body],
                 cta_label="Open in USplit",
-                cta_url=mailer.app_url(
-                    history_path.get(uid) or (f"/groups/{txn.group_id}" if group else "/friends")
-                ),
+                cta_url=mailer.app_url(path),
             )
             emails.append(
                 mailer.Outgoing(recipient.email, f"{adder_name} added \u201c{label}\u201d{where}", text, html_body)
@@ -117,6 +119,19 @@ def notify_shared_expense(
         db.commit()
         for message in emails:
             mailer.send_email_background(message)
+        for uid, share, path in alerts:
+            push.notify_phone(
+                db,
+                uid,
+                push.shared_expense(
+                    adder_name,
+                    label,
+                    _money(txn.amount, txn.currency_code),
+                    group=group.name if group else None,
+                    share=None if share is None else _money(share, txn.currency_code),
+                ),
+                path,
+            )
         return len(emails)
     except Exception:  # noqa: BLE001 - the expense is already saved; alerts are best-effort
         db.rollback()

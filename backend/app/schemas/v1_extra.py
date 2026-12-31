@@ -271,9 +271,14 @@ class OfflineDraftPublic(BaseModel):
 
 
 class PushRegister(BaseModel):
+    """endpoint is the phone's Firebase token."""
+
     endpoint: str = Field(min_length=8, max_length=1000)
-    enabled: bool = True
-    keys_json: str | None = None
+    lang: str = Field(default="en", max_length=8)
+
+
+class PushUnregister(BaseModel):
+    endpoint: str = Field(min_length=8, max_length=1000)
 
 
 class SettingsPublic(BaseModel):

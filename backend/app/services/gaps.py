@@ -15,7 +15,7 @@ from app.models.audit import AppNotification
 from app.models.group import ExpenseGroup, ExpenseGroupMember
 from app.models.iou import Iou
 from app.models.person import Person
-from app.models.settings import Invite, PushSubscription, UserSettings
+from app.models.settings import Invite, UserSettings
 from app.models.split import TransactionSplit, covered_amount
 from app.models.transaction import Transaction
 from app.models.user import User
@@ -218,35 +218,6 @@ def list_invites(db: Session, user_id: UUID) -> list[InvitePublic]:
         item.person_name = name
         items.append(item)
     return items
-
-
-def register_push(
-    db: Session, user_id: UUID, endpoint: str, *, keys_json: str | None = None, enabled: bool = True
-) -> AppNotification:
-    existing = db.scalar(
-        select(PushSubscription).where(
-            PushSubscription.user_id == user_id, PushSubscription.endpoint == endpoint
-        )
-    )
-    if existing:
-        existing.enabled = enabled
-        existing.keys_json = keys_json
-    else:
-        db.add(
-            PushSubscription(
-                user_id=user_id, endpoint=endpoint, keys_json=keys_json, enabled=enabled
-            )
-        )
-    note = AppNotification(
-        user_id=user_id,
-        title="Push subscription saved",
-        body=f"Endpoint registered: {endpoint[:80]}",
-        kind="push",
-    )
-    db.add(note)
-    db.commit()
-    db.refresh(note)
-    return note
 
 
 def group_detail(db: Session, user_id: UUID, group_id: UUID) -> GroupDetailPublic:

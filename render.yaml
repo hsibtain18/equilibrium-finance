@@ -37,6 +37,8 @@ services:
         sync: false
       - key: SMTP_FROM # e.g. USplit <no-reply@usplit.app>, a sender verified in Brevo
         sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON # phone notifications; paste the key file's contents
+        sync: false
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET

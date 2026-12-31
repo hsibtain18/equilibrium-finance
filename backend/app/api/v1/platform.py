@@ -11,9 +11,9 @@ from app.schemas.v1_extra import (
     OfflineDraftCreate,
     OfflineDraftPublic,
     PushRegister,
+    PushUnregister,
 )
 from app.services.auth import AuthError
-from app.services.gaps import register_push
 from app.services.notifications import list_notifications, mark_notification_read
 from app.services.offline_drafts import (
     has_queued_drafts,
@@ -21,6 +21,7 @@ from app.services.offline_drafts import (
     push_offline_drafts,
     queue_offline_draft,
 )
+from app.services.push import register_device, unregister_device
 
 router = APIRouter(tags=["platform"])
 
@@ -80,17 +81,19 @@ def post_push_drafts(
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
-@router.post("/push/register", response_model=NotificationPublic)
+@router.post("/push/register", status_code=204)
 def post_push_register(
     payload: PushRegister,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> NotificationPublic:
-    note = register_push(
-        db,
-        current_user.id,
-        payload.endpoint,
-        keys_json=payload.keys_json,
-        enabled=payload.enabled,
-    )
-    return NotificationPublic.model_validate(note)
+) -> None:
+    register_device(db, current_user.id, payload.endpoint, lang=payload.lang)
+
+
+@router.post("/push/unregister", status_code=204)
+def post_push_unregister(
+    payload: PushUnregister,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    unregister_device(db, current_user.id, payload.endpoint)

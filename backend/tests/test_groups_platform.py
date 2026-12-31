@@ -48,18 +48,6 @@ def test_offline_draft_queue_and_push() -> None:
     assert any(t.get("note") == "Offline tea" for t in txns)
 
 
-def test_push_register_creates_notification() -> None:
-    ctx = register_and_login()
-    h = ctx["headers"]
-    res = client.post(
-        "/api/v1/push/register",
-        headers=h,
-        json={"endpoint": "https://push.example/device-1", "enabled": True},
-    )
-    assert res.status_code == 200
-    assert res.json()["kind"] == "push"
-
-
 def test_transaction_search_and_csv() -> None:
     ctx = register_and_login()
     h = ctx["headers"]

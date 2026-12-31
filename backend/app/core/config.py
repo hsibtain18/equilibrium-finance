@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     smtp_starttls: bool = Field(default=True, alias="SMTP_STARTTLS")
     smtp_use_ssl: bool = Field(default=False, alias="SMTP_USE_SSL")
     smtp_timeout_seconds: float = Field(default=10.0, alias="SMTP_TIMEOUT_SECONDS")
+    # Phone notifications: the Firebase service account key, as JSON or base64 of it. Empty turns them off.
+    # It holds a private key, so it is set on the server only and never committed.
+    firebase_service_account_json: str = Field(default="", alias="FIREBASE_SERVICE_ACCOUNT_JSON")
+
     # Public URL of the web app; used for links inside emails and the social-login return.
     app_base_url: str = Field(default="http://localhost:4200", alias="APP_BASE_URL")
     # Public URL of this API. Google's redirect must match it exactly.
