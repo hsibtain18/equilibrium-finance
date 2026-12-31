@@ -20,10 +20,13 @@
   <p class="status" [class.ok]="ai.reachable()" [class.warn]="ai.status() && !ai.reachable()">
     {{ statusLabel() }}
   </p>
-  @if (tab() !== 'plan') {
+  @if (tab() === 'log' && !ai.offline()) {
     <p class="quota" [class.out]="quotaBlocked()">
       <span class="material-symbols-outlined">bolt</span>
       {{ quotaLabel() }}
+      @if (quotaBlocked()) {
+        <button type="button" class="link" (click)="explainQuota()">{{ 'See plans' | t }}</button>
+      }
     </p>
   }
 
@@ -37,7 +40,7 @@
     }
 
     @if (step() === 'compose') {
-      <form class="stack" [class.off]="!ai.reachable()" (ngSubmit)="parse()">
+      <form class="stack" [class.off]="logOff()" (ngSubmit)="parse()">
         <article class="eq-card field-card">
           <p class="eq-label">{{ 'Describe what happened' | t }}</p>
           <textarea
@@ -45,14 +48,14 @@
             [(ngModel)]="text"
             rows="4"
             maxlength="500"
-            [attr.disabled]="ai.reachable() ? null : ''"
+            [attr.disabled]="logOff() ? '' : null"
             [placeholder]="placeholderExample"
           ></textarea>
           <p class="hint">
             {{ 'Expenses, income, transfers, splits and IOUs, in English or Roman Urdu. Several items per line are fine. Nothing is saved until you confirm.' | t }}
           </p>
         </article>
-        <button type="submit" class="eq-cta-primary" [disabled]="!ai.reachable() || parsing() || text.trim().length < 3">
+        <button type="submit" class="eq-cta-primary" [disabled]="logOff() || parsing() || text.trim().length < 3">
           {{ parsing() ? ('Reading…' | t) : ('Make drafts' | t) }}
         </button>
       </form>

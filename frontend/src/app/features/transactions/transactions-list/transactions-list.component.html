@@ -42,37 +42,7 @@
     </button>
   </form>
 
-  @if (waiting().length) {
-    <article class="eq-card waiting" [attr.aria-label]="'Waiting to sync' | t">
-      <div class="waiting-head">
-        <span class="material-symbols-outlined">cloud_off</span>
-        <strong>{{ 'Waiting to sync ({0})' | t: waiting().length }}</strong>
-        <button type="button" class="sync" [disabled]="syncing()" (click)="syncNow()">
-          {{ syncing() ? ('Syncing…' | t) : ('Sync now' | t) }}
-        </button>
-      </div>
-      <ul>
-        @for (w of waiting(); track w.id) {
-          <li>
-            <span class="label">
-              {{ w.label }}
-              @if (w.people) {
-                <small>{{ 'split with {0}' | t: w.people }}</small>
-              }
-              @if (w.failed) {
-                <small class="bad">{{ w.failed }}</small>
-              }
-            </span>
-            <span class="amt">{{ w.amount | money }}</span>
-            <button type="button" class="icon-btn" [attr.aria-label]="'Delete unsent entry' | t" (click)="removeWaiting(w.id)">
-              <span class="material-symbols-outlined">delete</span>
-            </button>
-          </li>
-        }
-      </ul>
-      <p class="hint">{{ 'Saved on this phone. They are sent automatically once you\'re online.' | t }}</p>
-    </article>
-  }
+  <app-unposted-list [removable]="true" (remove)="removeWaiting($event)" />
 
   <div class="chips" role="tablist" [attr.aria-label]="'Transaction type' | t">
     @for (chip of typeChips; track chip.value) {
@@ -162,7 +132,7 @@
   </article>
 
   @if (savedAt(); as at) {
-    <p class="hint" role="status">{{ 'This month, as saved on this phone {0}.' | t: (at | date: 'd MMM, h:mm a') }}</p>
+    <p class="hint" role="status">{{ 'Last 31 days, as saved on this phone {0}.' | t: (at | date: 'd MMM, h:mm a') }}</p>
   }
 
   @if (error()) {

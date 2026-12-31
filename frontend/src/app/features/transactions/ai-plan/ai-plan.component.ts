@@ -84,7 +84,7 @@ export class AiPlanComponent implements OnInit {
     return p ? JSON.stringify({ actions: p.actions, deferred: p.deferred }, null, 2) : '';
   });
 
-  private explainQuota(): void {
+  explainQuota(): void {
     void this.limits.explain(t('{0}.', this.quotaLabel()));
   }
 

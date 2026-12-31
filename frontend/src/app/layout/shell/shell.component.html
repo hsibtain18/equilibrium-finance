@@ -24,7 +24,7 @@
           <span class="side-label">{{ 'AI log' | t }}</span>
         </a>
       } @else {
-        <span class="side-cta off" [title]="'AI is off until the local model responds' | t" aria-disabled="true">
+        <span class="side-cta off" [title]="ai.offline() ? ('AI needs a connection. You\'re offline.' | t) : ('AI is off until the local model responds' | t)" aria-disabled="true">
           <span class="material-symbols-outlined">auto_awesome</span>
           <span class="side-label">{{ 'AI log' | t }}</span>
         </span>

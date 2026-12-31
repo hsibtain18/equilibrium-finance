@@ -10,6 +10,7 @@ import {
   TransactionPublic,
 } from '../../../core/api/ledger.models';
 import { AiAvailabilityService } from '../../../core/api/ai-availability.service';
+import { ApiStatusService } from '../../../core/api/api-status.service';
 import { LedgerService } from '../../../core/api/ledger.service';
 import { AiExpenseComponent } from './ai-expense.component';
 
@@ -136,6 +137,36 @@ describe('AiExpenseComponent', () => {
     expect(ledger.parseExpenseText).not.toHaveBeenCalled();
     component.ask('Who owes me?');
     expect(ledger.askLedger).not.toHaveBeenCalled();
+  });
+
+  it('turns AI off without a connection', () => {
+    TestBed.inject(ApiStatusService).offline.set(true);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('needs a connection');
+    expect(root.querySelector('.quota')).toBeNull();
+    expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeTrue();
+    component.text = 'lunch 850 cash';
+    component.parse();
+    expect(ledger.parseExpenseText).not.toHaveBeenCalled();
+  });
+
+  it('turns writing drafts off once the queries are used up, but not asking', () => {
+    component.quota.set({ enforced: true, limit: 3, used: 3, remaining: 0, window_hours: 24, next_available_at: null, slot_free_at: [] });
+    component.text = 'lunch 850 cash';
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeTrue();
+    expect(root.querySelector('textarea')?.hasAttribute('disabled')).toBeTrue();
+    expect(root.querySelector('.quota.out')?.textContent).toContain('All 3 AI queries used');
+
+    component.tab.set('ask');
+    component.question = 'Who owes me?';
+    fixture.detectChanges();
+    expect(root.querySelector('form.stack')?.classList.contains('off')).toBeFalse();
+    expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeFalse();
   });
 
   it('parses one line into several editable drafts', () => {

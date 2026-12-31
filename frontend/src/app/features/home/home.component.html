@@ -118,7 +118,7 @@
           type="button"
           class="eq-cta-secondary"
           [disabled]="!ai.reachable()"
-          [title]="ai.reachable() ? ('Log with AI' | t) : ('AI is off until the local model responds' | t)"
+          [title]="ai.reachable() ? ('Log with AI' | t) : (ai.offline() ? ('AI needs a connection. You\'re offline.' | t) : ('AI is off until the local model responds' | t))"
           (click)="requestAlteration('/expenses/ai')"
         >
           <span class="material-symbols-outlined" style="color: var(--eq-secondary)">auto_awesome</span>
@@ -151,15 +151,7 @@
       </section>
     }
 
-    @if (offline.localPending(); as waiting) {
-      <a routerLink="/transactions" class="eq-card owe-card">
-        <span class="owe-col">
-          <small>{{ 'Saved on this phone' | t }}</small>
-          <strong>{{ '{0} {1} waiting to sync' | t: waiting : (waiting === 1 ? ('entry' | t) : ('entries' | t)) }}</strong>
-        </span>
-        <span class="material-symbols-outlined flip">chevron_right</span>
-      </a>
-    }
+    <app-unposted-list [limit]="3" [hidden]="hideBalances()" />
 
     @if (hasIous()) {
       <a routerLink="/friends" class="eq-card owe-card" [attr.aria-label]="'Friends and IOUs' | t">

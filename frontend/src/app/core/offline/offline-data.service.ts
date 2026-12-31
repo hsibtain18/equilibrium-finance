@@ -9,13 +9,14 @@ import { LedgerService } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
 import { readSaved, writeSaved } from './saved-copy';
 
-export interface MonthLog {
-  month: string;
+export interface SavedLog {
   savedAt: string;
   rows: TransactionPublic[];
 }
 
 const KEY = 'month-log';
+/** How far back transactions are kept on the phone: always the whole current month. */
+export const SAVED_DAYS = 31;
 /** The most the API returns in one request. */
 const PAGE = 200;
 
@@ -31,11 +32,11 @@ export class OfflineDataService {
   start(): void {
     if (!this.started) {
       this.started = true;
-      this.status.ledgerWritten.pipe(debounceTime(1500)).subscribe(() => this.saveMonthLog());
+      this.status.ledgerWritten.pipe(debounceTime(1500)).subscribe(() => this.saveLog());
       window.addEventListener('online', () => this.refresh());
       // Coming back to the app picks up entries made on another device.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') this.saveMonthLog();
+        if (document.visibilityState === 'visible') this.saveLog();
       });
     }
     this.refresh();
@@ -43,6 +44,7 @@ export class OfflineDataService {
 
   refresh(): void {
     if (!this.canReach()) return;
+    const now = new Date();
     // The interceptor saves each answer, so screens never opened online still work offline.
     const reads: Observable<unknown>[] = [
       this.auth.loadMe(),
@@ -56,31 +58,31 @@ export class OfflineDataService {
       this.ledger.listGroups(),
       this.ledger.getQuickDefaults(),
       this.ledger.getHomeSummary(),
+      this.ledger.listBudgets(),
+      this.ledger.listSavings(),
+      this.ledger.listRecurring(),
+      this.ledger.monthlyReport(now.getFullYear(), now.getMonth() + 1),
     ];
     reads.forEach((read) => read.subscribe({ error: () => undefined }));
-    this.saveMonthLog();
+    this.saveLog();
   }
 
-  /** This month's transactions as last seen, or null. */
-  monthLog(): MonthLog | null {
+  /** The last month of transactions as last seen, or null. */
+  savedLog(): SavedLog | null {
     const userId = this.auth.getUserId();
-    const log = userId ? readSaved<MonthLog>(userId, KEY) : undefined;
-    return log && log.month === localToday().slice(0, 7) ? log : null;
+    return (userId && readSaved<SavedLog>(userId, KEY)) || null;
   }
 
-  private saveMonthLog(): void {
+  private saveLog(): void {
     const userId = this.auth.getUserId();
     if (!userId || !this.canReach()) return;
     const now = new Date();
     this.fetchRange(
-      new Date(now.getFullYear(), now.getMonth(), 1),
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - (SAVED_DAYS - 1)),
+      // To the end of this month, so entries dated ahead are kept too.
       new Date(now.getFullYear(), now.getMonth() + 1, 0),
     )
-      .pipe(
-        tap((rows) =>
-          writeSaved(userId, KEY, { month: localToday(now).slice(0, 7), savedAt: new Date().toISOString(), rows }),
-        ),
-      )
+      .pipe(tap((rows) => writeSaved(userId, KEY, { savedAt: new Date().toISOString(), rows })))
       .subscribe({ error: () => undefined });
   }
 
@@ -88,9 +90,10 @@ export class OfflineDataService {
   private fetchRange(from: Date, to: Date): Observable<TransactionPublic[]> {
     return this.ledger.listTransactions({ date_from: localToday(from), date_to: localToday(to), limit: PAGE }).pipe(
       switchMap((rows) => {
-        if (rows.length < PAGE || from.getDate() >= to.getDate()) return of(rows);
-        const mid = Math.floor((from.getDate() + to.getDate()) / 2);
-        const day = (d: number) => new Date(from.getFullYear(), from.getMonth(), d);
+        const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
+        if (rows.length < PAGE || days <= 0) return of(rows);
+        const day = (n: number) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + n);
+        const mid = Math.floor(days / 2);
         return forkJoin([this.fetchRange(day(mid + 1), to), this.fetchRange(from, day(mid))]).pipe(
           map(([later, earlier]) => [...later, ...earlier]),
         );

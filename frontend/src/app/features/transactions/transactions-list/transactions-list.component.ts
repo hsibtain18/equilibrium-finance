@@ -9,7 +9,7 @@ import { apiErrorMessage } from '../../../core/api/api-status.service';
 import { AvatarStackComponent } from '../../../shared/avatar/avatar-stack.component';
 import { LedgerService, TxnSearchParams } from '../../../core/api/ledger.service';
 import { OfflineSyncService } from '../../../core/offline/offline-sync.service';
-import { LocalOfflineDraft } from '../../../core/offline/offline-db';
+import { UnpostedListComponent } from '../../../shared/unposted/unposted-list.component';
 import { CurrencyService } from '../../../core/currency/currency.service';
 import { TransactionActionsService } from '../../../shared/transactions/transaction-actions.service';
 import { ToastService } from '../../../shared/toast/toast.service';
@@ -54,7 +54,7 @@ const CATEGORY_ICONS: [RegExp, string][] = [
 @Component({
   selector: 'app-transactions-list',
   standalone: true,
-  imports: [TPipe, FromServerPipe, AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
+  imports: [UnpostedListComponent, TPipe, FromServerPipe, AvatarStackComponent, DatePipe, MoneyInputDirective, MoneyPipe, EmptyStateComponent, SkeletonComponent, ReactiveFormsModule, RouterLink, RouterOutlet, TitleCasePipe],
   templateUrl: './transactions-list.component.html',
   styleUrl: './transactions-list.component.scss',
 })
@@ -84,8 +84,6 @@ export class TransactionsListComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly loading = signal(true);
   readonly showFilters = signal(false);
-  readonly waiting = signal<{ id: string; label: string; amount: number; people: number; failed: string | null }[]>([]);
-  readonly syncing = signal(false);
 
   readonly typeChips: { value: TypeFilter; label: string }[] = [
     { value: '', label: t('All') },
@@ -107,7 +105,7 @@ export class TransactionsListComponent implements OnInit {
   });
 
   private searchTimer?: ReturnType<typeof setTimeout>;
-  /** Set while the rows come from the month log saved on this phone. */
+  /** Set while the rows come from the copy saved on this phone. */
   readonly savedAt = signal<string | null>(null);
 
   /** Search as you type, once typing pauses. */
@@ -178,56 +176,12 @@ export class TransactionsListComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.search(true);
-      this.loadWaiting();
-    });
+    this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.search(true));
     this.ledger.listAccounts().subscribe((a) => this.accounts.set(a));
     this.ledger.listCategories().subscribe((c) => this.categories.set(c));
     this.search();
-    this.loadWaiting();
-  }
-
-  /** Expenses saved on this phone that haven't reached the server yet. */
-  loadWaiting(): void {
-    this.offline.listLocal().subscribe({
-      next: (drafts) => this.waiting.set(drafts.map((d) => this.describeDraft(d))),
-      error: () => this.waiting.set([]),
-    });
-  }
-
-  syncNow(): void {
-    if (this.syncing()) return;
-    this.syncing.set(true);
-    this.offline.syncNow().subscribe({
-      next: () => {
-        this.syncing.set(false);
-        this.loadWaiting();
-        this.search();
-      },
-      error: () => this.syncing.set(false),
-    });
-  }
-
-  private describeDraft(d: LocalOfflineDraft): { id: string; label: string; amount: number; people: number; failed: string | null } {
-    let body: Record<string, unknown> = {};
-    let kind = '';
-    try {
-      const data = JSON.parse(d.payload_json) as Record<string, unknown>;
-      kind = String(data['kind']);
-      body = (data['payload'] ?? data) as Record<string, unknown>;
-    } catch {
-      /* keep the empty body: the row still shows as waiting */
-    }
-    const splits = (body['splits'] as unknown[] | undefined) ?? [];
-    const fallback = kind === 'transfer' ? t('Transfer') : body['txn_type'] === 'income' ? t('Income') : t('Expense');
-    return {
-      id: d.id,
-      label: String(body['merchant'] || body['note'] || fallback),
-      amount: Number(body['amount'] ?? 0),
-      people: Math.max(splits.length - 1, 0),
-      failed: d.status === 'failed' ? (d.last_error ?? t('Could not sync')) : null,
-    };
+    // Also refreshes the list of entries not posted yet.
+    this.offline.listLocal().subscribe({ error: () => undefined });
   }
 
   activeFilterCount(): number {
@@ -416,7 +370,7 @@ export class TransactionsListComponent implements OnInit {
   }
 
   private showSaved(): boolean {
-    const log = this.offlineData.monthLog();
+    const log = this.offlineData.savedLog();
     if (!log) return false;
     this.totals.set(null);
     this.hasMore.set(false);
@@ -434,7 +388,7 @@ export class TransactionsListComponent implements OnInit {
       confirmText: t('Delete'),
       destructive: true,
     });
-    if (ok) this.offline.remove(id).subscribe(() => this.loadWaiting());
+    if (ok) this.offline.remove(id).subscribe();
   }
 
   exportCsv(): void {

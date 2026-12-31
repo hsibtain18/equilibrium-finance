@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 
 import { LedgerService } from '../api/ledger.service';
 import { AuthService } from '../auth/auth.service';
@@ -33,6 +33,18 @@ describe('OfflineSyncService', () => {
       expect(ledger.pushOfflineDrafts).toHaveBeenCalled();
       done();
     });
+  });
+
+  it('lists entries saved on this phone until they are removed', async () => {
+    const entry = await firstValueFrom(service.enqueueExpenseDraft({ amount: 120, merchant: 'Bus', occurred_on: '2026-12-31' }));
+    ledger.createExpense.and.returnValue(throwError(() => ({ status: 0 })));
+    ledger.pushOfflineDrafts.and.returnValue(throwError(() => ({ status: 0 })));
+    await firstValueFrom(service.listLocal());
+    expect(service.waiting().map((w) => w.label)).toContain('Bus');
+
+    await firstValueFrom(service.remove(entry.id));
+    await firstValueFrom(service.listLocal());
+    expect(service.waiting().map((w) => w.label)).not.toContain('Bus');
   });
 
   it('returns local zeros when push fails', (done) => {

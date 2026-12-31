@@ -205,3 +205,17 @@
     flex: 1;
   }
 }
+
+form.off {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.quota .link {
+  border: 0;
+  background: none;
+  padding: 0 0.25rem;
+  color: var(--eq-primary);
+  font-weight: 600;
+  cursor: pointer;
+}

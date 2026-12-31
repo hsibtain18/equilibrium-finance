@@ -1,6 +1,9 @@
 <p class="quota" [class.out]="blocked()">
   <span class="material-symbols-outlined">bolt</span>
   {{ quotaLabel() }}
+  @if (blocked()) {
+    <button type="button" class="link" (click)="explainQuota()">{{ 'See plans' | t }}</button>
+  }
 </p>
 
 @if (error()) {
@@ -8,7 +11,7 @@
 }
 
 @if (!plan() && !applied()) {
-  <form class="stack" (ngSubmit)="run()">
+  <form class="stack" [class.off]="blocked()" (ngSubmit)="run()">
     <article class="eq-card field-card">
       <p class="eq-label">{{ 'Describe it in one message' | t }}</p>
       <textarea
@@ -16,6 +19,7 @@
         [(ngModel)]="text"
         rows="4"
         maxlength="600"
+        [attr.disabled]="blocked() ? '' : null"
         [placeholder]="placeholderExample"
       ></textarea>
       <p class="hint">
@@ -27,7 +31,7 @@
         }
       }
     </article>
-    <button type="submit" class="eq-cta-primary" [disabled]="running() || text.trim().length < 3">
+    <button type="submit" class="eq-cta-primary" [disabled]="blocked() || running() || text.trim().length < 3">
       {{ running() ? ('Reading…' | t) : ('Make plan' | t) }}
     </button>
   </form>

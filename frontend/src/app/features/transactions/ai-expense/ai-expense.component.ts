@@ -102,12 +102,16 @@ export class AiExpenseComponent implements OnInit {
     return !!q && q.enforced && q.remaining <= 0;
   });
 
-  private explainQuota(): void {
+  /** Writing drafts is off without a connection or once the queries are used up. Asking is free. */
+  readonly logOff = computed(() => !this.ai.reachable() || this.quotaBlocked());
+
+  explainQuota(): void {
     void this.limits.explain(t('{0}.', this.quotaLabel()));
   }
 
   ngOnInit(): void {
     this.limits.load();
+    this.ai.refresh();
     this.refreshQuota();
     this.ledger.getOnboardingStatus().subscribe({
       next: (ob) => {
@@ -154,6 +158,7 @@ export class AiExpenseComponent implements OnInit {
   }
 
   statusLabel(): string {
+    if (this.ai.offline()) return t("AI needs a connection. You're offline.");
     const status = this.ai.status();
     if (!status) return t('Checking AI…');
     if (status.llm_reachable) return t('AI ready · {0}', status.model);

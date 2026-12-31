@@ -17,7 +17,7 @@ import { apiErrorMessage } from '../../core/api/api-status.service';
 import { CurrencyService } from '../../core/currency/currency.service';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { formatMoney } from '../../shared/money/money-format';
-import { OfflineSyncService } from '../../core/offline/offline-sync.service';
+import { UnpostedListComponent } from '../../shared/unposted/unposted-list.component';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { dateLocale, t } from '../../core/i18n/t';
 import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
@@ -63,7 +63,7 @@ function tutorialStepsFor(country: string, currency: string) {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [TPipe, FromServerPipe, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
+  imports: [UnpostedListComponent, TPipe, FromServerPipe, AvatarStackComponent, MoneyPipe, DatePipe, DecimalPipe, RouterLink, SkeletonComponent, TitleCasePipe],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -71,7 +71,6 @@ export class HomeComponent implements OnInit {
   readonly Math = Math;
   private readonly auth = inject(AuthService);
   private readonly ledger = inject(LedgerService);
-  readonly offline = inject(OfflineSyncService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);

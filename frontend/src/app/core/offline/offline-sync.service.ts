@@ -14,6 +14,7 @@ import {
   markLocalDraftFailed,
 } from './offline-db';
 import { t } from '../i18n/t';
+import { WaitingEntry, describeDraft } from './waiting-entry';
 
 const RETRY_EVERY_MS = 30_000;
 
@@ -34,9 +35,13 @@ export class OfflineSyncService {
   private queued = 0;
 
   readonly localPending = signal(0);
+  /** The entries themselves, so screens can list them until the server has them. */
+  readonly waiting = signal<WaitingEntry[]>([]);
 
   startAutoSync(): void {
     if (typeof window === 'undefined') return;
+    // Another person may have been signed in before; never show their entries while reading.
+    this.show([]);
     void this.refreshLocalCount();
     if (this.started) {
       if (navigator.onLine) this.syncNow().subscribe();
@@ -106,10 +111,10 @@ export class OfflineSyncService {
   listLocal(): Observable<LocalOfflineDraft[]> {
     const userId = this.auth.getUserId();
     if (!userId) {
-      this.localPending.set(0);
+      this.show([]);
       return of([]);
     }
-    return from(listLocalDrafts(userId)).pipe(tap((rows) => this.localPending.set(rows.length)));
+    return from(listLocalDrafts(userId)).pipe(tap((rows) => this.show(rows)));
   }
 
   clearOnLogout(): Observable<void> {
@@ -117,7 +122,7 @@ export class OfflineSyncService {
     return from(
       userId ? clearLocalDraftsForUser(userId) : clearAllLocalDrafts(),
     ).pipe(
-      tap(() => this.localPending.set(0)),
+      tap(() => this.show([])),
       catchError(() => of(undefined)),
       map(() => undefined),
     );
@@ -154,15 +159,19 @@ export class OfflineSyncService {
     try {
       const userId = this.auth.getUserId();
       if (!userId) {
-        this.localPending.set(0);
+        this.show([]);
         return;
       }
-      const rows = await listLocalDrafts(userId);
-      this.queued = rows.filter((r) => r.status === 'queued').length;
-      this.localPending.set(rows.length);
+      this.show(await listLocalDrafts(userId));
     } catch {
-      this.localPending.set(0);
+      this.show([]);
     }
+  }
+
+  private show(rows: LocalOfflineDraft[]): void {
+    this.queued = rows.filter((r) => r.status === 'queued').length;
+    this.localPending.set(rows.length);
+    this.waiting.set(rows.map(describeDraft));
   }
 
   private async flushLocalDrafts(): Promise<number> {
