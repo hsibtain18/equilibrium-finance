@@ -1,6 +1,6 @@
 import { HttpClient, HttpEvent, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, Subject, catchError, of } from 'rxjs';
+import { Observable, Subject, catchError, of, tap } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { quietSampleLock } from '../onboarding/sample-lock.context';
@@ -129,6 +129,8 @@ export interface TxnSearchParams {
   offset?: number;
 }
 
+export const HOME_CACHE_PREFIX = 'eq.home.';
+
 @Injectable({ providedIn: 'root' })
 export class LedgerService {
   private readonly http = inject(HttpClient);
@@ -136,6 +138,9 @@ export class LedgerService {
 
   /** Emits after a write made outside the page that shows the data (e.g. the quick-add sheet). */
   readonly changed = new Subject<void>();
+
+  /** The sample ledger was just removed: a screen still showing it should drop it at once. */
+  readonly sampleCleared = new Subject<OnboardingStatus>();
 
   private authHeaders() {
     return { Authorization: `Bearer ${this.auth.getAccessToken()}` };
@@ -806,6 +811,12 @@ export class LedgerService {
       `${API_BASE_URL}/onboarding/sample-data/clear`,
       {},
       { headers: this.authHeaders() },
+    ).pipe(
+      tap((status) => {
+        // Home's saved copy still holds the sample figures.
+        sessionStorage.removeItem(`${HOME_CACHE_PREFIX}${this.auth.getUserId()}`);
+        this.sampleCleared.next(status);
+      }),
     );
   }
 

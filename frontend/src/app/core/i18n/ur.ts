@@ -278,6 +278,8 @@ export const ur: Record<string, string> = {
   "{0} sample data": "{0} کا نمونہ ڈیٹا",
   "This is demo content only — clear it when you start tracking real money.": "یہ صرف نمونہ ہے — اصل حساب شروع کرتے وقت اسے صاف کر دیں۔",
   "Clear sample": "نمونہ صاف کریں",
+  "Clearing…": "صاف کیا جا رہا ہے…",
+  "Clearing sample data…": "نمونہ ڈیٹا صاف کیا جا رہا ہے…",
   "Spendable today": "آج خرچ کے لیے دستیاب",
   "account": "اکاؤنٹ",
   "accounts": "اکاؤنٹس",

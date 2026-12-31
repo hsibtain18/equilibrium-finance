@@ -8,7 +8,7 @@ import { catchError, of } from 'rxjs';
 import { AiAvailabilityService } from '../../core/api/ai-availability.service';
 import { BudgetPublic, FriendRecordedDebt, HomeSummary, IouPublic, NudgePublic, OnboardingStatus, SavingsPublic } from '../../core/api/ledger.models';
 import { AvatarStackComponent } from '../../shared/avatar/avatar-stack.component';
-import { LedgerService } from '../../core/api/ledger.service';
+import { HOME_CACHE_PREFIX, LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserPublic } from '../../core/auth/auth.models';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -21,8 +21,6 @@ import { OfflineSyncService } from '../../core/offline/offline-sync.service';
 import { MoneyPipe } from '../../shared/money/money.pipe';
 import { dateLocale, t } from '../../core/i18n/t';
 import { FromServerPipe, TPipe } from '../../core/i18n/t.pipe';
-
-export const HOME_CACHE_PREFIX = 'eq.home.';
 
 interface HomeCache {
   user: UserPublic | null;
@@ -90,6 +88,7 @@ export class HomeComponent implements OnInit {
   readonly onboarding = signal<OnboardingStatus | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
+  readonly clearing = signal(false);
   readonly error = signal<string | null>(null);
   readonly hideBalances = signal(false);
   readonly tutorialStep = signal(0);
@@ -197,6 +196,7 @@ export class HomeComponent implements OnInit {
 
   ngOnInit(): void {
     this.ledger.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
+    this.ledger.sampleCleared.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((status) => this.dropSampleData(status));
     const lock = this.route.snapshot.queryParamMap.get('sampleLock');
     const clear = this.route.snapshot.queryParamMap.get('clearSample');
     if (lock === '1' || clear === '1') {
@@ -205,6 +205,8 @@ export class HomeComponent implements OnInit {
     }
 
     this.restoreCache();
+    // Keeps the greeting by name while there is no saved copy to show.
+    if (!this.user()) this.user.set(this.auth.currentUser());
 
     // Every call below is independent; firing them together means Home waits for the
     // slowest one instead of the sum (each is a full round trip to the database).
@@ -314,6 +316,19 @@ export class HomeComponent implements OnInit {
     });
   }
 
+  /** Each card reloads on its own, so without this old sample figures sit beside new empty ones. */
+  private dropSampleData(status: OnboardingStatus): void {
+    this.onboarding.set(status);
+    this.showClearPrompt.set(false);
+    this.summary.set(null);
+    this.budgets.set([]);
+    this.savings.set([]);
+    this.ious.set([]);
+    this.friendDebts.set([]);
+    this.nudges.set([]);
+    this.saveCache();
+  }
+
   private cacheKey(): string | null {
     const uid = this.auth.getUserId();
     return uid ? `${HOME_CACHE_PREFIX}${uid}` : null;
@@ -407,15 +422,18 @@ export class HomeComponent implements OnInit {
 
   clearSample(): void {
     this.busy.set(true);
+    this.clearing.set(true);
     this.ledger.clearSampleData().subscribe({
       next: (ob) => {
         this.onboarding.set(ob);
         this.showClearPrompt.set(false);
         this.busy.set(false);
+        this.clearing.set(false);
         this.reload();
       },
       error: () => {
         this.busy.set(false);
+        this.clearing.set(false);
         this.error.set(t('Could not clear sample data.'));
       },
     });

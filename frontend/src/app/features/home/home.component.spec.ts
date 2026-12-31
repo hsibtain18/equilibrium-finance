@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 
+import { BudgetPublic, SavingsPublic } from '../../core/api/ledger.models';
 import { LedgerService } from '../../core/api/ledger.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -28,6 +29,7 @@ describe('HomeComponent', () => {
           provide: LedgerService,
           useValue: {
             changed: new Subject<void>(),
+            sampleCleared: new Subject<unknown>(),
             getHomeSummary: () =>
               of({
                 spendable_today: '1500',
@@ -102,6 +104,20 @@ describe('HomeComponent', () => {
 
     fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
+  });
+
+  it('drops the sample figures as soon as they are cleared, before anything reloads', () => {
+    const home = fixture.componentInstance;
+    home.budgets.set([{ spent_amount: '28540', limit_amount: '33000' } as BudgetPublic]);
+    home.savings.set([{ name: 'Emergency fund' } as SavingsPublic]);
+    const ledger = TestBed.inject(LedgerService) as unknown as { sampleCleared: Subject<unknown> };
+
+    ledger.sampleCleared.next({ tutorial_completed: true, sample_data_active: false, is_empty: true });
+
+    expect(home.budgets()).toEqual([]);
+    expect(home.savings()).toEqual([]);
+    expect(home.summary()).toBeNull();
+    expect(home.onboarding()?.sample_data_active).toBeFalse();
   });
 
   it('shows first-login tutorial instead of ledger data', () => {

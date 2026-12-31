@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.countries import country_of, currency_for
@@ -132,77 +132,53 @@ def clear_sample_data(db: Session, user: User) -> OnboardingStatus:
 
 
 def _purge_user_ledger(db: Session, user_id: UUID, *, sample_only: bool) -> None:
-    txn_q = select(Transaction.id).where(Transaction.user_id == user_id)
-    if sample_only:
-        txn_q = txn_q.where(Transaction.is_sample.is_(True))
-    txn_ids = list(db.scalars(txn_q).all())
-    if txn_ids:
-        db.execute(delete(TransactionSplit).where(TransactionSplit.transaction_id.in_(txn_ids)))
-        db.execute(delete(Transaction).where(Transaction.id.in_(txn_ids)))
+    """Set-based on purpose: the database is a long way off, so every statement is a round trip."""
 
-    group_q = select(ExpenseGroup.id).where(ExpenseGroup.created_by == user_id)
-    if sample_only:
-        group_q = group_q.where(ExpenseGroup.is_sample.is_(True))
-    group_ids = list(db.scalars(group_q).all())
-    if group_ids:
-        db.execute(delete(ExpenseGroupMember).where(ExpenseGroupMember.group_id.in_(group_ids)))
-        db.execute(delete(ExpenseGroup).where(ExpenseGroup.id.in_(group_ids)))
+    def mine(model, owner) -> list:
+        rows = [owner == user_id]
+        if sample_only:
+            rows.append(model.is_sample.is_(True))
+        return rows
 
-    iou_q = select(Iou.id).where(Iou.owner_user_id == user_id)
-    if sample_only:
-        iou_q = iou_q.where(Iou.is_sample.is_(True))
-    iou_ids = list(db.scalars(iou_q).all())
-    if iou_ids:
-        db.execute(delete(IouSettlement).where(IouSettlement.iou_id.in_(iou_ids)))
-        db.execute(delete(Iou).where(Iou.id.in_(iou_ids)))
+    def run(statement) -> None:
+        db.execute(statement.execution_options(synchronize_session=False))
 
-    person_q = delete(Person).where(Person.owner_user_id == user_id)
-    budget_q = delete(Budget).where(Budget.user_id == user_id)
-    savings_q = delete(SavingsGoal).where(SavingsGoal.user_id == user_id)
-    recurring_q = delete(RecurringRule).where(RecurringRule.user_id == user_id)
-    account_q = delete(Account).where(Account.user_id == user_id)
-    category_q = delete(Category).where(Category.user_id == user_id)
-    if sample_only:
-        person_q = person_q.where(Person.is_sample.is_(True))
-        budget_q = budget_q.where(Budget.is_sample.is_(True))
-        savings_q = savings_q.where(SavingsGoal.is_sample.is_(True))
-        # Keep sample accounts that still have real txns; demote them.
-        remaining = db.scalars(
-            select(Account).where(Account.user_id == user_id, Account.is_sample.is_(True))
-        ).all()
-        for acc in remaining:
-            still = db.scalar(
-                select(func.count()).select_from(Transaction).where(Transaction.account_id == acc.id)
-            )
-            if still:
-                acc.is_sample = False
-            else:
-                db.delete(acc)
-        category_q = category_q.where(Category.is_sample.is_(True))
-        # Only delete sample categories not referenced by remaining txns
-        sample_cats = db.scalars(
-            select(Category).where(Category.user_id == user_id, Category.is_sample.is_(True))
-        ).all()
-        for cat in sample_cats:
-            used = db.scalar(
-                select(func.count()).select_from(Transaction).where(Transaction.category_id == cat.id)
-            )
-            if used:
-                cat.is_sample = False
-            else:
-                db.delete(cat)
-        db.execute(person_q)
-        db.execute(budget_q)
-        db.execute(savings_q)
-        # Recurring rules are user-owned (not sample-flagged); leave them when clearing sample only.
-    else:
-        db.execute(recurring_q)
-        db.execute(person_q)
-        db.execute(budget_q)
-        db.execute(savings_q)
-        db.execute(account_q)
-        db.execute(category_q)
+    txns = select(Transaction.id).where(*mine(Transaction, Transaction.user_id))
+    run(delete(TransactionSplit).where(TransactionSplit.transaction_id.in_(txns)))
+    run(delete(Transaction).where(*mine(Transaction, Transaction.user_id)))
 
+    groups = select(ExpenseGroup.id).where(*mine(ExpenseGroup, ExpenseGroup.created_by))
+    run(delete(ExpenseGroupMember).where(ExpenseGroupMember.group_id.in_(groups)))
+    run(delete(ExpenseGroup).where(*mine(ExpenseGroup, ExpenseGroup.created_by)))
+
+    ious = select(Iou.id).where(*mine(Iou, Iou.owner_user_id))
+    run(delete(IouSettlement).where(IouSettlement.iou_id.in_(ious)))
+    run(delete(Iou).where(*mine(Iou, Iou.owner_user_id)))
+
+    # Recurring rules are user-owned (not sample-flagged); leave them when clearing sample only.
+    if not sample_only:
+        run(delete(RecurringRule).where(RecurringRule.user_id == user_id))
+    run(delete(Person).where(*mine(Person, Person.owner_user_id)))
+    run(delete(Budget).where(*mine(Budget, Budget.user_id)))
+    run(delete(SavingsGoal).where(*mine(SavingsGoal, SavingsGoal.user_id)))
+
+    if sample_only:
+        # A sample account or category that real entries still use stays, as an ordinary one.
+        kept = select(Transaction.account_id).where(Transaction.user_id == user_id)
+        moved = select(Transaction.transfer_account_id).where(
+            Transaction.user_id == user_id, Transaction.transfer_account_id.is_not(None)
+        )
+        run(
+            update(Account)
+            .where(*mine(Account, Account.user_id), or_(Account.id.in_(kept), Account.id.in_(moved)))
+            .values(is_sample=False)
+        )
+        used = select(Transaction.category_id).where(
+            Transaction.user_id == user_id, Transaction.category_id.is_not(None)
+        )
+        run(update(Category).where(*mine(Category, Category.user_id), Category.id.in_(used)).values(is_sample=False))
+    run(delete(Account).where(*mine(Account, Account.user_id)))
+    run(delete(Category).where(*mine(Category, Category.user_id)))
     db.flush()
 
 

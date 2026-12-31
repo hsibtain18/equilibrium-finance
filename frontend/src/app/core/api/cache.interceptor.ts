@@ -20,7 +20,17 @@ export function clearApiCache(): void {
  */
 export const cacheInterceptor: HttpInterceptorFn = (req, next) => {
   if (req.method !== 'GET') {
-    return next(req).pipe(finalize(clearApiCache));
+    // Cleared before the caller hears the answer: screens reload from inside that callback.
+    // `finalize` alone runs after it, and they were handed what was there before the write.
+    return next(req).pipe(
+      tap({
+        next: (event) => {
+          if (event instanceof HttpResponse) clearApiCache();
+        },
+        error: clearApiCache,
+      }),
+      finalize(clearApiCache),
+    );
   }
   if (!CACHEABLE.test(req.urlWithParams)) return next(req);
 

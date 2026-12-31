@@ -45,6 +45,19 @@ describe('cacheInterceptor', () => {
     ctrl.expectOne('/api/v1/accounts').flush([]);
   });
 
+  it('has already cleared the cache when the caller hears the write finished', () => {
+    http.get('/api/v1/budgets').subscribe();
+    ctrl.expectOne('/api/v1/budgets').flush([{ id: 'old' }]);
+    const seen: unknown[] = [];
+    // Screens reload from inside this callback, so it must not be served what was there before.
+    http.post('/api/v1/onboarding/sample-data/clear', {}).subscribe(() => {
+      http.get('/api/v1/budgets').subscribe((b) => seen.push(b));
+    });
+    ctrl.expectOne({ method: 'POST', url: '/api/v1/onboarding/sample-data/clear' }).flush({});
+    ctrl.expectOne('/api/v1/budgets').flush([]);
+    expect(seen).toEqual([[]]);
+  });
+
   it('keeps users apart and skips uncached paths', () => {
     http.get('/api/v1/groups').subscribe();
     ctrl.expectOne('/api/v1/groups').flush([]);

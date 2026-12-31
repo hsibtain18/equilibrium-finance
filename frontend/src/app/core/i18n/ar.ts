@@ -278,6 +278,8 @@ export const ar: Record<string, string> = {
   "{0} sample data": "بيانات {0} التجريبية",
   "This is demo content only — clear it when you start tracking real money.": "هذا محتوى تجريبي فقط — امسحه عندما تبدأ بتتبع أموالك الحقيقية.",
   "Clear sample": "مسح العينة",
+  "Clearing…": "جارٍ المسح…",
+  "Clearing sample data…": "جارٍ مسح البيانات التجريبية…",
   "Spendable today": "المتاح للإنفاق اليوم",
   "account": "حساب",
   "accounts": "حسابات",

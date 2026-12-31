@@ -91,7 +91,9 @@
         <strong>{{ '{0} sample data' | t: sampleBlurb.place }}</strong>
         <p>{{ 'This is demo content only — clear it when you start tracking real money.' | t }}</p>
       </div>
-      <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">{{ 'Clear sample' | t }}</button>
+      <button type="button" class="link" [disabled]="busy()" (click)="askClearSample()">
+        {{ (clearing() ? 'Clearing…' : 'Clear sample') | t }}
+      </button>
     </div>
   }
 
@@ -277,7 +279,7 @@
         <div class="tutorial-actions">
           <button type="button" class="eq-cta-secondary" (click)="dismissClearPrompt()">{{ 'Cancel' | t }}</button>
           <button type="button" class="eq-cta-primary" [disabled]="busy()" (click)="clearSample()">
-            {{ 'Clear sample data' | t }}
+            {{ (clearing() ? 'Clearing…' : 'Clear sample data') | t }}
           </button>
         </div>
       </article>

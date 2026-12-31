@@ -29,6 +29,7 @@ export class SampleLockService {
       confirmText: t('Clear sample data'),
     });
     if (!clear) return false;
+    this.toast.show(t('Clearing sample data…'), { durationMs: 30_000 });
     try {
       await firstValueFrom(this.ledger.clearSampleData());
     } catch {
